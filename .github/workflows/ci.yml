@@ -7,6 +7,9 @@
 # framework-free PHP core (composer package merlin/core), standalone/ the
 # server without Nextcloud, content-filters/ the bundled content filters
 # shared by all variants and tools/ the checks across variants.
+#
+# If only content filters changed (see .github/scripts/filters-only.sh), just
+# the test harnesses run, on the lowest PHP.
 name: CI
 
 on:
@@ -18,8 +21,22 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Changed files
+    runs-on: ubuntu-latest
+    outputs:
+      filters_only: ${{ steps.diff.outputs.filters_only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        run: .github/scripts/filters-only.sh '${{ github.event_name }}' '${{ github.event.before }}' | tee -a "$GITHUB_OUTPUT"
+
   php-lint:
     name: PHP lint (${{ matrix.php }})
+    needs: changes
+    if: needs.changes.outputs.filters_only != 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -40,6 +57,8 @@ jobs:
 
   core-boundary:
     name: Core stays framework-free
+    needs: changes
+    if: needs.changes.outputs.filters_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -63,6 +82,7 @@ jobs:
   harnesses:
     # Keeps the old check name for the lowest PHP in case branch protection requires it.
     name: ${{ matrix.php == '8.5' && 'Test harnesses' || format('Test harnesses ({0})', matrix.php) }}
+    needs: changes
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -70,7 +90,7 @@ jobs:
         # Lowest and highest PHP of appinfo/info.xml. Core and standalone are
         # not bound to a Nextcloud release, so 8.6 is tested here even while
         # no supported Nextcloud accepts it yet.
-        php: ['8.5', '8.6']
+        php: ${{ fromJSON(needs.changes.outputs.filters_only == 'true' && '["8.5"]' || '["8.5","8.6"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
@@ -85,6 +105,17 @@ jobs:
       - name: composer install (standalone)
         working-directory: standalone
         run: composer install --no-dev --no-interaction --no-progress
+      - name: Content filters are well-formed XML
+        run: |
+          # The $*.xml lists have no root element on purpose; wrap them as
+          # ContentFilterRepository does.
+          php -r '
+            $bad = array_filter(glob("content-filters/*.xml"), function ($f) {
+              $xml = file_get_contents($f);
+              if (basename($f)[0] === chr(36)) { $xml = "<list>" . preg_replace("/^\s*<\?xml[^>]*\?>/", "", $xml) . "</list>"; }
+              return simplexml_load_string($xml) === false;
+            });
+            if ($bad !== []) { fwrite(STDERR, "invalid XML: " . implode(", ", $bad) . "\n"); exit(1); }'
       - name: Run all test-*.php harnesses
         # nextcloud/tools, core/tests, standalone/tests and tools/ (schema
         # parity). Offline only: harnesses with a --live mode run without it.
@@ -99,6 +130,8 @@ jobs:
 
   frontend:
     name: Frontend build and app store tarball
+    needs: changes
+    if: needs.changes.outputs.filters_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -186,6 +219,8 @@ jobs:
 
   standalone-docker:
     name: Standalone Docker image
+    needs: changes
+    if: needs.changes.outputs.filters_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
