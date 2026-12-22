@@ -10,6 +10,9 @@
     <remove xpath="//h2[text()='Like this:']" />
     <remove xpath="//h2[text()='Related']" />
     <remove xpath="//p[text()='Like Loading…']" />
+    <!-- Kopf unter dem Titel (Konto, "5 min read", Datum, Claps, Teilen). Seine
+         <p> stünden sonst vor dem Teaser, der dann im Artikeltext bliebe. -->
+    <remove xpath="//*[@data-testid='storyReadTime']/ancestor::div[not(.//h1) and not(.//p[contains(@class,'pw-post-body-paragraph')])][last()]" />
     <!-- Abo-Kasten "Get …'s stories in your inbox" mitten im Artikel -->
     <remove xpath="//h2[starts-with(translate(.,'&#160;',' '),'Get ') and contains(translate(.,'&#160;',' '),'in your inbox')]/ancestor::div[not(.//p[contains(@class,'pw-post-body-paragraph')])][last()]" />
     <!-- Autorenzeile "— von …" / "— by …" am Anfang: steht schon als Autor

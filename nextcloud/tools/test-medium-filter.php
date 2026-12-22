@@ -113,11 +113,17 @@ $page = static function (string $lead) use ($filler): string {
 		. '<meta property="article:author" content="https://devspiegel.medium.com">'
 		. '<meta name="author" content="DEV SPIEGEL">'
 		. '<script type="application/ld+json">{"@type":"SocialMediaPosting","headline":"Die Nazi-Kartei wird zum Chat","author":{"@type":"Person","name":"DEV SPIEGEL","url":"https://medium.com/@devspiegel"}}</script>'
-		. '</head><body><article><h1 data-testid="storyTitle">Die Nazi-Kartei wird zum Chat</h1>'
-		. '<div><img data-testid="authorPhoto" alt="DEV SPIEGEL" src="https://miro.medium.com/v2/resize:fill:64:64/1*abc.png"></div>'
-		. '<section>' . $lead . $filler(1) . $filler(2)
-		. "<div><div><h2>Get DEV SPIEGEL\u{2019}s stories in your\u{00A0}inbox</h2><p>Join Medium for free to get updates from this writer.</p><button>Subscribe</button></div></div>"
-		. $filler(3) . $filler(4) . '</section></article></body></html>';
+		. '</head><body><div id="root"><article><div><div><span></span><section><div><div></div><div><div><div><div>'
+		. '<h1 class="pw-post-title" data-testid="storyTitle"><strong>Die Nazi-Kartei wird zum Chat</strong></h1>'
+		. '<div><div class="speechify-ignore"><div class="speechify-ignore"><div><div><div><span><span><a href="/?source=post_page---byline"><div><div><img data-testid="authorPhoto" alt="DEV SPIEGEL" width="32" height="32" src="https://miro.medium.com/v2/resize:fill:64:64/1*abc.png"><div></div></div></div></a></span></span></div>'
+		. '<span><div><div><div><span><span><span><a data-testid="authorName" href="/?source=post_page---byline">DEV SPIEGEL</a></span></span></span></div><div><div></div><button><span><span>Follow</span></span></button></div></div></div></span></div>'
+		. '<div><span><div><span data-testid="storyReadTime">5 min read</span><div><span><span>·</span></span></div><span data-testid="storyPublishDate">Oct 22, 2026</span></div></span></div></div>'
+		. '<div><div><div><div><div><div class="pw-multi-vote-icon"><span><a data-testid="headerClapButton" href="https://medium.com/m/signin"><span></span></a></span></div><div class="pw-multi-vote-count"><span><span><p><button>3<span></span></button></p></span></span></div></div></div><div><span><span><button></button></span></span></div></div>'
+		. '<div><div></div><div><span><span><button data-testid="headerSocialShareButton"><div><p>Share</p></div></button></span></span></div></div></div></div></div></div></div>'
+		. $lead . $filler(1) . $filler(2)
+		. '<h2><strong>Die NSDAP-Kartei wird zum Chat.</strong></h2>'
+		. "<div><div><h2>Get DEV SPIEGEL\u{2019}s stories in\u{00A0}your\u{00A0}inbox</h2></div><div><p>Join Medium for free to get updates from\u{00A0}this\u{00A0}writer.</p></div><div><button>Subscribe</button></div></div>"
+		. $filler(3) . $filler(4) . '</div></div></div></div></section></div></div></article></div></body></html>';
 };
 
 $url = 'https://devspiegel.medium.com/die-nazi-kartei-wird-zum-chat-4da348908a24';
@@ -145,6 +151,7 @@ $ok(!str_contains($content, 'Ein Experiment an der Schnittstelle'), 'Teaser nich
 $ok(!str_contains($content, 'Klaus Hueck'), 'Autorenzeile nicht mehr im Text', $content);
 $ok(!str_contains($content, 'in your') && !str_contains($content, 'Join Medium'), 'Abo-Kasten entfernt', $content);
 $ok(str_contains($content, 'Absatz 1') && str_contains($content, 'Absatz 4'), 'Artikeltext vollständig');
+$ok(!str_contains($content, 'min read') && !str_contains($content, 'Oct 22, 2026') && !str_contains($content, 'Share'), 'Lesezeit, Datum und Knopfleiste entfernt', $content);
 
 echo "\n\033[1m3. Ohne Autorenzeile und ohne fetten Vorspann bleibt alles wie bisher\033[0m\n";
 $b = $extract($url, $page($p('<strong>Kurze Zwischenzeile</strong>') . $p('Von Anfang an war klar, dass das ein Experiment ist.')));
