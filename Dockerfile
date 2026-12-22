@@ -36,7 +36,8 @@ RUN if [ -f /ctx/nextcloud/appinfo/info.xml ]; then \
         echo "Merlin source: ${MERLIN_REPO}#${MERLIN_REF}"; mv /git /app; \
     fi \
  && rm -rf /app/.git /app/frontend/node_modules /app/nextcloud/vendor \
-           /app/nextcloud/js /app/docker /app/Dockerfile /app/docker-compose.yml
+           /app/nextcloud/js /app/docker /app/Dockerfile /app/docker-compose.yml \
+ && mkdir -p /app/frontend/stubs
 
 # ---------------------------------------------------------------------------
 FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS frontend
@@ -45,6 +46,8 @@ WORKDIR /build
 # Same layout as the repository: frontend/ builds into ../nextcloud/js and
 # ../nextcloud/css (see frontend/vite.config.mjs).
 COPY --from=source /app/frontend/package.json /app/frontend/package-lock.json ./frontend/
+# Local stubs that package.json depends on.
+COPY --from=source /app/frontend/stubs ./frontend/stubs
 RUN cd frontend && npm ci --no-audit --no-fund
 COPY --from=source /app/frontend ./frontend
 COPY --from=source /app/nextcloud/css ./nextcloud/css

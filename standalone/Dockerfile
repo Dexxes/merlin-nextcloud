@@ -20,6 +20,8 @@ FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809
 WORKDIR /build
 # Genau die Versionen aus frontend/package-lock.json (npm ci).
 COPY frontend/package.json frontend/package-lock.json ./frontend/
+# Lokale Stubs, von denen package.json abhängt.
+COPY frontend/stubs ./frontend/stubs
 RUN cd frontend && npm ci --no-audit --no-fund
 COPY frontend ./frontend
 RUN mkdir -p standalone/public && cd frontend && npm run build:standalone
