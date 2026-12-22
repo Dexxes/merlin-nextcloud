@@ -43,6 +43,8 @@ All notable changes to Merlin are documented here. Format based on
   app too; paths and responses are unchanged.
 
 ### Fixed
+- taz.de: the name below a pull quote is shown as the quote's source instead
+  of as part of the quoted text.
 - morgenpost.de: the lead image keeps its caption and credit, and is no longer
   missing them because `og:image` uses another width of the same photo.
 - A stray closing parenthesis at the end of an image credit is removed.
