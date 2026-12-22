@@ -14,6 +14,8 @@ export default createAppConfig({
     admin: 'src/standalone/admin-main.js',
     personal: 'src/standalone/personal-main.js',
 }, {
+    // Sonst warnt createAppConfig und nimmt den Namen aus package.json.
+    appName: 'merlin',
     config: {
         plugins: [ncVNodesFix()],
         resolve: {
@@ -22,6 +24,9 @@ export default createAppConfig({
             },
         },
         build: {
+            // pdf.js, hls.js und die Sprachdateien von @nextcloud/vue sind
+            // große Brocken, die erst bei Bedarf geladen werden.
+            chunkSizeWarningLimit: 2000,
             outDir: '../standalone/public/app',
             emptyOutDir: true,
         },

@@ -14,6 +14,8 @@ export default createAppConfig({
     // Entry aus demselben Grund wie admin.
     personal: 'src/personal-main.js',
 }, {
+    // Sonst warnt createAppConfig und nimmt den Namen aus package.json.
+    appName: 'merlin',
     config: {
         plugins: [ncVNodesFix()],
         // Plattform-Schicht (src/platform/index.js): Nextcloud-Umsetzung.
@@ -26,6 +28,9 @@ export default createAppConfig({
         // Die Build-Ausgabe (js/, css/) gehört zur Nextcloud-App, nicht zum
         // Frontend-Quellordner: ../nextcloud/js und ../nextcloud/css.
         build: {
+            // pdf.js, hls.js und die Sprachdateien von @nextcloud/vue sind
+            // große Brocken, die erst bei Bedarf geladen werden.
+            chunkSizeWarningLimit: 2000,
             outDir: '../nextcloud',
             emptyOutDir: false,
         },

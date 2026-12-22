@@ -60,5 +60,10 @@
   },
   "overrides": {
     "stylelint-config-html": "^1.1.0"
+  },
+  "allowScripts": {
+    "@parcel/watcher": false,
+    "core-js": false,
+    "esbuild": false
   }
 }

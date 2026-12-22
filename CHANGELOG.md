@@ -31,6 +31,9 @@ All notable changes to Merlin are documented here. Format based on
   app too; paths and responses are unchanged.
 
 ### Fixed
+- Frontend build: no more warnings about blocked install scripts, the missing
+  app name or large chunks; `cross-spawn` updated (critical advisory). The
+  Docker images build with Node 24, which the `@nextcloud` packages support.
 - The sidebar counters (unread, favorites, archived) showed 0 after loading
   until you switched the media tab. `@nextcloud/vue` 9.15.0 stopped updating
   navigation entries; the build replaces the broken component until the
