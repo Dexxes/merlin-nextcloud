@@ -99,6 +99,10 @@
 
   <metadata>
     <excerpt  xpath="//meta[@property='og:description']/@content" />
+    <!-- og:image ist eine andere Breite desselben Fotos (..._v16_9_1600 statt
+         _1200) und würde nicht als Aufmacher-<figure> erkannt. Daher die src des
+         Aufmachers selbst übernehmen, sonst geht seine Unterschrift verloren. -->
+    <image    xpath="//figure[figcaption//span[starts-with(normalize-space(), '©')]]//img[@fetchpriority='high']/@src" />
     <!-- Autorenbox am Artikelende. Läuft auf dem rohen HTML, die pre-filter-
          Regel für das Autorenbild oben stört also nicht.
          Foto: aus der Byline (a[rel=author] mit Tracking-Label "Autorenbild",

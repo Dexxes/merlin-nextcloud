@@ -103,13 +103,14 @@ try {
 }
 
 // Gemeldet: morgenpost.de verlor die Unterschrift des Aufmachers; og:image und
-// Aufmacher-<figure> unterscheiden sich nur in der Breite am Dateinamen.
+// Aufmacher-<figure> unterscheiden sich nur in der Breite am Dateinamen
+// (gelöst über <image> im Content-Filter).
 $paragraph = '<p>' . str_repeat('Der Bezirk hat ein neues Bezirksamt gewählt, die Debatte darüber geht weiter. ', 4) . '</p>';
 $funke = 'https://img.sparknews.funkemedien.de/1/1_2_v16_9_';
 $morgenpost = $extractor->extractFromHtml(
 	'https://www.morgenpost.de/bezirke/article1/x.html',
 	'<html><head><title>Bezirksamt</title><meta property="og:image" content="' . $funke . '1600.jpeg"></head><body><article>'
-	. '<figure><div><img src="' . $funke . '1200.jpeg"></div><figcaption><div><span>Die neue Spitze im Rathaus.</span><span>© Bezirksamt | J. Dieck</span></div></figcaption></figure>'
+	. '<figure><div><img fetchpriority="high" src="' . $funke . '1200.jpeg"></div><figcaption><div><span>Die neue Spitze im Rathaus.</span><span>© Bezirksamt | J. Dieck</span></div></figcaption></figure>'
 	. str_repeat($paragraph, 4) . '</article></body></html>'
 )['content'];
 check(str_contains($morgenpost, 'Die neue Spitze im Rathaus.') && str_contains($morgenpost, '<cite>© Bezirksamt | J. Dieck</cite>'), 'morgenpost.de: Aufmacher mit Unterschrift und Nachweis');

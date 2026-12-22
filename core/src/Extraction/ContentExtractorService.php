@@ -1993,12 +1993,6 @@ class ContentExtractorService {
 			// alle Renditions auf denselben Basispfad normalisieren.
 			$url = preg_replace('#/content/images/size/w\d+(?:/format/[a-z0-9]+)?(?=/)#i', '', $url) ?? $url;
 
-			// Funke-Bildserver (img.sparknews.funkemedien.de, u. a.
-			// morgenpost.de): Zuschnitt und Breite hängen als "_v16_9_1600"
-			// am Dateinamen, z. B. "<id>_<ts>_v16_9_1600.jpeg" (og:image) vs.
-			// "<id>_<ts>_v16_9_1200.jpeg" (Aufmacher-<figure>).
-			$url = preg_replace('#(//img\.sparknews\.funkemedien\.de/.+)_v\d+_\d+_\d+(?=\.\w+$)#i', '$1', $url) ?? $url;
-
 			// golem.de-Bildserver: Dateinamen nach dem Schema
 			// "/<JJMM>/<artikel-id>-<rendition-id>-<original-id>[_<crop>].<ext>",
 			// jede Rendition derselben Aufnahme hat eine eigene ID in der Mitte
