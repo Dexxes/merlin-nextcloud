@@ -556,6 +556,21 @@ $checkMatch(
 	false
 );
 
+$thumbor = 'https://th-thumbnailer.cdn-si-edu.com/';
+$origin  = '/filters:focal(550x367:551x368)/https://tf-cmsv2-smithsonianmag-media.s3.amazonaws.com/filer_public/4d/41/';
+$checkMatch(
+	'smithsonianmag.com: Thumbor-Renditions derselben Originaldatei',
+	$thumbor . 'mWzJVcISrVbV0d4fhK8LXo8lC5c=/1026x684' . $origin . 'foto.jpg',
+	$thumbor . 'uOstnxdjLXCcL7YG4YAPgcTnrBI=/fit-in/1600x0' . $origin . 'foto.jpg',
+	true,
+);
+$checkMatch(
+	'smithsonianmag.com: andere Originaldatei matcht nicht',
+	$thumbor . 'QK7VE0jJrEoR1hddW52u2Zn4GyU=/fit-in/1072x0' . $origin . 'anderes.jpg',
+	$thumbor . 'uOstnxdjLXCcL7YG4YAPgcTnrBI=/fit-in/1600x0' . $origin . 'foto.jpg',
+	false,
+);
+
 echo "\n\033[1mremoveDuplicateHeroImage(): Duplikat HINTER substantiellem Text wird entfernt\033[0m\n";
 
 $checkRemoveDuplicate = function (

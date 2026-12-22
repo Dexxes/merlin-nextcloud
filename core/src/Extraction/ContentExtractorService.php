@@ -1907,6 +1907,13 @@ class ContentExtractorService {
 		$stripVariantMarkers = static function (string $url): string {
 			$url = explode('?', $url, 2)[0];
 
+			// Thumbor-Bildserver (u. a. smithsonianmag.com): jede Rendition hat
+			// eine eigene Signatur samt Größen- und Filtersegmenten vor der
+			// Original-URL, z. B. ".../<signatur>=/fit-in/1600x0/filters:…/https://…/foto.jpg"
+			// (og:image) vs. ".../<signatur>=/1026x684/filters:…/https://…/foto.jpg"
+			// (Aufmacher-<figure> mit <figcaption>). Nur die Original-URL zählt.
+			$url = preg_replace('#^https?://[^/]+/[\w-]{27}=/(?:.*?/)?(?=https?://)#i', '', $url) ?? $url;
+
 			// Crop-Renditions von WordPress-Resizer-Plugins (u. a.
 			// juedische-allgemeine.de): eine oder mehrere "-BxH"-Größenangaben
 			// gefolgt von "-c-<position>" vor der Endung, z. B.
