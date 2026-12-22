@@ -43,6 +43,7 @@ All notable changes to Merlin are documented here. Format based on
   app too; paths and responses are unchanged.
 
 ### Fixed
+- freitag.de: the author's name links to their profile page.
 - rbb24.de: no stray "Podcast …" heading where the page embeds a podcast
   player.
 - nd-aktuell.de: the author box shows the whole short biography from the
