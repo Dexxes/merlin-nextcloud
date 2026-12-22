@@ -39,7 +39,7 @@ RUN rm -rf standalone/vendor standalone/data standalone/config/config.php \
  && sh standalone/tools/assemble.sh /merlin
 
 # ---------------------------------------------------------------------------
-FROM php:8.5-fpm-alpine@sha256:5773ad51c021843cfb14c27c52b65ac090eb246ff49e46431379dee1b4cefe9c
+FROM php:8.6-fpm-alpine@sha256:c4b07d9447585a52c9a8436ef86b416be68c9ba69cc6cfc174ad5a274be76499
 
 RUN apk add --no-cache nginx su-exec icu-libs libpng libjpeg-turbo libwebp \
  && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS icu-dev libpng-dev libjpeg-turbo-dev libwebp-dev \
