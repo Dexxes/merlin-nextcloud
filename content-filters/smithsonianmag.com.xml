@@ -20,4 +20,11 @@
     <remove xpath="//section[contains(@class,'tag-list')]" />
   </pre-filter>
 
+  <!-- Bildquelle (span.credit) getrennt von der Bildunterschrift auszeichnen -->
+  <images>
+    <caption container-xpath="//figure[contains(@class,'article-image')]"
+             caption-xpath=".//figcaption/node()[not(self::span[contains(@class,'credit')])]"
+             credits-xpath=".//figcaption/span[contains(@class,'credit')]" />
+  </images>
+
 </domain>

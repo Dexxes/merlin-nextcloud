@@ -464,6 +464,10 @@ class ContentExtractorService {
 		// stehen (z. B. medium.com). Siehe fillEmptyPictureFallbacks().
 		$rawHtml = $this->fillEmptyPictureFallbacks($rawHtml);
 
+		// YouTube-Videos, die nur als Vorschaubild im HTML stehen (den Player
+		// baut erst JavaScript), vor Readability in Embeds umwandeln.
+		$rawHtml = $this->restoreYoutubeThumbnailEmbeds($rawHtml);
+
 		// ── Step 2e: Inline-Videos ───────────────────────────────────────────
 		// Videos mitten im Text (<media><inline>, z. B. der ARD-Player bei
 		// rbb24.de) werden VOR der Caption-Normalisierung und den Pre-Filtern
@@ -6595,6 +6599,81 @@ class ContentExtractorService {
 			},
 			$html
 		) ?? $html;
+	}
+
+	/**
+	 * Macht aus einem Video-Platzhalter wieder ein YouTube-Embed.
+	 *
+	 * smithsonianmag.com (Embedly) und andere liefern statt des Players nur
+	 * <img data-video-id="ID" src="https://i.ytimg.com/vi/ID/…"> samt leerem
+	 * <iframe>, das erst JavaScript füllt. Ohne diesen Schritt bliebe im
+	 * Reader ein gewöhnliches Foto mit "Watch on"-Beiwerk übrig. Verlangt
+	 * beides - data-video-id und das dazu passende Vorschaubild -, damit ein
+	 * beliebiges YouTube-Bild nicht zum Player wird.
+	 *
+	 * Ersetzt wird das umschließende <figure>, wenn darin kein Absatz und kein
+	 * zweites Video steht, sonst nur das Bild. Eine <figcaption> bleibt.
+	 */
+	private function restoreYoutubeThumbnailEmbeds(string $html): string {
+		if (stripos($html, 'data-video-id') === false || stripos($html, 'ytimg.com/vi') === false) {
+			return $html;
+		}
+
+		$prev = libxml_use_internal_errors(true);
+		$dom  = new \DOMDocument('1.0', 'UTF-8');
+		$dom->loadHTML('<?xml encoding="utf-8" ?>' . $html, LIBXML_NOERROR | LIBXML_NOWARNING);
+		libxml_clear_errors();
+		libxml_use_internal_errors($prev);
+		$xpath = new \DOMXPath($dom);
+
+		$changed = false;
+		foreach (iterator_to_array($xpath->query('//img[@data-video-id]')) as $img) {
+			if (!$img instanceof \DOMElement || $img->parentNode === null) {
+				continue;
+			}
+			$id = $img->getAttribute('data-video-id');
+			if (preg_match('/^[A-Za-z0-9_-]{11}$/', $id) !== 1
+				|| preg_match('#^(?:https?:)?//i\d?\.ytimg\.com/vi(?:_webp)?/' . $id . '/#', $img->getAttribute('src')) !== 1
+			) {
+				continue;
+			}
+
+			$iframe = $dom->createElement('iframe');
+			$iframe->setAttribute('src', 'https://www.youtube-nocookie.com/embed/' . $id);
+			$iframe->setAttribute('allowfullscreen', 'allowfullscreen');
+			$title = trim($img->getAttribute('alt'));
+			if ($title !== '') {
+				$iframe->setAttribute('title', $title);
+			}
+
+			$figure = $xpath->query('ancestor::figure[1]', $img)->item(0);
+			if ($figure instanceof \DOMElement
+				&& $xpath->query('.//p | .//img[@data-video-id]', $figure)->length === 1
+			) {
+				foreach (iterator_to_array($figure->childNodes) as $child) {
+					if (strtolower($child->nodeName) !== 'figcaption') {
+						$figure->removeChild($child);
+					}
+				}
+				$figure->insertBefore($iframe, $figure->firstChild);
+			} else {
+				$img->parentNode->replaceChild($iframe, $img);
+			}
+			$changed = true;
+		}
+
+		if (!$changed) {
+			return $html;
+		}
+		// Die vorangestellte Encoding-PI wieder entfernen (ältere libxml2: PI,
+		// neuere: Kommentar), wie in normalizeQuotes().
+		foreach (iterator_to_array($dom->childNodes) as $node) {
+			if ($node->nodeType === XML_PI_NODE
+				|| ($node->nodeType === XML_COMMENT_NODE && str_starts_with(ltrim((string) $node->nodeValue), '?xml'))) {
+				$dom->removeChild($node);
+			}
+		}
+		return $dom->saveHTML() ?: $html;
 	}
 
 	/**
