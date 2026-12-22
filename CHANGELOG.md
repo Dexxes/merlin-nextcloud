@@ -41,6 +41,7 @@ All notable changes to Merlin are documented here. Format based on
 - morgenpost.de: the lead image keeps its caption and credit, and is no longer
   missing them because `og:image` uses another width of the same photo.
 - A stray closing parenthesis at the end of an image credit is removed.
+- morgenpost.de: "Lesen Sie auch" links between paragraphs are removed.
 - Frontend build: no more warnings about blocked install scripts, the missing
   app name or large chunks; `cross-spawn` updated (critical advisory). The
   Docker images build with Node 24, which the `@nextcloud` packages support.
