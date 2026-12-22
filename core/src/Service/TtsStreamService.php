@@ -23,7 +23,7 @@ class TtsStreamService {
 	// Verzögerungsstrings, um den Decoder aufzuwärmen (überbrücken den
 	// AVPlayer-Player-Start, siehe PiperAudioService.swift-Gegenstück auf iOS).
 	private const START_TEXT = [
-		'de' => 'DODODODODODODODODODODO. ',
+		'de' => '',
 		'en' => 'DODODODODODODODODODODODODO. ',
 		'es' => 'DODODODODODODODODODODODODODO. ',
 		'fr' => 'DODO-KO-KO. ',
