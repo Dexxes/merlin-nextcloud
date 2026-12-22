@@ -31,6 +31,9 @@ All notable changes to Merlin are documented here. Format based on
   app too; paths and responses are unchanged.
 
 ### Fixed
+- The sidebar counters (unread, favorites, archived) showed 0 after loading
+  until you switched the media tab (regression in `@nextcloud/vue` 9.15.0,
+  held back at 9.14 for now).
 - golem.de: articles are imported again instead of the cookie banner. Golem
   raised its consent version, so the consent cookie in the content filter
   (`golem_consent20=cmp|261101`) is updated. New test

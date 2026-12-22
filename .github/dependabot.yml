@@ -35,6 +35,11 @@ updates:
       npm:
         patterns: ["*"]
     ignore:
+      # 9.15.0 stops NcAppNavigationItem from re-rendering (NcVNodes rewrite):
+      # the sidebar counters stay at 0 after loading. Before taking a later
+      # release, check that the e2e test of the counter passes.
+      - dependency-name: "@nextcloud/vue"
+        versions: ["9.15.0"]
       # Held back by peer ranges of the Nextcloud tooling: @nextcloud/vite-config
       # wants vite ^7, @nextcloud/stylelint-config wants stylelint ^17. Lift
       # once those packages release versions that accept the new majors.

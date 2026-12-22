@@ -60,6 +60,10 @@ test('log in, list and read an article', async ({ page }) => {
 	await expect(page.locator('#merlin-app')).toBeAttached()
 	const card = page.getByText(title).first()
 	await expect(card).toBeVisible()
+	// The counters arrive after the sidebar is first rendered; the "Unread"
+	// entry has to update in place (broke with @nextcloud/vue 9.15.0).
+	const unread = page.locator('.app-navigation-entry-wrapper').first()
+	await expect(unread.locator('.counter-bubble__counter')).toHaveText(/^[1-9]/)
 
 	await card.click()
 	await expect(page.getByText('Zweiter Absatz des Browsertests').first()).toBeVisible()
