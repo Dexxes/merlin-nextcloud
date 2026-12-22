@@ -36,6 +36,9 @@
     <remove xpath="//*[contains(@class,'ardplayer-show-posterframe')]" />
     <infobox xpath="//article[contains(@class,'infobox')]" />
     <remove xpath="//div[@class='component-snippet']/.." />
+    <!-- Podcast-Player (ARD Sounds): das iframe zeigt der Reader nicht an,
+         sonst bliebe nur seine Überschrift ("Podcast …") im Text stehen. -->
+    <remove xpath="//h4[following-sibling::*[not(self::script)][1][self::iframe[contains(@src,'ardsounds.de/embed')]]]" />
   </pre-filter>
 
   <post-filter>

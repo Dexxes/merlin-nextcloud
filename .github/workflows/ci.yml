@@ -8,8 +8,9 @@
 # server without Nextcloud, content-filters/ the bundled content filters
 # shared by all variants and tools/ the checks across variants.
 #
-# If only content filters changed (see .github/scripts/filters-only.sh), just
-# the test harnesses run, on the lowest PHP.
+# If only content filters or the extraction changed (see
+# .github/scripts/filters-only.sh), just the test harnesses run, on the lowest
+# PHP.
 name: CI
 
 on:

@@ -43,6 +43,10 @@ All notable changes to Merlin are documented here. Format based on
   app too; paths and responses are unchanged.
 
 ### Fixed
+- rbb24.de: no stray "Podcast …" heading where the page embeds a podcast
+  player.
+- nd-aktuell.de: the author box shows the whole short biography from the
+  author's page.
 - smithsonianmag.com: image credits are shown as the source of the image.
 - YouTube videos that a page only puts in as a preview image (e.g. on
   smithsonianmag.com) are shown as videos.
