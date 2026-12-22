@@ -6180,6 +6180,11 @@ class ContentExtractorService {
 					if (($tail === '' && !$hasFollowing) || preg_match('/[.!?…"“”«»’)]\s*$/u', $prefixText . $before) !== 1) {
 						continue;
 					}
+					// Tippfehler der Seite: schließende Klammer ohne öffnende
+					// ("… programmieren zu können. Grafik: Datenfreunde/mitkontext)").
+					if (!$hasFollowing && str_ends_with($tail, ')') && substr_count($tail, ')') > substr_count($tail, '(')) {
+						$tail = rtrim(substr($tail, 0, -1));
+					}
 					$cite = $dom->createElement('cite');
 					$cite->appendChild($dom->createTextNode($tail));
 					while (($next = $node->nextSibling) !== null) {
