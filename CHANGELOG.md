@@ -43,6 +43,8 @@ All notable changes to Merlin are documented here. Format based on
   app too; paths and responses are unchanged.
 
 ### Fixed
+- hackshackers.com: tag link and a second copy of the lead image no longer
+  appear in the article text.
 - smithsonianmag.com: teaser, byline, date and the boxes below the article no
   longer appear in the text, and the lead image keeps its caption.
 - taz.de: the name below a pull quote is shown as the quote's source instead
