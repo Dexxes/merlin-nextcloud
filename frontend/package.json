@@ -47,7 +47,9 @@
     "@vitejs/plugin-vue": "^6.1.2",
     "ajv": "^8.17.1",
     "ajv-draft-04": "^1.0.0",
+    "axios-retry": "file:stubs/axios-retry",
     "eslint": "^10.17.0",
+    "node-domexception": "file:stubs/node-domexception",
     "stylelint": "^17.14.0",
     "vite": "^7.1.10"
   },
@@ -59,7 +61,9 @@
     "npm": ">=10.0.0"
   },
   "overrides": {
-    "stylelint-config-html": "^1.1.0"
+    "stylelint-config-html": "^1.1.0",
+    "axios-retry": "$axios-retry",
+    "node-domexception": "$node-domexception"
   },
   "allowScripts": {
     "@parcel/watcher": false,

@@ -1,0 +1,8 @@
+{
+  "name": "axios-retry",
+  "version": "4.5.0",
+  "description": "Empty replacement for the unmaintained axios-retry, see ../README.md",
+  "private": true,
+  "type": "module",
+  "exports": "./index.js"
+}

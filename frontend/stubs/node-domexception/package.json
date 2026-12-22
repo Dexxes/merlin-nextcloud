@@ -1,0 +1,8 @@
+{
+  "name": "node-domexception",
+  "version": "1.0.0",
+  "description": "The native DOMException, see ../README.md",
+  "private": true,
+  "type": "commonjs",
+  "main": "index.js"
+}

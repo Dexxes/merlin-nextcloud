@@ -6,6 +6,11 @@ All notable changes to Merlin are documented here. Format based on
 
 ## [Unreleased]
 
+### Changed
+- `npm ci` in `frontend/` no longer warns about the deprecated `axios-retry`
+  and `node-domexception`: both are replaced by local stubs
+  (`frontend/stubs`), neither is part of the built web interface.
+
 ### Added
 - [standalone] Merlin files: uploads from the iOS share extension work with the
   standalone server too. Files are stored in the data directory (`files_path`,
