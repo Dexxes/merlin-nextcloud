@@ -12,6 +12,10 @@
 #               Redis, cron) with HTTP API tests and Playwright browser tests
 #   passed      single status for branch protection
 #
+# If only content filters changed (see .github/scripts/filters-only.sh), all
+# Nextcloud tests are skipped and `passed` succeeds; the filters are covered by
+# the test harnesses in ci.yml.
+#
 # Nightly (schedule) the sqlite matrix also runs against nextcloud/server
 # master, allowed to fail, as an early warning for the next major.
 name: Nextcloud
@@ -36,8 +40,22 @@ env:
   BUILD_PHP: '8.5'
 
 jobs:
+  changes:
+    name: Changed files
+    runs-on: ubuntu-latest
+    outputs:
+      filters_only: ${{ steps.diff.outputs.filters_only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        run: .github/scripts/filters-only.sh '${{ github.event_name }}' '${{ github.event.before }}' | tee -a "$GITHUB_OUTPUT"
+
   matrix:
     name: Version matrix from info.xml
+    needs: changes
+    if: needs.changes.outputs.filters_only != 'true'
     runs-on: ubuntu-latest
     outputs:
       sqlite: ${{ steps.matrix.outputs.sqlite }}
@@ -51,6 +69,8 @@ jobs:
 
   app:
     name: Build app
+    needs: changes
+    if: needs.changes.outputs.filters_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -214,11 +234,15 @@ jobs:
   passed:
     name: Nextcloud tests passed
     if: always()
-    needs: [sqlite, databases, docker]
+    needs: [changes, sqlite, databases, docker]
     runs-on: ubuntu-latest
     steps:
       - run: |
           echo 'sqlite: ${{ needs.sqlite.result }}, databases: ${{ needs.databases.result }}, docker: ${{ needs.docker.result }}'
+          if [ '${{ needs.changes.outputs.filters_only }}' = true ]; then
+            echo 'Only content filters changed, Nextcloud tests skipped.'
+            exit 0
+          fi
           test '${{ needs.sqlite.result }}' = success
           test '${{ needs.databases.result }}' = success
           test '${{ needs.docker.result }}' = success
