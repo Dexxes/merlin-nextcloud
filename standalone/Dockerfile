@@ -9,7 +9,7 @@
 #
 # Stufe 1 baut die Weboberfläche (frontend/ -> standalone/public/app), Stufe 2
 # stellt mit standalone/tools/assemble.sh dasselbe Paket zusammen wie der
-# Release-Tarball, Stufe 3 legt es mit nginx und PHP-FPM auf PHP 8.5 (Alpine).
+# Release-Tarball, Stufe 3 legt es mit nginx und PHP-FPM auf PHP 8.6 (Alpine).
 # Datenbank, Log und Instanz-Geheimnis liegen im Volume /data, Migrationen
 # laufen beim Start, die täglichen Aufgaben übernimmt ein Cron-Lauf im
 # Container. Einstellungen kommen aus Umgebungsvariablen (docker/config.php)
@@ -39,12 +39,14 @@ RUN rm -rf standalone/vendor standalone/data standalone/config/config.php \
  && sh standalone/tools/assemble.sh /merlin
 
 # ---------------------------------------------------------------------------
-FROM php:8.5-fpm-alpine@sha256:5773ad51c021843cfb14c27c52b65ac090eb246ff49e46431379dee1b4cefe9c
+FROM php:8.6-fpm-alpine@sha256:c4b07d9447585a52c9a8436ef86b416be68c9ba69cc6cfc174ad5a274be76499
 
-RUN apk add --no-cache nginx su-exec icu-libs libpng libjpeg-turbo libwebp \
- && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS icu-dev libpng-dev libjpeg-turbo-dev libwebp-dev \
+# Ab PHP 8.6 bringt das Basis-Image mbstring nicht mehr mit, und gd braucht
+# zusätzlich libwebpdemux und libwebpmux.
+RUN apk add --no-cache nginx su-exec icu-libs oniguruma libpng libjpeg-turbo libwebp libwebpdemux libwebpmux \
+ && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS icu-dev oniguruma-dev libpng-dev libjpeg-turbo-dev libwebp-dev \
  && docker-php-ext-configure gd --with-jpeg --with-webp \
- && docker-php-ext-install -j"$(nproc)" intl gd exif \
+ && docker-php-ext-install -j"$(nproc)" intl mbstring gd exif \
  && apk del .build-deps \
  && rm -rf /tmp/pear
 

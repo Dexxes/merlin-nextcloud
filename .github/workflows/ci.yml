@@ -191,6 +191,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: docker build
         run: docker build -f standalone/Dockerfile -t merlin-standalone:ci .
+      - name: PHP extensions load
+        # Eine fehlende Bibliothek lässt PHP nur warnen und ohne die Extension
+        # weiterlaufen, der Smoke-Test merkt das nicht.
+        run: |
+          docker run --rm --entrypoint php merlin-standalone:ci -d display_errors=stderr -r '
+            $missing = array_filter(["curl", "dom", "exif", "gd", "intl", "mbstring", "pdo_sqlite", "sodium"], fn ($e) => !extension_loaded($e));
+            if ($missing !== []) { fwrite(STDERR, "missing: " . implode(", ", $missing) . "\n"); exit(1); }'
       - name: Start container
         run: |
           docker run -d --name merlin -p 8080:8080 \
