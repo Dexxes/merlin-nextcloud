@@ -404,8 +404,8 @@ class ContentExtractorService {
 		$fullExcerpt = !empty($domainMeta['excerpt']) ? $domainMeta['excerpt'] : null;
 
 		//When the excerpt is too long, short it
-		if(isset($domainMeta) && key_exists("excerpt", $domainMeta) && strlen($domainMeta['excerpt']) > 300)
-			$domainMeta['excerpt'] = substr($domainMeta['excerpt'],0,300) . "...";
+		if(isset($domainMeta) && key_exists("excerpt", $domainMeta) && mb_strlen($domainMeta['excerpt']) > 300)
+			$domainMeta['excerpt'] = mb_substr($domainMeta['excerpt'], 0, 300) . "...";
 
 		// ── Step 2b: Mastodon-Erkennung (domain-unabhängig) ───────────────────
 		// Mastodon ist föderiert - anders als bsky.app/x.com gibt es keine feste
@@ -4227,6 +4227,8 @@ class ContentExtractorService {
 		$authorNodes       = [];   // Treffer-Knoten der gewinnenden <author>-XPath-Regel, parallel zu $authorNames
 		$authorNames       = [];   // alle gefundenen Autorennamen (vor dem Zusammenfassen)
 		$authorUrlFromRule = null;
+		// Gewann eine <author list="true">-Regel (Autorenzeile im Artikeltext)?
+		$fromByline        = false;
 
 		foreach (array_keys(self::OG_FALLBACK_XPATHS) as $field) {
 			// 1. Build ordered list of XPath expressions and JSON paths to try.
@@ -4289,7 +4291,16 @@ class ContentExtractorService {
 					};
 				}
 
-				if ($field === 'author') {
+				if ($field === 'author' && $rule !== null && (string) ($rule['list'] ?? '') === 'true') {
+					[$names, $nameNodes] = $this->splitBylineAuthors(iterator_to_array($nodes, false));
+					if ($names === []) {
+						$value = '';
+						continue;
+					}
+					$value       = $names;
+					$authorNodes = $nameNodes;
+					$fromByline  = true;
+				} elseif ($field === 'author') {
 					// URLs sind keine Autorennamen (typisch: <meta property=
 					// "article:author" content="https://facebook.com/…">) -
 					// als Profil-Link merken und, wenn die Regel NUR URLs
@@ -4408,7 +4419,9 @@ class ContentExtractorService {
 		// ── <author-link>: explizite Regeln für die Profil-Links ───────────────
 		$configuredAuthorLinks = $this->extractConfiguredAuthorLinks($meta, $xpath, $jsonSources, $baseUrl, $trace);
 		// ── <author-image>/<author-bio>: Foto und Kurzbiografie (Autorenbox) ──
-		$configuredAuthorExtras = [
+		// Nennt der Artikeltext selbst die Autoren, gehören Foto und Bio der
+		// Seite (z. B. vom Konto der Publikation) nicht zu diesen Personen.
+		$configuredAuthorExtras = $fromByline ? [] : [
 			'image' => $this->extractConfiguredAuthorExtras($meta, 'author-image', $xpath, $jsonSources, $baseUrl, $trace),
 			'bio'   => $this->extractConfiguredAuthorExtras($meta, 'author-bio', $xpath, $jsonSources, $baseUrl, $trace),
 		];
@@ -4940,6 +4953,42 @@ class ContentExtractorService {
 	 */
 	private const AUTHOR_ROLE_LABEL_PATTERN = '/^(?:interview|protokoll|gespräch)\s*:\s*/iu';
 
+
+	/**
+	 * Zerlegt eine Autorenzeile ("— von A, B und C", "By A & B"), Treffer
+	 * einer <author list="true">-Regel, in einzelne Namen. Steht ein Name als
+	 * Link in der Zeile, ist der Link-Knoten sein Profil-Link.
+	 *
+	 * @param list<\DOMNode> $nodes
+	 * @return array{list<string>, array<int, \DOMNode>} Namen und je Name (Index) der Link, falls vorhanden
+	 */
+	private function splitBylineAuthors(array $nodes): array {
+		$names = [];
+		$links = [];
+		foreach ($nodes as $node) {
+			$line = (string) preg_replace('/^[\s\-–—|]*(?:(?:von|by)\b[\s:]*)?/iu', '', trim($node->textContent));
+
+			$anchors = [];
+			if ($node instanceof \DOMElement) {
+				foreach ($node->getElementsByTagName('a') as $a) {
+					$anchors[mb_strtolower(trim($a->textContent))] ??= $a;
+				}
+			}
+
+			foreach (preg_split('/\s*(?:,|&|\s(?:und|and)\s)\s*/u', $line) ?: [] as $name) {
+				$name = trim($name, " \t\n\r\u{00A0}.");
+				if ($name === '') {
+					continue;
+				}
+				$anchor = $anchors[mb_strtolower($name)] ?? null;
+				if ($anchor !== null) {
+					$links[count($names)] = $anchor;
+				}
+				$names[] = $name;
+			}
+		}
+		return [$names, $links];
+	}
 
 	/**
 	 * Wertet die <metadata><author-link xpath="…" | json="…"/>-Regeln der
