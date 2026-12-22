@@ -26,11 +26,21 @@ All notable changes to Merlin are documented here. Format based on
   using `mail()`.
 
 ### Changed
+- Requires PHP 8.5 or newer (was 8.4), for the Nextcloud app and the standalone
+  server. The Docker setup needs Nextcloud 34 or newer, because the official
+  Nextcloud 33 images ship PHP 8.4.
 - The file API (`/api/files/target`, `/api/files`, `/api/articles/{id}/file`,
   `/api/articles/{id}/file-name`) now runs on the shared core in the Nextcloud
   app too; paths and responses are unchanged.
 
 ### Fixed
+- Frontend build: no more warnings about blocked install scripts, the missing
+  app name or large chunks; `cross-spawn` updated (critical advisory). The
+  Docker images build with Node 24, which the `@nextcloud` packages support.
+- The sidebar counters (unread, favorites, archived) showed 0 after loading
+  until you switched the media tab. `@nextcloud/vue` 9.15.0 stopped updating
+  navigation entries; the build replaces the broken component until the
+  library fixes it.
 - golem.de: articles are imported again instead of the cookie banner. Golem
   raised its consent version, so the consent cookie in the content filter
   (`golem_consent20=cmp|261101`) is updated. New test

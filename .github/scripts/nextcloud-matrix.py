@@ -10,7 +10,7 @@ Nextcloud release (lib/versioncheck.php of the branch) support.
 Prints GitHub Actions outputs (key=json) to stdout:
   sqlite    every Nextcloud version x {lowest PHP, highest PHP}
   databases oldest and newest Nextcloud x {mysql, pgsql}
-  docker    oldest and newest Nextcloud as official image tags
+  docker    oldest (from DOCKER_MIN) and newest Nextcloud as official image tags
 With --nightly the sqlite matrix also gets nextcloud/server master
 (marked experimental: allowed to fail).
 """
@@ -25,6 +25,9 @@ import xml.etree.ElementTree as ET
 INFO_XML = 'nextcloud/appinfo/info.xml'
 SERVER = 'https://github.com/nextcloud/server'
 RAW = 'https://raw.githubusercontent.com/nextcloud/server/{ref}/lib/versioncheck.php'
+# Oldest official nextcloud image that ships a PHP the app accepts: the 33
+# images are built on PHP 8.4. NC 33 itself is still tested on PHP 8.5 above.
+DOCKER_MIN = 34
 
 
 def php_id(version: str) -> int:
@@ -92,7 +95,8 @@ def main() -> None:
         for v, p in ((edges[0], edges[0]['php'][0]), (edges[1], edges[1]['php'][-1]))
         for db in ('mysql', 'pgsql')
     ]
-    docker = [{'nextcloud': v['nextcloud']} for v in edges]
+    docker_versions = [v for v in versions if int(v['nextcloud']) >= DOCKER_MIN]
+    docker = [{'nextcloud': v['nextcloud']} for v in (docker_versions[0], docker_versions[-1])]
 
     for key, value in (('sqlite', sqlite), ('databases', databases), ('docker', docker)):
         print(f'{key}={json.dumps({"include": value}, separators=(",", ":"))}')

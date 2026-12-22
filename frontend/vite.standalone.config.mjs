@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { createAppConfig } from '@nextcloud/vite-config'
+import { ncVNodesFix } from './nc-vue-fix/plugin.mjs'
 
 // Build der Vue-App für den Standalone-Server (Plan „gemeinsames Repo“,
 // Etappe 5): dieselben Quellen wie vite.config.mjs, aber mit
@@ -13,13 +14,19 @@ export default createAppConfig({
     admin: 'src/standalone/admin-main.js',
     personal: 'src/standalone/personal-main.js',
 }, {
+    // Sonst warnt createAppConfig und nimmt den Namen aus package.json.
+    appName: 'merlin',
     config: {
+        plugins: [ncVNodesFix()],
         resolve: {
             alias: {
                 'merlin-platform': fileURLToPath(new URL('./src/platform/standalone.js', import.meta.url)),
             },
         },
         build: {
+            // pdf.js, hls.js und die Sprachdateien von @nextcloud/vue sind
+            // große Brocken, die erst bei Bedarf geladen werden.
+            chunkSizeWarningLimit: 2000,
             outDir: '../standalone/public/app',
             emptyOutDir: true,
         },

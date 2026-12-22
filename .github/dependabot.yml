@@ -18,6 +18,11 @@ updates:
     groups:
       docker:
         patterns: ["*"]
+    ignore:
+      # Node stays on an LTS release the @nextcloud packages declare in their
+      # engines (see frontend/.nvmrc); raise both together.
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: composer
     directories: ["/nextcloud", "/core", "/nextcloud/tests"]

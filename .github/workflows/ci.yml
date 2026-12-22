@@ -25,7 +25,7 @@ jobs:
       fail-fast: false
       matrix:
         # Every PHP of appinfo/info.xml (8.6 is the newest).
-        php: ['8.4', '8.5', '8.6']
+        php: ['8.5', '8.6']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
@@ -61,8 +61,8 @@ jobs:
           fi
 
   harnesses:
-    # Keeps the old check name for 8.4 in case branch protection requires it.
-    name: ${{ matrix.php == '8.4' && 'Test harnesses' || format('Test harnesses ({0})', matrix.php) }}
+    # Keeps the old check name for the lowest PHP in case branch protection requires it.
+    name: ${{ matrix.php == '8.5' && 'Test harnesses' || format('Test harnesses ({0})', matrix.php) }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -70,7 +70,7 @@ jobs:
         # Lowest and highest PHP of appinfo/info.xml. Core and standalone are
         # not bound to a Nextcloud release, so 8.6 is tested here even while
         # no supported Nextcloud accepts it yet.
-        php: ['8.4', '8.6']
+        php: ['8.5', '8.6']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
@@ -107,7 +107,7 @@ jobs:
           node-version: '22'
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
-          php-version: '8.4'
+          php-version: '8.5'
           coverage: none
           tools: composer:v2
       - name: Nextcloud imports only in src/platform/

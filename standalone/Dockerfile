@@ -9,14 +9,14 @@
 #
 # Stufe 1 baut die Weboberfläche (frontend/ -> standalone/public/app), Stufe 2
 # stellt mit standalone/tools/assemble.sh dasselbe Paket zusammen wie der
-# Release-Tarball, Stufe 3 legt es mit nginx und PHP-FPM auf PHP 8.4 (Alpine).
+# Release-Tarball, Stufe 3 legt es mit nginx und PHP-FPM auf PHP 8.5 (Alpine).
 # Datenbank, Log und Instanz-Geheimnis liegen im Volume /data, Migrationen
 # laufen beim Start, die täglichen Aufgaben übernimmt ein Cron-Lauf im
 # Container. Einstellungen kommen aus Umgebungsvariablen (docker/config.php)
 # oder, falls vorhanden, aus /data/config.php. Siehe standalone/README.md.
 
 # ---------------------------------------------------------------------------
-FROM node:25-alpine@sha256:bdf2cca6fe3dabd014ea60163eca3f0f7015fbd5c7ee1b0e9ccb4ced6eb02ef4 AS frontend
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS frontend
 WORKDIR /build
 # Genau die Versionen aus frontend/package-lock.json (npm ci).
 COPY frontend/package.json frontend/package-lock.json ./frontend/
@@ -39,12 +39,12 @@ RUN rm -rf standalone/vendor standalone/data standalone/config/config.php \
  && sh standalone/tools/assemble.sh /merlin
 
 # ---------------------------------------------------------------------------
-FROM php:8.4-fpm-alpine@sha256:c0e41e0c856bf97b2e749f40a804031ce938d0d496c4c7d91ad416d993172826
+FROM php:8.5-fpm-alpine@sha256:5773ad51c021843cfb14c27c52b65ac090eb246ff49e46431379dee1b4cefe9c
 
 RUN apk add --no-cache nginx su-exec icu-libs libpng libjpeg-turbo libwebp \
  && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS icu-dev libpng-dev libjpeg-turbo-dev libwebp-dev \
  && docker-php-ext-configure gd --with-jpeg --with-webp \
- && docker-php-ext-install -j"$(nproc)" intl opcache gd exif \
+ && docker-php-ext-install -j"$(nproc)" intl gd exif \
  && apk del .build-deps \
  && rm -rf /tmp/pear
 
