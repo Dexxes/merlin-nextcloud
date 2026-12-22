@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Merlin\Core\Extraction;
 
-use fivefilters\Readability\Configuration;
+use fivefilters\Readability\Article;
 use fivefilters\Readability\ParseException;
 use fivefilters\Readability\Readability;
 use Merlin\Core\ContentFilter\ContentFilterSchema;
@@ -557,59 +557,29 @@ class ContentExtractorService {
 			//   1. Domain-specific <quotes> rules from the content-filter XML
 			//   2. Standard <blockquote> elements → merlin-quote class
 			//   3. <q> elements → merlin-quote-inline class
-			// keepClasses=true (below) ensures Readability does NOT strip class attributes,
+			// keepClasses (see runReadability()) ensures Readability does NOT strip class attributes,
 			// so all Merlin marker classes survive post-processing.
 			$html = $this->normalizeQuotes($readabilityInput, $domain, $trace);
 
-			// fivefilters/readability.php löst "./bild.jpg"-relative Bild-URLs im
-			// Artikeltext über PHP_URL_PATH + dirname() auf (Readability.php,
-			// getPathInfo()). Endet der Artikel-Pfad auf "/" — Standard bei
-			// Ghost-CMS-Blogs wie blog.joinmastodon.org (".../post-slug/") —,
-			// entfernt dirname() fälschlich das letzte Pfadsegment, sodass alle
-			// Absatzbilder auf eine falsche, 404ende URL aufgelöst werden (das
-			// meist root-relative og:image bleibt davon unbetroffen). Ein
-			// synthetisches Pfadsegment vor der Übergabe an Readability umgeht den
-			// Bug, ohne die Bibliothek zu patchen; Query/Fragment sind für die
-			// Pfadauflösung dort irrelevant und werden bewusst weggelassen.
-			$readabilityUrl = $url;
-			$urlPath = parse_url($url, PHP_URL_PATH) ?? '';
-			if ($urlPath !== '' && substr($urlPath, -1) === '/') {
-				$readabilityUrl = parse_url($url, PHP_URL_SCHEME) . '://' . parse_url($url, PHP_URL_HOST) . rtrim($urlPath, '/') . '/index.html';
-			}
-
-			$readabilityConfig = new Configuration([
-				'fixRelativeURLs' => true,
-				'originalURL' => $readabilityUrl,
-				'summonCthulhu' => true, // Remove unlikely candidates
-				// Keep class attributes so that Merlin-specific marker classes (e.g.
-				// merlin-infobox, merlin-quote) added before parsing survive intact.
-				'keepClasses'   => true,
-			]);
-
-			$readability = new Readability($readabilityConfig);
+			['article' => $article, 'byline' => $byline] = $this->runReadability($html, $url);
 
 			// If the quote-transform corrupted the HTML, fall back to the original
-			try
-			{
-				// Debug-Dump des Pre-Readability-HTML, auskommentiert: schrieb bei
-				// JEDEM Extract-Aufruf eine Datei (unbedingter Hot-Path-I/O). Bei
-				// Bedarf für gezieltes Debugging wieder einkommentieren.
-				//$path = __DIR__ . "/../../test/preReadability.html";
-				//file_put_contents($path, $html);
-				$html = str_replace('<?xml encoding="utf-8" ?>', '', $html);
-				$readability->parse($html);
-			}
-			catch (ParseException $e) {
+			if (!$article->hasContent()) {
 				$this->logger->warning('normalizeQuotes output rejected by Readability, retrying with raw HTML', ['url' => $url]);
-				$readability = new Readability($readabilityConfig);
-				$readability->parse($readabilityInput);
+				['article' => $article, 'byline' => $byline] = $this->runReadability($readabilityInput, $url);
+				if (!$article->hasContent()) {
+					throw new ParseException('Could not parse text.');
+				}
 			}
 
 			// ── Step 8: Collect Readability results ───────────────────────────────
-			$title = $readability->getTitle() ?: $this->extractTitleFromHtml($html);
+			$title = $article->title ?: $this->extractTitleFromHtml($html);
 			$title = html_entity_decode($title, ENT_QUOTES, 'UTF-8');
 
-			$content = $readability->getContent() ?: '';
+			// contentElement->innerHTML statt $article->content: dasselbe HTML
+			// (samt Hülle <div id="readability-page-1">), ohne nebenbei auch
+			// Klartext und Bildliste zu berechnen.
+			$content = $article->contentElement?->innerHTML ?? '';
 			// ENT_NOQUOTES statt ENT_QUOTES: $content ist weiterhin HTML-Markup
 			// (Readability liefert einen HTML-Fragment-String, keinen reinen Text),
 			// das anschließend durch applyPostFilters()/sanitizeHtml() erneut per
@@ -626,10 +596,10 @@ class ContentExtractorService {
 			// Placeholders from protectHorizontalRules() zurück in echte <hr> auflösen.
 			$content = $this->restoreHorizontalRules($content);
 
-			//$excerpt = $readability->getExcerpt();
+			//$excerpt = $article->excerpt;
 			//$excerpt = html_entity_decode($excerpt, ENT_QUOTES, 'UTF-8');
 
-			$author = $readability->getAuthor() ?: '';
+			$author = $byline ?: '';
 			$author = html_entity_decode($author, ENT_QUOTES, 'UTF-8');
 
 			// Prefer og:image (most reliable), fall back to Readability's detected image,
@@ -637,7 +607,7 @@ class ContentExtractorService {
 			// $heroImageData wird in Step 7b für den Post-Inject mit Caption verwendet.
 			$heroImageData = $this->extractHeroImageFromHtml($rawHtml, $url);
 			$imageUrl      = $this->extractOgImage($html)
-				?: ($readability->getImage() ?: null)
+				?: ($article->image ?: null)
 				?: ($heroImageData['src'] ?? null);
 			$publishedAt = $this->extractPublishedDate($html, $content);
 		}
@@ -1090,6 +1060,45 @@ class ContentExtractorService {
 		$escapedUrl = htmlspecialchars($permalinkUrl, ENT_QUOTES, 'UTF-8');
 		return '<blockquote class="instagram-media" data-instgrm-permalink="' . $escapedUrl . '" data-instgrm-version="14"></blockquote>' . "\n"
 			. '<script async src="https://www.instagram.com/embed.js" charset="utf-8"></script>';
+	}
+
+	/**
+	 * Ein Readability-Durchlauf über das bereits nach UTF-8 gebrachte HTML.
+	 *
+	 * byline ist nur die Autorenangabe aus den Metadaten der Seite.
+	 * $article->byline nimmt ersatzweise auch eine Autorenzeile aus dem Text,
+	 * samt Datum oder Knopfbeschriftung ("By … March 25, 2015", "Follow
+	 * Author") - dafür hat Merlin eigene Regeln.
+	 *
+	 * @return array{article: Article, byline: ?string}
+	 * @throws ParseException bei leerer Eingabe
+	 */
+	private function runReadability(string $html, string $url): array {
+		if (trim($html) === '') {
+			throw ParseException::emptyInput();
+		}
+
+		// Encoding vorgeben: $html ist immer UTF-8 (Step 0), eine stehen
+		// gebliebene <meta charset>-Angabe darf das nicht überstimmen.
+		$document = \Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR, 'UTF-8');
+
+		$options = [
+			'fixRelativeURLs' => true,
+			'originalURL' => $url,
+			// Keep class attributes so that Merlin-specific marker classes (e.g.
+			// merlin-infobox, merlin-quote) added before parsing survive intact.
+			'keepClasses' => true,
+			// Eine Autorenzeile im Text bleibt stehen; ob sie doppelt ist,
+			// entscheidet stripDuplicateMetadata().
+			'keepInlineByline' => true,
+		];
+		// metadataOnly lässt $document unverändert, muss also zuerst laufen.
+		$metadata = (new Readability(...$options, metadataOnly: true))->parse($document);
+
+		return [
+			'article' => (new Readability(...$options))->parse($document),
+			'byline' => $metadata->byline,
+		];
 	}
 
 	/**
@@ -3325,7 +3334,7 @@ class ContentExtractorService {
 	 *      bare inline content is wrapped in <p class="merlin-quote__text">.
 	 *   3. <q> elements receive class="merlin-quote-inline" for CSS styling.
 	 *
-	 * keepClasses=true on the Readability config ensures all added classes survive.
+	 * keepClasses on the Readability options ensures all added classes survive.
 	 */
 	private function normalizeQuotes(string $html, string $domain, ?ContentFilterTrace $trace = null): string {
 		try {
@@ -5758,7 +5767,7 @@ class ContentExtractorService {
 		// loaders key off of - same reasoning as the script-tag exception
 		// above, this must stay in sync with sanitizeHtml()'s allowlist.
 		//
-		// keepClasses=true on the Readability config (see processHtml()) is needed
+		// keepClasses on the Readability options (see runReadability()) is needed
 		// so those marker classes survive parsing — but it also lets every class
 		// from the SOURCE site through unfiltered. Those classes are inert today
 		// (the source stylesheet is stripped above), but only by accident: if the

@@ -26,6 +26,10 @@ All notable changes to Merlin are documented here. Format based on
   using `mail()`.
 
 ### Changed
+- [server] Article extraction uses readability.php 4.1 (was 3.3), a port of the
+  current Mozilla Readability.js on PHP's own HTML5 parser. Extracted text can
+  differ slightly from before, mostly for the better (hidden content is left
+  out, more images and videos are kept). Already saved articles do not change.
 - Requires PHP 8.5 or newer (was 8.4), for the Nextcloud app and the standalone
   server. The Docker setup needs Nextcloud 34 or newer, because the official
   Nextcloud 33 images ship PHP 8.4.

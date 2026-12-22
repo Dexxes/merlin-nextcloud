@@ -17,7 +17,6 @@ declare(strict_types=1);
  * Exit-Code 0 = alle Prüfungen bestanden, 1 = mindestens eine fehlgeschlagen.
  */
 
-use fivefilters\Readability\Configuration;
 use fivefilters\Readability\Readability;
 use Merlin\Core\Extraction\ContentExtractorService;
 
@@ -99,14 +98,9 @@ $page      = '<!doctype html><html><head><title>Test</title></head><body><articl
 	. $paragraph . $mediumFigure('A') . $paragraph . $mediumFigure('B') . $paragraph . $mediumFigure('C') . $paragraph
 	. '</article></body></html>';
 
-$readability = new Readability(new Configuration([
-	'fixRelativeURLs' => true,
-	'originalURL'     => 'https://medium.com/@someone/some-post-123',
-	'summonCthulhu'   => true,
-	'keepClasses'     => true,
-]));
-$readability->parse((string) $fill->invoke($service, $page));
-$images = substr_count((string) $readability->getContent(), '<img');
+$article = (new Readability(fixRelativeURLs: true, originalURL: 'https://medium.com/@someone/some-post-123', keepClasses: true))
+	->parse((string) $fill->invoke($service, $page));
+$images = substr_count((string) $article->content, '<img');
 
 if ($images === 3) {
 	$passed++;
