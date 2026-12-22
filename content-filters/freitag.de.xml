@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Merlin Content-Filter: freitag.de
+
+  Die Seite liefert weder JSON-LD noch ein author-Meta-Tag, der Autor mit
+  Link auf sein Profil steht nur im <address> unter der Überschrift.
+
+  Die verfügbaren Sektionen und Regeltypen sind in $sample.com.xml dokumentiert.
+-->
+<domain name="freitag.de">
+
+  <metadata>
+    <author xpath="//div[contains(@class,'bo-article-meta__details')]/address/a[contains(@class,'js-article-author-name')]" />
+  </metadata>
+
+</domain>
