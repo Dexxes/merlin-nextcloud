@@ -26,6 +26,9 @@ All notable changes to Merlin are documented here. Format based on
   using `mail()`.
 
 ### Changed
+- Requires PHP 8.5 or newer (was 8.4), for the Nextcloud app and the standalone
+  server. The Docker setup needs Nextcloud 34 or newer, because the official
+  Nextcloud 33 images ship PHP 8.4.
 - The file API (`/api/files/target`, `/api/files`, `/api/articles/{id}/file`,
   `/api/articles/{id}/file-name`) now runs on the shared core in the Nextcloud
   app too; paths and responses are unchanged.

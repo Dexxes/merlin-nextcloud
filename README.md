@@ -8,8 +8,8 @@ Born out of frustration with Mozilla killing off Pocket.
 
 | Directory | Platform | Stack |
 |---|---|---|
-| [`merlin-nextcloud`](https://github.com/Dexxes/merlin-nextcloud) `nextcloud/` | Nextcloud app (backend + web UI) | PHP 8.4–8.6, Nextcloud 33–35, Vue 3, OCP framework |
-| [`merlin-nextcloud`](https://github.com/Dexxes/merlin-nextcloud) `standalone/` | Standalone server (backend + web UI, no Nextcloud) | PHP 8.4, no framework, SQLite; Docker image `ghcr.io/dexxes/merlin-standalone` |
+| [`merlin-nextcloud`](https://github.com/Dexxes/merlin-nextcloud) `nextcloud/` | Nextcloud app (backend + web UI) | PHP 8.5–8.6, Nextcloud 33–35, Vue 3, OCP framework |
+| [`merlin-nextcloud`](https://github.com/Dexxes/merlin-nextcloud) `standalone/` | Standalone server (backend + web UI, no Nextcloud) | PHP 8.5, no framework, SQLite; Docker image `ghcr.io/dexxes/merlin-standalone` |
 | [`merlin-standalone-server`](https://github.com/Dexxes/merlin-standalone-server) (to be archived) | old standalone server, replaced by `standalone/` | – |
 | [`merlin-ios`](https://github.com/Dexxes/merlin-ios) | iOS 18+ | Swift 6, SwiftUI, AVFoundation, SPM |
 | `merlin-ipad` (unreleased) | iPadOS 15+ | like iOS (own, lower deployment target) |
@@ -42,9 +42,9 @@ Articles can be read aloud via a local Piper TTS pipeline (currently via the iOS
 
 ## Requirements
 
-**Nextcloud app:** Nextcloud 33–35, PHP 8.4–8.6, MySQL/MariaDB, PostgreSQL or SQLite.
+**Nextcloud app:** Nextcloud 33–35, PHP 8.5–8.6, MySQL/MariaDB, PostgreSQL or SQLite.
 
-**Standalone server:** Docker, or PHP 8.4+ with SQLite and a web server (nginx/Apache with PHP-FPM). Existing installations of the old `merlin-standalone-server` are not migrated.
+**Standalone server:** Docker, or PHP 8.5+ with SQLite and a web server (nginx/Apache with PHP-FPM). Existing installations of the old `merlin-standalone-server` are not migrated.
 
 Both variants report their features at `GET /api/capabilities`; clients switch features on from there.
 
