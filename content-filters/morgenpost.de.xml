@@ -71,6 +71,8 @@
     <remove xpath="//section[@aria-label='Auch interessant']"/>
     <!-- "Lesen Sie auch: <Link>"-Verweise zwischen den Absätzen -->
     <remove xpath="//p[strong[starts-with(normalize-space(), 'Lesen Sie auch')]][a]"/>
+    <!-- Newsletter-Anmeldekästen im Fließtext -->
+    <remove xpath="//div[starts-with(@data-module-id, 'NewsletterSignUp')]"/>
     <remove class="text-brand" />
     <remove id="bt-player"/>
     <remove xpath="//ul[contains(@class, 'data-group=summary')]"/>
