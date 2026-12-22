@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Merlin Content-Filter: hackshackers.com
+
+  Ghost-Theme: Im Artikelkopf stehen Schlagwort-Link und Aufmacherbild. Das
+  Bild ist ein anderer Upload als og:image (animiertes WebP statt GIF), die
+  Hero-Deduplizierung erkennt es deshalb nicht, und der Schlagwort-Link davor
+  verhindert, dass es als Leitbild entfernt wird. Titel, Teaser, Autor und
+  Datum zeigt der Reader selbst.
+
+  Die verfügbaren Sektionen und Regeltypen sind in $sample.com.xml dokumentiert.
+-->
+<domain name="hackshackers.com">
+
+  <pre-filter>
+    <remove xpath="//header[contains(@class,'gh-article-header')]" />
+  </pre-filter>
+
+</domain>
