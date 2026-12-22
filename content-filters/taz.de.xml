@@ -43,7 +43,9 @@
   </pre-filter>
 
   <quotes>
-    <quote container-xpath="//div[contains(@class,'typo-r-quote')]" />
+    <!-- Zitatkasten: der Name des Zitatgebers steht als p.typo-fotocredit mit im Kasten -->
+    <quote container-xpath="//div[contains(@class,'typo-r-quote')]"
+           author-xpath=".//p[contains(@class,'typo-fotocredit')]" />
   </quotes>
 
   <post-filter>
