@@ -5249,7 +5249,10 @@ class ContentExtractorService {
 					$text .= $child->nodeValue;
 				} elseif ($child instanceof \DOMElement) {
 					$tag = strtolower($child->nodeName);
-					if ($tag === 'script' || $tag === 'style') {
+					// "Folgen"-Leisten (Mastodon, RSS …) stehen oft im selben
+					// Kasten wie die Biografie, gehören aber nicht dazu.
+					if ($tag === 'script' || $tag === 'style'
+						|| stripos($child->getAttribute('class'), 'follow') !== false) {
 						continue;
 					}
 					if ($tag === 'br') {
