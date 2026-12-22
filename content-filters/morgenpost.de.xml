@@ -82,6 +82,17 @@
         />
   </quotes>
 
+  <images>
+    <!-- Bildunterschrift und Bildnachweis stehen als zwei <span> in der
+         <figcaption>; nur der Nachweis beginnt mit "©". Ohne Regel geht die
+         Unterschrift des Aufmachers verloren. -->
+    <caption
+        container-xpath="//figure[figcaption//span[starts-with(normalize-space(), '©')]]"
+        caption-xpath="./figcaption//span[not(starts-with(normalize-space(), '©'))]"
+        credits-xpath="./figcaption//span[starts-with(normalize-space(), '©')]"
+      />
+  </images>
+
   <post-filter>
     <!-- Hier post-Readability-Remove-Regeln eintragen -->
   </post-filter>
