@@ -235,7 +235,9 @@ final class ContentFilterSchema {
 			'kind'     => 'field-group',
 			'children' => [
 				'title'     => ['optional' => ['xpath', 'json']],
-				'author'    => ['optional' => ['xpath', 'json']],
+				// list="true": der Treffer ist eine Autorenzeile ("von A, B und C"),
+				// die in einzelne Namen samt Links zerlegt wird.
+				'author'    => ['optional' => ['xpath', 'json', 'list']],
 				// Link zum Autorenprofil. Ohne Regel ermittelt der Extractor ihn
 				// selbst (Link der <author>-Regel, JSON-LD, generische Signale).
 				'author-link' => ['optional' => ['xpath', 'json']],

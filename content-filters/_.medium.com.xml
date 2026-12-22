@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<domain name="*.medium.com">
+
+  <!-- content-filters/_.medium.com.xml (alle Subdomains) muss gleich bleiben,
+       nur der name unterscheidet sich (core/tests/test-medium-filter.php). -->
+
+  <pre-filter>
+    <remove xpath="//span[text()='Press enter or click to view image in full size']" />
+    <remove xpath="//h2[text()='Like this:']" />
+    <remove xpath="//h2[text()='Related']" />
+    <remove xpath="//p[text()='Like Loading…']" />
+    <!-- Abo-Kasten "Get …'s stories in your inbox" mitten im Artikel -->
+    <remove xpath="//h2[starts-with(translate(.,'&#160;',' '),'Get ') and contains(translate(.,'&#160;',' '),'in your inbox')]/ancestor::div[not(.//p[contains(@class,'pw-post-body-paragraph')])][last()]" />
+    <!-- Autorenzeile "— von …" / "— by …" am Anfang: steht schon als Autor
+         über dem Artikel (siehe <author list="true"> unten) -->
+    <remove xpath="(//article//p[contains(@class,'pw-post-body-paragraph')])[position() &lt;= 3][starts-with(normalize-space(translate(.,'&#160;&#8211;&#8212;',' --')),'- von ') or starts-with(normalize-space(translate(.,'&#160;&#8211;&#8212;',' --')),'- by ')][string-length(.) &lt; 200]" />
+  </pre-filter>
+
+  <post-filter>
+    <!-- Hier post-Readability-Remove-Regeln eintragen -->
+  </post-filter>
+
+  <metadata>
+    <!-- Viele Publikationen schreiben unter eigenem Konto und nennen die
+         Personen in den ersten Zeilen des Textes: "— von A, B und C". -->
+    <author xpath="(//article//p[contains(@class,'pw-post-body-paragraph')])[position() &lt;= 3][starts-with(normalize-space(translate(.,'&#160;&#8211;&#8212;',' --')),'- von ') or starts-with(normalize-space(translate(.,'&#160;&#8211;&#8212;',' --')),'- by ')][string-length(.) &lt; 200]" list="true" />
+    <!-- Teaser: ohne Medium-Untertitel ist es der erste, komplett fette
+         Absatz (og:description ist dann nur ein abgeschnittener Textanfang).
+         Er verschwindet damit auch aus dem Artikeltext. -->
+    <excerpt xpath="(//article//p[contains(@class,'pw-post-body-paragraph')])[1][not(//*[contains(@class,'pw-subtitle-paragraph')])][string-length(normalize-space()) &gt; 80][string-length(normalize-space(.//strong))=string-length(normalize-space())]" />
+    <!-- Autorenbox am Artikelende. Name und Profil-Link (https://medium.com/@handle)
+         liefern schon article:author bzw. das JSON-LD (author.name/author.url).
+         Foto: bevorzugt aus dem Kasten "Written by …" unter dem Artikel (Links mit
+         ?source=post_page-…-post_author_info-…), sonst das kleine Byline-Foto oben
+         (img data-testid="authorPhoto"). Die miro-URLs tragen eine feste Größe
+         (resize:fill:64:64), Merlin fordert eine größere Variante an.
+         Bio: der Textabsatz im selben Kasten hinter der Überschrift "Written by …"
+         (h2 im bzw. um den post_author_info-Link), Absätze mit Links (Follower-/
+         Following-Zahlen) bleiben weg. Der Kasten ist der Bereich um diese
+         Überschrift, der keine weitere h2 enthält; so rutscht ohne Bio kein
+         Absatz aus den Kommentaren oder Empfehlungen darunter hinein, die Box
+         zeigt dann nur Foto, Name und Link. -->
+    <author-image xpath="//a[contains(@href,'post_author_info')]//img[contains(@src,'miro.medium.com')]" />
+    <author-image xpath="//img[@data-testid='authorPhoto']" />
+    <author-bio   xpath="//h2[ancestor::a[contains(@href,'post_author_info')] or .//a[contains(@href,'post_author_info')]]/ancestor::div[count(.//h2) = 1][.//p[not(.//a)][normalize-space()]][1]//p[not(.//a)][normalize-space()][preceding::h2[ancestor::a[contains(@href,'post_author_info')] or .//a[contains(@href,'post_author_info')]]]" />
+    <!-- Beispiele:
+    <title    xpath="//h1[@class='article-title']" />
+    <excerpt  xpath="//p[@class='article-intro']" />
+    <image    xpath="//meta[@property='og:image']/@content" />
+    <published xpath="//time[@itemprop='datePublished']/@datetime" />
+    -->
+  </metadata>
+
+</domain>

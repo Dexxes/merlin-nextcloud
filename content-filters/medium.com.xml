@@ -2,11 +2,19 @@
 
 <domain name="medium.com">
 
+  <!-- content-filters/_.medium.com.xml (alle Subdomains) muss gleich bleiben,
+       nur der name unterscheidet sich (core/tests/test-medium-filter.php). -->
+
   <pre-filter>
     <remove xpath="//span[text()='Press enter or click to view image in full size']" />
     <remove xpath="//h2[text()='Like this:']" />
     <remove xpath="//h2[text()='Related']" />
     <remove xpath="//p[text()='Like Loading…']" />
+    <!-- Abo-Kasten "Get …'s stories in your inbox" mitten im Artikel -->
+    <remove xpath="//h2[starts-with(translate(.,'&#160;',' '),'Get ') and contains(translate(.,'&#160;',' '),'in your inbox')]/ancestor::div[not(.//p[contains(@class,'pw-post-body-paragraph')])][last()]" />
+    <!-- Autorenzeile "— von …" / "— by …" am Anfang: steht schon als Autor
+         über dem Artikel (siehe <author list="true"> unten) -->
+    <remove xpath="(//article//p[contains(@class,'pw-post-body-paragraph')])[position() &lt;= 3][starts-with(normalize-space(translate(.,'&#160;&#8211;&#8212;',' --')),'- von ') or starts-with(normalize-space(translate(.,'&#160;&#8211;&#8212;',' --')),'- by ')][string-length(.) &lt; 200]" />
   </pre-filter>
 
   <post-filter>
@@ -14,6 +22,13 @@
   </post-filter>
 
   <metadata>
+    <!-- Viele Publikationen schreiben unter eigenem Konto und nennen die
+         Personen in den ersten Zeilen des Textes: "— von A, B und C". -->
+    <author xpath="(//article//p[contains(@class,'pw-post-body-paragraph')])[position() &lt;= 3][starts-with(normalize-space(translate(.,'&#160;&#8211;&#8212;',' --')),'- von ') or starts-with(normalize-space(translate(.,'&#160;&#8211;&#8212;',' --')),'- by ')][string-length(.) &lt; 200]" list="true" />
+    <!-- Teaser: ohne Medium-Untertitel ist es der erste, komplett fette
+         Absatz (og:description ist dann nur ein abgeschnittener Textanfang).
+         Er verschwindet damit auch aus dem Artikeltext. -->
+    <excerpt xpath="(//article//p[contains(@class,'pw-post-body-paragraph')])[1][not(//*[contains(@class,'pw-subtitle-paragraph')])][string-length(normalize-space()) &gt; 80][string-length(normalize-space(.//strong))=string-length(normalize-space())]" />
     <!-- Autorenbox am Artikelende. Name und Profil-Link (https://medium.com/@handle)
          liefern schon article:author bzw. das JSON-LD (author.name/author.url).
          Foto: bevorzugt aus dem Kasten "Written by …" unter dem Artikel (Links mit

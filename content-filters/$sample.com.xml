@@ -215,6 +215,11 @@
   Felder:
     <title    xpath="..." />   – Seitentitel
     <author   xpath="..." />   – Autorenname
+    <author   xpath="..." list="true" />
+                                 – Treffer ist eine Autorenzeile im Text ("— von A, B
+                                 und C"): Merlin zerlegt sie in einzelne Autoren, Links
+                                 in der Zeile werden deren Profil-Links. Foto und Bio
+                                 aus <author-image>/<author-bio> entfallen dann.
     <author-link xpath="..." /> – Link zum Autorenprofil. XPath auf ein Attribut
                                  (…/@href), einen Link oder ein Element mit Link
                                  darin. Nur absolute oder relative http(s)-Links.
