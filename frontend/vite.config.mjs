@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { createAppConfig } from '@nextcloud/vite-config'
+import { ncVNodesFix } from './nc-vue-fix/plugin.mjs'
 
 export default createAppConfig({
     main: 'src/main.js',
@@ -14,6 +15,7 @@ export default createAppConfig({
     personal: 'src/personal-main.js',
 }, {
     config: {
+        plugins: [ncVNodesFix()],
         // Plattform-Schicht (src/platform/index.js): Nextcloud-Umsetzung.
         // vite.standalone.config.mjs setzt hier ./standalone.js ein.
         resolve: {
