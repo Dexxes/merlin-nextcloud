@@ -43,6 +43,9 @@ All notable changes to Merlin are documented here. Format based on
   app too; paths and responses are unchanged.
 
 ### Fixed
+- smithsonianmag.com: image credits are shown as the source of the image.
+- YouTube videos that a page only puts in as a preview image (e.g. on
+  smithsonianmag.com) are shown as videos.
 - hackshackers.com: tag link and a second copy of the lead image no longer
   appear in the article text.
 - smithsonianmag.com: teaser, byline, date and the boxes below the article no
