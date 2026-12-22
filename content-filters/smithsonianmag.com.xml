@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Merlin Content-Filter: smithsonianmag.com
+
+  Readability übernimmt den ganzen Artikelkopf (Teaser, Autorenzeile mit
+  Porträt, Datum) in den Text. Alles davon steht schon im Reader-Kopf. Ohne
+  den Kopf erkennt die Hero-Deduplizierung auch das Aufmacherbild darunter und
+  übernimmt dessen Bildunterschrift.
+
+  Die verfügbaren Sektionen und Regeltypen sind in $sample.com.xml dokumentiert.
+-->
+<domain name="smithsonianmag.com">
+
+  <pre-filter>
+    <remove xpath="//header[contains(@class,'article-header')]" />
+    <!-- Nach dem Text: ähnliche Artikel, Autorenkasten, Newsletter, Schlagworte -->
+    <remove xpath="//div[contains(@class,'widget-related-articles')]" />
+    <remove xpath="//section[contains(@class,'footer-author-box')]" />
+    <remove xpath="//div[contains(@class,'in-article-newsletter')]" />
+    <remove xpath="//section[contains(@class,'tag-list')]" />
+  </pre-filter>
+
+</domain>

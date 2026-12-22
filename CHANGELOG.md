@@ -43,6 +43,8 @@ All notable changes to Merlin are documented here. Format based on
   app too; paths and responses are unchanged.
 
 ### Fixed
+- smithsonianmag.com: teaser, byline, date and the boxes below the article no
+  longer appear in the text, and the lead image keeps its caption.
 - taz.de: the name below a pull quote is shown as the quote's source instead
   of as part of the quoted text.
 - morgenpost.de: the lead image keeps its caption and credit, and is no longer
