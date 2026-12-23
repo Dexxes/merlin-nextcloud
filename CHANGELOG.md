@@ -45,6 +45,8 @@ All notable changes to Merlin are documented here. Format based on
 ### Fixed
 - spiegel.de: SPIEGEL+ articles without the plus badge in the header (such as
   columns) are recognised as paywalled again, by the paywall box in the text.
+- rbb24.de: boxes listing other articles at the end of a text ("Alle … -Beiträge")
+  are removed. Other info boxes stay.
 - radioeins.de: video and audio of a show page are recognised and can be played; page header and related teasers are removed.
 - radioeins.de: the show video is played on the hero image instead of appearing as the first element of the text.
 - heise.de: the author name links to the author's profile again.
