@@ -198,6 +198,7 @@ namespace {
 		new XPathMediaProvider(),
 		new JsonLdMediaProvider(),
 		new YoutubeEmbedProvider(),
+		new \Merlin\Core\Extraction\Media\Provider\ArdPlayerProvider(new \Merlin\Core\Extraction\Media\InlineMediaService($http, new NullLogger())),
 	);
 	$resolver = new MediaResolverService($registry, new BundleOnlyRepository(), new NullLogger());
 

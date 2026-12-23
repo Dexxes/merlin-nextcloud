@@ -44,6 +44,7 @@ All notable changes to Merlin are documented here. Format based on
 
 ### Fixed
 - radioeins.de: video and audio of a show page are recognised and can be played; page header and related teasers are removed.
+- radioeins.de: the show video is played on the hero image instead of appearing as the first element of the text.
 - heise.de: the author name links to the author's profile again.
 - tagesspiegel.de: images stay inside info boxes, and image credits below captions are marked as such.
 - Embedded Datawrapper graphics are shown as images instead of being dropped.

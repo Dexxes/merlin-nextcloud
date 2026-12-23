@@ -215,6 +215,7 @@ namespace {
 				new XPathMediaProvider(),
 				new JsonLdMediaProvider(),
 				new YoutubeEmbedProvider(),
+				new \Merlin\Core\Extraction\Media\Provider\ArdPlayerProvider(new InlineMediaService(new StubHttpClient([]), $logger)),
 			), $repo, $logger),
 			'inlineMedia'          => new InlineMediaService(new StubHttpClient([$jsnUrl => $jsn]), $logger),
 		];
