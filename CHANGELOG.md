@@ -43,6 +43,7 @@ All notable changes to Merlin are documented here. Format based on
   app too; paths and responses are unchanged.
 
 ### Fixed
+- entwicklungsstadt.de: skip link, date line, title, ads and share block no longer appear in the article text.
 - spiegel.de: SPIEGEL+ articles without the plus badge in the header (such as
   columns) are recognised as paywalled again, by the paywall box in the text.
 - rbb24.de: boxes listing other articles at the end of a text ("Alle … -Beiträge")
