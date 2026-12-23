@@ -29,4 +29,8 @@
     <author-bio   xpath="//div[contains(@class,'entry-content-info-box') and contains(concat(' ',normalize-space(@class),' '),' author ')]/p[1]" />
   </metadata>
 
+  <paywall>
+    <subscribe url="https://uebermedien.de/abo/" />
+  </paywall>
+
 </domain>
