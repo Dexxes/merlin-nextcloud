@@ -270,11 +270,13 @@ class InlineMediaService {
 	 * @param list<string> $allowedHosts
 	 */
 	private function resolveArdPlayer(\DOMElement $container, \DOMXPath $xpath, string $articleUrl, array $allowedHosts): ?MediaResult {
-		$configNode = $xpath->query('descendant-or-self::*[@data-player-config]', $container)?->item(0);
+		// ARD-Sender nutzen data-player-config, das rbb-CMS (radioeins.de)
+		// data-jsb - beide mit demselben "media"-Schlüssel.
+		$configNode = $xpath->query('descendant-or-self::*[@data-player-config or contains(@data-jsb, \'"media"\')]', $container)?->item(0);
 		if (!$configNode instanceof \DOMElement) {
 			return null;
 		}
-		$playerConfig = json_decode($configNode->getAttribute('data-player-config'), true);
+		$playerConfig = json_decode($configNode->getAttribute($configNode->hasAttribute('data-player-config') ? 'data-player-config' : 'data-jsb'), true);
 		$mediaUrl     = is_array($playerConfig) && is_string($playerConfig['media'] ?? null)
 			? $this->absoluteUrl($playerConfig['media'], $articleUrl)
 			: null;
