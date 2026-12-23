@@ -76,6 +76,10 @@
   </metadata>
 
   <paywall>
+    <!-- SPIEGEL+ erkennt man an der Bezahlschranke im Text. isAccessibleForFree
+         im JSON-LD taugt nicht: das steht auch bei frei lesbaren Artikeln auf
+         false. Der Plus-Hinweis im Kopf fehlt bei manchen Artikeln (Kolumnen). -->
+    <marker xpath="//div[@data-area='paywall'][starts-with(@data-target-id,'article-paywall')]" />
     <marker xpath="//header//span[@data-contains-flags='plus-paid']" />
     <subscribe url="https://abo.spiegel.de/" />
   </paywall>
