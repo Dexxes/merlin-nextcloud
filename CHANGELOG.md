@@ -43,6 +43,7 @@ All notable changes to Merlin are documented here. Format based on
   app too; paths and responses are unchanged.
 
 ### Fixed
+- radioeins.de: video and audio of a show page are recognised and can be played; page header and related teasers are removed.
 - heise.de: the author name links to the author's profile again.
 - tagesspiegel.de: images stay inside info boxes, and image credits below captions are marked as such.
 - Embedded Datawrapper graphics are shown as images instead of being dropped.

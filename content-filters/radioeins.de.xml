@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Merlin Content-Filter: radioeins.de
+
+  Regeltypen: siehe $sample.com.xml.
+-->
+<domain name="radioeins.de">
+
+  <pre-filter>
+    <!-- Sendungskopf (Sendezeit, Sendungsbeschreibung, Sharing) und die
+         Umschalter Wortbeiträge/Musiktitel. -->
+    <remove xpath="//div[@class='teaser-highlight']" />
+    <remove xpath="//*[@id='streamfilter']" />
+    <!-- "Mehr zur Sendung" unter dem Beitrag. -->
+    <remove xpath="//section[starts-with(@id,'teaserListCenter')]" />
+  </pre-filter>
+
+  <media>
+    <!-- Video- und Audio-Teaser einer Sendungsseite: die Medien-JSON steht in
+         data-jsb ("media"). -->
+    <inline type="ard-player"
+            container-xpath="//div[contains(@class,'manualteaserpicture') and contains(@class,'player')]"
+            host-allow="ard-mcdn.de akamaihd.net"
+            caption-xpath="./div[@class='pictsrc']" />
+  </media>
+
+</domain>
