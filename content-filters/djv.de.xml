@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Merlin Content-Filter: djv.de
+
+  Regeltypen: siehe $sample.com.xml.
+-->
+<domain name="djv.de">
+
+  <pre-filter>
+    <!-- Mit diesen Zwischenüberschriften behält Readability nur den Abschnitt
+         darunter und verliert die Einleitung davor. -->
+    <remove xpath="//main[.//div[contains(@class,'hero-slider__item')]]//h5" />
+  </pre-filter>
+
+  <metadata>
+    <!-- Aufmacher als Slider: das Bild wird erst per JavaScript geladen -->
+    <image   xpath="(//div[contains(@class,'hero-slider__item-image-wrap')]//img)[1]/@data-splide-lazy" />
+    <excerpt xpath="(//div[contains(@class,'hero-slider__item-text')])[1]" />
+  </metadata>
+
+</domain>

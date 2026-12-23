@@ -43,6 +43,8 @@ All notable changes to Merlin are documented here. Format based on
   app too; paths and responses are unchanged.
 
 ### Fixed
+- djv.de: position papers keep their introduction, and the cover image and
+  teaser are picked up.
 - Newsletter pages in e-mail layout (nested `role="presentation"` tables) are
   no longer cut down to a single block: all text blocks are kept in order.
 - finanztip.de: newsletter issues without ads, teasers and interest rate
