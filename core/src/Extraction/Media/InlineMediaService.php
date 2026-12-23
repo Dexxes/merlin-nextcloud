@@ -123,7 +123,12 @@ class InlineMediaService {
 					continue;
 				}
 
-				$result = $this->resolveArdPlayer($container, $xpath, $articleUrl, $allowedHosts);
+				$poster = null;
+				if (trim((string) ($rule['type'] ?? '')) === 'green-video') {
+					[$result, $poster] = $this->resolveGreenVideo($container, trim((string) ($rule['license-key'] ?? '')), $allowedHosts);
+				} else {
+					$result = $this->resolveArdPlayer($container, $xpath, $articleUrl, $allowedHosts);
+				}
 				if ($result === null) {
 					continue;
 				}
@@ -132,7 +137,7 @@ class InlineMediaService {
 				$caption      = $captionNodes instanceof \DOMNodeList ? $this->captionText($captionNodes) : '';
 
 				$ref    = count($media);
-				$figure = $this->buildFigure($dom, $ref, $this->posterImage($container, $xpath, $articleUrl), $caption);
+				$figure = $this->buildFigure($dom, $ref, $poster ?? $this->posterImage($container, $xpath, $articleUrl), $caption);
 				$container->parentNode->replaceChild($figure, $container);
 				$media[$ref] = $result;
 
@@ -323,6 +328,66 @@ class InlineMediaService {
 			return MediaResult::single($kind, MediaResult::DELIVERY_HLS, $hls);
 		}
 		return null;
+	}
+
+	/**
+	 * Green Video (greenvideo.io, z. B. tagesspiegel.de): die Video-ID steht
+	 * als contentId=… in einem Attribut des Containers (oder als content-id an
+	 * <green-video>), die Medien-API liefert dazu mp4-Dateien und Vorschaubild.
+	 * Der Lizenzschlüssel ist der öffentliche des Verlags, den sein Player
+	 * jedem Besucher mitschickt.
+	 *
+	 * @param list<string> $allowedHosts
+	 * @return array{0: MediaResult|null, 1: array{src: string, alt: string}|null}
+	 */
+	private function resolveGreenVideo(\DOMElement $container, string $licenseKey, array $allowedHosts): array {
+		$id = null;
+		foreach ([$container, ...iterator_to_array($container->getElementsByTagName('*'))] as $element) {
+			foreach ($element->attributes as $attribute) {
+				if ($attribute->name === 'content-id' && preg_match('/^[a-f0-9]{32,64}$/', $attribute->value) === 1) {
+					$id = $attribute->value;
+					break 2;
+				}
+				if (preg_match('/contentId=([a-f0-9]{32,64})(?![a-f0-9])/', $attribute->value, $m) === 1) {
+					$id = $m[1];
+					break 2;
+				}
+			}
+		}
+		if ($id === null || preg_match('/^[A-Za-z0-9]+$/', $licenseKey) !== 1 || $allowedHosts === []) {
+			return [null, null];
+		}
+
+		try {
+			$data = $this->http->getJson(
+				'https://media-api-prod.greenvideo.io/api/v1/content/' . $id,
+				['x-dl8-licensekey: ' . $licenseKey]
+			);
+		} catch (\Throwable $e) {
+			$this->logger->info('InlineMediaService: Green-Video-Beschreibung nicht ladbar', ['id' => $id, 'exception' => $e]);
+			return [null, null];
+		}
+
+		$video  = is_array($data['result'] ?? null) ? $data['result'] : [];
+		$isFile = static fn (mixed $url): bool => is_string($url) && VariantHelper::isHttpsUrlOnDomain($url, $allowedHosts);
+
+		$best       = null;
+		$bestHeight = -1;
+		foreach (is_array($video['videoRenditions'] ?? null) ? $video['videoRenditions'] : [] as $rendition) {
+			$height = (int) ($rendition['height'] ?? 0);
+			if (($rendition['type'] ?? '') === 'video/mp4' && $isFile($rendition['src'] ?? null) && $height > $bestHeight) {
+				$best       = $rendition['src'];
+				$bestHeight = $height;
+			}
+		}
+		if ($best === null) {
+			return [null, null];
+		}
+
+		$image  = $video['poster'][0]['src'] ?? null;
+		$poster = $isFile($image) ? ['src' => $image, 'alt' => (string) ($video['title'] ?? '')] : null;
+
+		return [MediaResult::single(MediaResult::KIND_VIDEO, MediaResult::DELIVERY_FILE, $best), $poster];
 	}
 
 	/**

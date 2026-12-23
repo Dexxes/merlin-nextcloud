@@ -468,6 +468,10 @@ class ContentExtractorService {
 		// baut erst JavaScript), vor Readability in Embeds umwandeln.
 		$rawHtml = $this->restoreYoutubeThumbnailEmbeds($rawHtml);
 
+		// Datawrapper-Grafiken sind iframes, die der Reader nicht zulässt -
+		// vor den Pre-Filtern durch ihr Standbild ersetzen.
+		$rawHtml = $this->replaceDatawrapperEmbeds($rawHtml);
+
 		// ── Step 2e: Inline-Videos ───────────────────────────────────────────
 		// Videos mitten im Text (<media><inline>, z. B. der ARD-Player bei
 		// rbb24.de) werden VOR der Caption-Normalisierung und den Pre-Filtern
@@ -3008,6 +3012,9 @@ class ContentExtractorService {
 
 				foreach ($containers as $container) {
 					if (!$container instanceof \DOMElement) continue;
+					// Vorschaubild eines Inline-Videos: ein Umbau würde die
+					// Referenz-Klasse der Figure verlieren (InlineMediaService).
+					if (str_contains($container->getAttribute('class'), InlineMediaService::FIGURE_CLASS)) continue;
 
 					// Find the <img> inside the container
 					$imgNodes = $xpath->query('.//img[@src or @data-src or @data-orig-src or @data-splide-lazy]', $container);
@@ -3145,7 +3152,11 @@ class ContentExtractorService {
 						if (str_contains($ancestor->nodeName, '-')) {
 							$replaceTarget = $ancestor;
 						}
-						if (in_array(strtolower($ancestor->nodeName), ['header', 'nav', 'aside', 'footer'], true)) {
+						// Ein <aside> mit eigenem Text außerhalb des Containers ist ein
+						// Infokasten: das Bild gehört hinein und bleibt dort.
+						$isTextBox = strtolower($ancestor->nodeName) === 'aside'
+							&& $this->hasParagraphOutside($xpath, $ancestor, $figure, $container);
+						if (!$isTextBox && in_array(strtolower($ancestor->nodeName), ['header', 'nav', 'aside', 'footer'], true)) {
 							$hoistAncestor = $ancestor;
 						}
 						$ancestor = $ancestor->parentNode;
@@ -6608,6 +6619,82 @@ class ContentExtractorService {
 			},
 			$html
 		) ?? $html;
+	}
+
+	/**
+	 * Ersetzt eingebettete Datawrapper-Grafiken durch das PNG, das Datawrapper
+	 * zu jeder veröffentlichten Grafik unter /{id}/full.png bereitstellt (Titel
+	 * und Quelle sind im Bild enthalten).
+	 *
+	 * Erkannt werden das <iframe> selbst und Wrapper, die die Adresse nur in
+	 * einem data-Attribut tragen und den Player erst per JavaScript bauen
+	 * (tagesspiegel.de: data-hydrate-props mit "embedUrl").
+	 */
+	private function replaceDatawrapperEmbeds(string $html): string {
+		if (stripos($html, 'datawrapper.dwcdn.net/') === false) {
+			return $html;
+		}
+
+		$prev = libxml_use_internal_errors(true);
+		$dom  = new \DOMDocument('1.0', 'UTF-8');
+		$dom->loadHTML('<?xml encoding="utf-8" ?>' . $html, LIBXML_NOERROR | LIBXML_NOWARNING);
+		libxml_clear_errors();
+		libxml_use_internal_errors($prev);
+		$xpath = new \DOMXPath($dom);
+
+		$nodes = $xpath->query(
+			'//iframe[contains(@src, "datawrapper.dwcdn.net/")]'
+			. ' | //*[@*[starts-with(name(), "data-") and contains(., "embedUrl") and contains(., "datawrapper.dwcdn.net/")]]'
+		);
+
+		$done = [];
+		foreach (iterator_to_array($nodes) as $node) {
+			// Dokumentreihenfolge: der äußere Wrapper kommt zuerst, die darin
+			// liegenden Treffer hängen danach nicht mehr im Dokument.
+			if (!$node instanceof \DOMElement || $xpath->query('ancestor::body', $node)->length === 0) {
+				continue;
+			}
+			$values = [];
+			foreach ($node->attributes as $attribute) {
+				$values[] = $attribute->value;
+			}
+			if (preg_match('#datawrapper\.dwcdn\.net/([A-Za-z0-9]{4,8})(?![A-Za-z0-9])#', implode(' ', $values), $m) !== 1) {
+				continue;
+			}
+
+			if (isset($done[$m[1]])) {
+				$node->parentNode->removeChild($node);
+				continue;
+			}
+			$done[$m[1]] = true;
+
+			$img = $dom->createElement('img');
+			$img->setAttribute('src', 'https://datawrapper.dwcdn.net/' . $m[1] . '/full.png');
+			$img->setAttribute('alt', trim($node->getAttribute('title')) ?: 'Grafik');
+			// "content" im Klassennamen hält die Figure durch Readability
+			$figure = $dom->createElement('figure');
+			$figure->setAttribute('class', 'merlin-content-figure');
+			$figure->appendChild($img);
+			$node->parentNode->replaceChild($figure, $node);
+		}
+
+		return $done === [] ? $html : (string) $dom->saveHTML();
+	}
+
+	/**
+	 * true, wenn $box einen Absatz mit Text enthält, der weder in $figure noch
+	 * in $container (dem gerade umgebauten Bild-Wrapper) liegt.
+	 */
+	private function hasParagraphOutside(\DOMXPath $xpath, \DOMElement $box, \DOMElement $figure, \DOMElement $container): bool {
+		foreach ($xpath->query('.//p[normalize-space()]', $box) as $paragraph) {
+			for ($node = $paragraph; $node !== null && $node !== $box; $node = $node->parentNode) {
+				if ($node === $figure || $node === $container) {
+					continue 2;
+				}
+			}
+			return true;
+		}
+		return false;
 	}
 
 	/**
