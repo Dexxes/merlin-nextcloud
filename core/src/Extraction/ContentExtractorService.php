@@ -3010,7 +3010,7 @@ class ContentExtractorService {
 					if (!$container instanceof \DOMElement) continue;
 
 					// Find the <img> inside the container
-					$imgNodes = $xpath->query('.//img[@src or @data-src or @data-orig-src]', $container);
+					$imgNodes = $xpath->query('.//img[@src or @data-src or @data-orig-src or @data-splide-lazy]', $container);
 					if (!$imgNodes || $imgNodes->length === 0) continue;
 					$img = $imgNodes->item(0);
 					if (!$img instanceof \DOMElement) continue;
@@ -3024,6 +3024,10 @@ class ContentExtractorService {
 					}
 					if ($imgSrc === '' || str_starts_with($imgSrc, 'data:')) {
 						$imgSrc = trim($img->getAttribute('data-orig-src'));
+					}
+					// data-splide-lazy: Lazy-Loading des Splide-Sliders (z. B. djv.de)
+					if ($imgSrc === '' || str_starts_with($imgSrc, 'data:')) {
+						$imgSrc = trim($img->getAttribute('data-splide-lazy'));
 					}
 					// Web-Component-Bilder (z.B. heise.de <a-img src="...echtes-foto.jpeg">)
 					// wrappen intern ein <img> mit einer Base64/data:-Platzhalter-SVG als
