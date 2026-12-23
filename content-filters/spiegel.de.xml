@@ -33,6 +33,9 @@
     <remove xpath="//section[contains(@data-sara-component, 'Noch mehr Wirtschaft für SPIEGEL-Abonnenten')]" />
     <!-- Kasten "Zum Autor" im Text: steht jetzt in der Autorenbox am Ende -->
     <remove xpath="//aside[@data-area='contentbox'][section[@data-area='contentbox']/a[contains(@href,'/impressum/autor-')]]" />
+    <!-- Der Text steht zwischen Werbeblöcken in vielen einzelnen Kästen; ohne
+         die Klasse verwirft Readability kurze davon, etwa den ersten Absatz. -->
+    <saveElements xpath="//div[@data-area='body']" class="article content" />
   </pre-filter>
 
   <post-filter>
