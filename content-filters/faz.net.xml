@@ -23,14 +23,24 @@
 
   <pre-filter>
     <remove xpath="//*[@data-external-selector='article-header']" />
+    <remove xpath="//*[@data-external-selector='page-header']" />
     <remove xpath="//meta[@content='https://www.facebook.com/faz']" />
   </pre-filter>
+
+  <images>
+    <!-- Aufmacher: Bildunterzeile und Quelle stehen neben dem Bild-Wrapper -->
+    <caption container-xpath="//div[@data-external-selector='header-teaser-image']/.."
+             caption-xpath="./div[contains(@class,'meta2')]/span[contains(@class,'meta2')]"
+             credits-xpath="./div[contains(@class,'meta2')]/small" />
+  </images>
 
   <post-filter>
     <!-- Hier post-Readability-Remove-Regeln eintragen -->
   </post-filter>
 
   <metadata>
+    <!-- Dasselbe Bild wie oben in <images>, damit die Bildunterzeile am Aufmacher landet -->
+    <image xpath="//div[@data-external-selector='header-teaser-image']//img/@src" />
     <!-- Beispiele:
     <title    xpath="//h1[@class='article-title']" />
     <author   xpath="//span[@class='author-name']" />
@@ -43,6 +53,7 @@
 <paywall>
   <subscribe url="https://abo.faz.net/" />
   <marker xpath="//div[contains(@class, 'paywall')]" />
+  <marker xpath="//script[@type='application/ld+json'][contains(., '&quot;isAccessibleForFree&quot;:false')]" />
 </paywall>
 
 </domain>
