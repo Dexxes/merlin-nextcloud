@@ -555,7 +555,9 @@ class ContentExtractorService {
 			// "<div class="separator"><hr/></div>"). protectHorizontalRules() must
 			// therefore run BEFORE Readability; restoreHorizontalRules() below
 			// converts the surviving placeholders back once Readability is done.
-			$readabilityInput = $this->protectHorizontalRules($rawHtml);
+			// Newsletter-Layouts vorher zu einem Artikel zusammensetzen, sonst
+			// behielte Readability nur eine ihrer Tabellen (siehe EmailLayout).
+			$readabilityInput = $this->protectHorizontalRules((new EmailLayout())->flatten($rawHtml));
 
 			// Normalise quote structures before Readability:
 			//   1. Domain-specific <quotes> rules from the content-filter XML

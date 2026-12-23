@@ -43,6 +43,10 @@ All notable changes to Merlin are documented here. Format based on
   app too; paths and responses are unchanged.
 
 ### Fixed
+- Newsletter pages in e-mail layout (nested `role="presentation"` tables) are
+  no longer cut down to a single block: all text blocks are kept in order.
+- finanztip.de: newsletter issues without ads, teasers and interest rate
+  tables, with the issue's cover image.
 - freitag.de: the author's name links to their profile page.
 - rbb24.de: no stray "Podcast …" heading where the page embeds a podcast
   player.
