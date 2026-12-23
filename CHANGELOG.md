@@ -43,6 +43,10 @@ All notable changes to Merlin are documented here. Format based on
   app too; paths and responses are unchanged.
 
 ### Fixed
+- Newsletter pages in e-mail layout (nested `role="presentation"` tables) are
+  no longer cut down to a single block: all text blocks are kept in order.
+- finanztip.de: newsletter issues without ads, teasers and interest rate
+  tables, with the issue's cover image.
 - uebermedien.de: the author box no longer ends up in the article text; photo
   and short biography now appear in Merlin's author box. "Mehr über …" teasers
   and glossary tooltip explanations are removed from the text. The support box

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Merlin Content-Filter: finanztip.de
+
+  Regeltypen: siehe $sample.com.xml.
+
+  Alle Regeln gelten nur für die Newsletter-Ausgaben im Archiv (erkennbar am
+  Block "chief-editor"). Das Layout selbst behandelt der Kern (EmailLayout),
+  hier fällt nur weg, was nicht zum Text gehört.
+-->
+<domain name="finanztip.de">
+
+  <pre-filter>
+    <!-- Werbung, Teaser, Inhaltsverzeichnis, Zinstabellen -->
+    <remove xpath="//main[.//div[@class='chief-editor']]//div[contains(@class,'toc-section') or contains(@class,'weekly-recommendation') or contains(@class,'highlighted-deals') or contains(@class,'app-teaser') or contains(@class,'teaser-list') or contains(@class,'text-media-section') or contains(@class,'recommendation-list') or contains(@class,'market-update') or contains(@class,'experts-trust') or contains(@class,'newsletter-rating') or contains(@class,'disclaimer-block') or contains(@class,'only-desktop') or contains(@class,'only-mobile') or contains(@class,'hero-header') or contains(@class,'hero-image')]" />
+    <remove xpath="//main[.//div[@class='chief-editor']]//div[contains(@class,'plr-16')][.//td[contains(@class,'content-header-kicker')][contains(.,'DEALS') or contains(.,'APP-THEMEN') or contains(.,'COMMUNITY') or contains(.,'KONDITIONEN')]]" />
+    <!-- Dachzeilen (außer bei der Terminübersicht, dort ist sie die Überschrift), Autorenkopf, Teilen -->
+    <remove xpath="//main[.//div[@class='chief-editor']]//td[contains(@class,'content-header-kicker')][not(ancestor::div[contains(@class,'event-timeline')])]" />
+    <remove xpath="//main[.//div[@class='chief-editor']]//td[contains(@class,'chief-editor-wrapper') or contains(@class,'chief-editor-share') or contains(@class,'chief-editor-signature') or contains(@class,'step-by-step-recommendation')]" />
+    <remove xpath="//main[.//div[@class='chief-editor']]//p[contains(.,'Newsletter teilen')]" />
+    <!-- Eigenwerbung zwischen den Themen -->
+    <remove xpath="//main[.//div[@class='chief-editor']]//*[contains(@class,'medium-promo') or contains(@class,'big-promo')]" />
+    <!-- Vorschauzeile, Datum und Anmeldelink über dem Titelbild -->
+    <remove xpath="//main//div[@class='hero-image']/preceding-sibling::*" />
+  </pre-filter>
+
+  <metadata>
+    <!-- Titelbild der Ausgabe; sonst bliebe nur das Logo oder eine Grafik aus dem Text -->
+    <image xpath="(//main//div[@class='hero-image']//img)[1]/@src" />
+  </metadata>
+
+</domain>
