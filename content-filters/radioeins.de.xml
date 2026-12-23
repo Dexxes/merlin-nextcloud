@@ -15,13 +15,28 @@
     <remove xpath="//section[starts-with(@id,'teaserListCenter')]" />
   </pre-filter>
 
+  <images>
+    <!-- Bildquelle des Video-Standbilds, das als Hero-Bild dient. -->
+    <caption container-xpath="//div[contains(@class,'player video')]"
+             caption-xpath="./div[@class='pictsrc']" />
+  </images>
+
   <media>
-    <!-- Video- und Audio-Teaser einer Sendungsseite: die Medien-JSON steht in
-         data-jsb ("media"). -->
+    <!-- Das Video der Sendung liegt als Player auf dem Hero-Bild; die
+         Medien-JSON steht in data-jsb ("media"). -->
+    <source type="ard-player" kind="video"
+            xpath="//div[contains(@class,'player video')]"
+            host-allow="ard-mcdn.de akamaihd.net" />
+
+    <!-- Der Mitschnitt zum Anhören unter dem Text. -->
     <inline type="ard-player"
-            container-xpath="//div[contains(@class,'manualteaserpicture') and contains(@class,'player')]"
+            container-xpath="//div[contains(@class,'player audio')]"
             host-allow="ard-mcdn.de akamaihd.net"
             caption-xpath="./div[@class='pictsrc']" />
   </media>
+
+  <metadata>
+    <image xpath="//div[contains(@class,'player video')]//img/@src" />
+  </metadata>
 
 </domain>

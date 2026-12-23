@@ -267,9 +267,11 @@ class InlineMediaService {
 	 * höchste mp4-Qualität (spielt ohne hls.js, auch in der Share-Ansicht),
 	 * sonst ein HLS-Manifest – jeweils nur von host-allow.
 	 *
+	 * Auch für das Aufmacher-Medium genutzt (Provider\ArdPlayerProvider).
+	 *
 	 * @param list<string> $allowedHosts
 	 */
-	private function resolveArdPlayer(\DOMElement $container, \DOMXPath $xpath, string $articleUrl, array $allowedHosts): ?MediaResult {
+	public function resolveArdPlayer(\DOMElement $container, \DOMXPath $xpath, string $articleUrl, array $allowedHosts): ?MediaResult {
 		// ARD-Sender nutzen data-player-config, das rbb-CMS (radioeins.de)
 		// data-jsb - beide mit demselben "media"-Schlüssel.
 		$configNode = $xpath->query('descendant-or-self::*[@data-player-config or contains(@data-jsb, \'"media"\')]', $container)?->item(0);
