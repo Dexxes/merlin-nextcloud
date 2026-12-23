@@ -195,9 +195,6 @@ final class ContentFilterSchema {
 				'remove'       => ['oneOf' => ['id', 'class', 'xpath']],
 				'infobox'      => ['oneOf' => ['id', 'class', 'xpath']],
 				'saveElements' => ['required' => ['xpath', 'class']],
-				// Sammelt den Artikeltext aus Treffern, die über Layout-Tabellen
-				// verstreut sind (Newsletter): siehe applyCollectRules().
-				'collect'      => ['required' => ['xpath'], 'optional' => ['as']],
 			],
 		],
 		'images' => [

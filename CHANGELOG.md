@@ -43,11 +43,6 @@ All notable changes to Merlin are documented here. Format based on
   app too; paths and responses are unchanged.
 
 ### Fixed
-- finanztip.de: newsletter issues are no longer cut down to a single article;
-  editorial, all articles, step lists and the list of upcoming dates are kept,
-  ads and teasers are dropped, and the issue's cover image is used. Content
-  filters have a new pre-filter rule `<collect xpath="…" as="h2"/>` for pages
-  whose text is scattered across layout tables.
 - uebermedien.de: the author box no longer ends up in the article text; photo
   and short biography now appear in Merlin's author box. "Mehr über …" teasers
   and glossary tooltip explanations are removed from the text. The support box

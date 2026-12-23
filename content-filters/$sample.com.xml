@@ -163,16 +163,6 @@
       Beide Attribute xpath und class sind Pflicht.
       Mehrere Regeln pro Domain möglich.
 
-  Nur im Pre-Filter:
-
-    <collect xpath="//div[@class='text']//p" />
-    <collect xpath="//td[@class='headline']" as="h2" />
-      Setzt den Artikeltext aus verstreuten Treffern zusammen (z. B. Newsletter
-      aus verschachtelten Layout-Tabellen, von denen Readability sonst nur eine
-      behält): Trifft mindestens eine Regel, besteht die Seite nur noch aus den
-      Treffern aller collect-Regeln in Dokumentreihenfolge. "as" (h2, h3, h4, p)
-      benennt einen Treffer um. Läuft nach <remove>.
-
   ═══════════════════════════════════════════════════════════════════════════════
   ZITATERKENNUNG  (<quotes>)
   ═══════════════════════════════════════════════════════════════════════════════

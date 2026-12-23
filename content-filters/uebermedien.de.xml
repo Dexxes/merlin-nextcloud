@@ -26,7 +26,10 @@
          also nicht. Nur der erste Absatz des Kastens, ohne Überschrift,
          Bildnachweis und "Mehr Artikel"/"Kontakt". -->
     <author-image xpath="//div[contains(@class,'entry-content-info-box') and contains(concat(' ',normalize-space(@class),' '),' author ')]/figure[contains(@class,'author__figure')]/img" />
-    <author-bio   xpath="//div[contains(@class,'entry-content-info-box') and contains(concat(' ',normalize-space(@class),' '),' author ')]/p[1]" />
+    <!-- Glossar-Tooltips im Kasten stünden samt Erklärung in der Bio; dann
+         kommt sie von der Autorenseite. -->
+    <author-bio   xpath="//div[contains(@class,'entry-content-info-box') and contains(concat(' ',normalize-space(@class),' '),' author ')]/p[1][not(.//span[contains(@class,'glossary-tooltip-content')])]" />
+    <author-bio   from="author-page" xpath="//div[contains(@class,'author__description')]/p[1]" />
   </metadata>
 
   <paywall>
