@@ -3152,7 +3152,11 @@ class ContentExtractorService {
 						if (str_contains($ancestor->nodeName, '-')) {
 							$replaceTarget = $ancestor;
 						}
-						if (in_array(strtolower($ancestor->nodeName), ['header', 'nav', 'aside', 'footer'], true)) {
+						// Ein <aside> mit eigenem Text außerhalb des Containers ist ein
+						// Infokasten: das Bild gehört hinein und bleibt dort.
+						$isTextBox = strtolower($ancestor->nodeName) === 'aside'
+							&& $this->hasParagraphOutside($xpath, $ancestor, $figure, $container);
+						if (!$isTextBox && in_array(strtolower($ancestor->nodeName), ['header', 'nav', 'aside', 'footer'], true)) {
 							$hoistAncestor = $ancestor;
 						}
 						$ancestor = $ancestor->parentNode;
@@ -6675,6 +6679,22 @@ class ContentExtractorService {
 		}
 
 		return $done === [] ? $html : (string) $dom->saveHTML();
+	}
+
+	/**
+	 * true, wenn $box einen Absatz mit Text enthält, der weder in $figure noch
+	 * in $container (dem gerade umgebauten Bild-Wrapper) liegt.
+	 */
+	private function hasParagraphOutside(\DOMXPath $xpath, \DOMElement $box, \DOMElement $figure, \DOMElement $container): bool {
+		foreach ($xpath->query('.//p[normalize-space()]', $box) as $paragraph) {
+			for ($node = $paragraph; $node !== null && $node !== $box; $node = $node->parentNode) {
+				if ($node === $figure || $node === $container) {
+					continue 2;
+				}
+			}
+			return true;
+		}
+		return false;
 	}
 
 	/**

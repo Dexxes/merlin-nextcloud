@@ -74,12 +74,8 @@
   </pre-filter>
 
   <images>
-    <!-- Figuren in Kästen (aside) bleiben unangetastet: eine umgebaute Figure
-         wird aus dem aside herausgezogen und stünde dann unter dem Kasten. -->
-    <caption container-xpath="//figure[figcaption][not(ancestor::aside)]"
-             caption-xpath="./figcaption" credits-xpath="./p" />
-    <caption container-xpath="//figure[not(figcaption)][not(ancestor::aside)]"
-             caption-xpath="./figcaption" credits-xpath="./p" />
+    <caption container-xpath="//figure[figcaption]" caption-xpath="./figcaption" credits-xpath="./p" />
+    <caption container-xpath="//figure[not(figcaption)]" caption-xpath="./figcaption" credits-xpath="./p" />
   </images>
 
 
