@@ -65,6 +65,8 @@
       exakt matcht.
     -->
     <image xpath="//a-lightbox[contains(@class,'article-image')]//a-img/@src" />
+    <!-- Byline: liefert Name und Link zum Autorenprofil -->
+    <author xpath="//li[@class='creator__name']/a" />
   </metadata>
 
   <paywall>

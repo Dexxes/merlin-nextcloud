@@ -43,6 +43,7 @@ All notable changes to Merlin are documented here. Format based on
   app too; paths and responses are unchanged.
 
 ### Fixed
+- heise.de: the author name links to the author's profile again.
 - tagesspiegel.de: images stay inside info boxes, and image credits below captions are marked as such.
 - Embedded Datawrapper graphics are shown as images instead of being dropped.
 - tagesspiegel.de: videos inside the article can be played.
