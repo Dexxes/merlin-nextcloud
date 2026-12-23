@@ -44,6 +44,7 @@ All notable changes to Merlin are documented here. Format based on
 
 ### Fixed
 - tagesspiegel.de: images stay inside info boxes, and image credits below captions are marked as such.
+- Embedded Datawrapper graphics are shown as images instead of being dropped.
 - faz.net: the lead image shows its caption and credit again, and articles behind the registration wall are recognised as paywalled.
 - djv.de: the image credit is shown below the lead image.
 - spiegel.de: short paragraphs between ads, often the first one, are no longer
