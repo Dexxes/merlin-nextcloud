@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Merlin Content-Filter: uebermedien.de
+
+  Regeltypen: siehe $sample.com.xml.
+-->
+<domain name="uebermedien.de">
+
+  <pre-filter>
+    <!-- Biokasten ("Der Autor"/"Die Autorin"), je Autor*in einer; steht am
+         Ende oder mitten im Text. Foto und Bio kommen über <metadata> in die
+         Autorenbox. -->
+    <remove xpath="//div[contains(@class,'entry-content-info-box') and contains(concat(' ',normalize-space(@class),' '),' author ')]" />
+    <!-- "Mehr über …": Teaser auf andere Artikel -->
+    <remove class="posts-more" />
+    <!-- Glossar-Tooltip: die versteckte Erklärung stünde sonst mitten im Satz -->
+    <remove class="glossary-tooltip-content" />
+  </pre-filter>
+
+  <post-filter>
+    <!-- Hier post-Readability-Remove-Regeln eintragen -->
+  </post-filter>
+
+  <metadata>
+    <!-- Die Metadaten laufen auf dem rohen HTML, der Pre-Filter oben stört
+         also nicht. Nur der erste Absatz des Kastens, ohne Überschrift,
+         Bildnachweis und "Mehr Artikel"/"Kontakt". -->
+    <author-image xpath="//div[contains(@class,'entry-content-info-box') and contains(concat(' ',normalize-space(@class),' '),' author ')]/figure[contains(@class,'author__figure')]/img" />
+    <author-bio   xpath="//div[contains(@class,'entry-content-info-box') and contains(concat(' ',normalize-space(@class),' '),' author ')]/p[1]" />
+  </metadata>
+
+</domain>

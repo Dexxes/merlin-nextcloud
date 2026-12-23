@@ -43,6 +43,9 @@ All notable changes to Merlin are documented here. Format based on
   app too; paths and responses are unchanged.
 
 ### Fixed
+- uebermedien.de: the author box no longer ends up in the article text; photo
+  and short biography now appear in Merlin's author box. "Mehr über …" teasers
+  and glossary tooltip explanations are removed from the text.
 - freitag.de: the author's name links to their profile page.
 - rbb24.de: no stray "Podcast …" heading where the page embeds a podcast
   player.

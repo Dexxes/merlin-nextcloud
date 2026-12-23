@@ -5251,8 +5251,10 @@ class ContentExtractorService {
 					$tag = strtolower($child->nodeName);
 					// "Folgen"-Leisten (Mastodon, RSS …) stehen oft im selben
 					// Kasten wie die Biografie, gehören aber nicht dazu.
+					// Ebenso die versteckten Texte von Glossar-Tooltips.
 					if ($tag === 'script' || $tag === 'style'
-						|| stripos($child->getAttribute('class'), 'follow') !== false) {
+						|| stripos($child->getAttribute('class'), 'follow') !== false
+						|| stripos($child->getAttribute('class'), 'tooltip-content') !== false) {
 						continue;
 					}
 					if ($tag === 'br') {
