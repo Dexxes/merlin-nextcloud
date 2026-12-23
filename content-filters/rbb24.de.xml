@@ -34,6 +34,9 @@
     <remove xpath="//div[contains(@class,'article__author')]" />
     <remove xpath="//*[contains(@class,'article__title')]" />
     <remove xpath="//*[contains(@class,'ardplayer-show-posterframe')]" />
+    <!-- Kästen mit Artikel-Teasern ("Alle „An der Tanke“-Beiträge") sehen aus
+         wie Infokästen, tragen aber je Teaser eine Dachzeile. -->
+    <remove xpath="//article[contains(@class,'infobox')][.//span[contains(@class,'infobox__roofline')]]/.." />
     <infobox xpath="//article[contains(@class,'infobox')]" />
     <remove xpath="//div[@class='component-snippet']/.." />
     <!-- Podcast-Player (ARD Sounds): das iframe zeigt der Reader nicht an,
