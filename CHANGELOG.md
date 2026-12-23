@@ -43,6 +43,8 @@ All notable changes to Merlin are documented here. Format based on
   app too; paths and responses are unchanged.
 
 ### Fixed
+- spiegel.de: short paragraphs between ads, often the first one, are no longer
+  missing from the article.
 - djv.de: position papers keep their introduction, and the cover image and
   teaser are picked up.
 - Newsletter pages in e-mail layout (nested `role="presentation"` tables) are
