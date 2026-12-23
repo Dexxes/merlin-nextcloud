@@ -62,7 +62,7 @@ final class ContentFilterSchema {
 	 * Erlaubte Werte für <media><inline type="…"> (Videos mitten im
 	 * Artikeltext, siehe Media\InlineMediaService).
 	 */
-	public const MEDIA_INLINE_TYPES = ['ard-player'];
+	public const MEDIA_INLINE_TYPES = ['ard-player', 'green-video'];
 
 	/**
 	 * Erlaubte Werte für <metadata><author-image|author-bio from="…">: wo der
@@ -289,7 +289,7 @@ final class ContentFilterSchema {
 				// Bildunterschrift, host-allow die erlaubten Stream-Domains.
 				'inline' => [
 					'required' => ['type', 'container-xpath', 'host-allow'],
-					'optional' => ['caption-xpath'],
+					'optional' => ['caption-xpath', 'license-key'],
 				],
 			],
 		],

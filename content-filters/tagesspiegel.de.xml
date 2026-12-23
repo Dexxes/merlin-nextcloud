@@ -117,6 +117,16 @@
     -->
   </metadata>
 
+  <media>
+    <!-- Videos im Text: Green-Video-Player, erst nach Einwilligung per
+         JavaScript gebaut. Der Schlüssel ist der öffentliche des Players. -->
+    <inline type="green-video"
+            container-xpath="//div[@element-type='embedWrapper' and contains(@data-hydrate-props,'embed-service.tagesspiegel.de/video')]"
+            caption-xpath="following-sibling::div[1][starts-with(normalize-space(.),'Video:')]"
+            license-key="f23940f298f6eb4a976f881f7b6d28f2f09e9c61"
+            host-allow="greenvideo.io" />
+  </media>
+
   <paywall>
     <marker xpath="//div[@id='paywall']" />
     <subscribe url="https://abo.tagesspiegel.de/" />

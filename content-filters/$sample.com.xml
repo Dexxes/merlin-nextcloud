@@ -362,6 +362,11 @@
       die der Reader einen Player legt (lib/Service/Media/InlineMediaService.php).
       type="ard-player"     – ARD-Player: Medien-JSON aus data-player-config
                               ("media"), bevorzugt die beste mp4-Qualität.
+      type="green-video"    – Green Video (greenvideo.io): Video-ID aus
+                              contentId=… bzw. content-id im Container, höchste
+                              mp4-Qualität und Vorschaubild über die Medien-API.
+      license-key           – nur green-video: öffentlicher Schlüssel des
+                              Verlags (Attribut am <green-video>-Element).
       host-allow            – Pflicht: Domains, auf denen der Stream liegen darf.
       caption-xpath         – relativ zum Container; mehrere Treffer werden mit
                               " • " verbunden. Treffer außerhalb des Containers

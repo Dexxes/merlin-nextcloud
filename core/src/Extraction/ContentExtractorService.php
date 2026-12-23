@@ -3012,6 +3012,9 @@ class ContentExtractorService {
 
 				foreach ($containers as $container) {
 					if (!$container instanceof \DOMElement) continue;
+					// Vorschaubild eines Inline-Videos: ein Umbau würde die
+					// Referenz-Klasse der Figure verlieren (InlineMediaService).
+					if (str_contains($container->getAttribute('class'), InlineMediaService::FIGURE_CLASS)) continue;
 
 					// Find the <img> inside the container
 					$imgNodes = $xpath->query('.//img[@src or @data-src or @data-orig-src or @data-splide-lazy]', $container);
