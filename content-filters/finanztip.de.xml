@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Merlin Content-Filter: finanztip.de
+
+  Regeltypen: siehe $sample.com.xml.
+
+  Alle Regeln gelten nur für die Newsletter-Ausgaben im Archiv (erkennbar am
+  Block "chief-editor"). Sie bestehen aus verschachtelten Layout-Tabellen, von
+  denen Readability nur eine behält; <collect> setzt den Text zusammen.
+-->
+<domain name="finanztip.de">
+
+  <pre-filter>
+    <!-- Werbung, Teaser, Inhaltsverzeichnis, Zinstabellen -->
+    <remove xpath="//main[.//div[@class='chief-editor']]//div[contains(@class,'toc-section') or contains(@class,'highlighted-deals') or contains(@class,'app-teaser') or contains(@class,'teaser-list') or contains(@class,'text-media-section') or contains(@class,'recommendation') or contains(@class,'disclaimer-block')]" />
+    <remove xpath="//main[.//div[@class='chief-editor']]//div[contains(@class,'plr-16')][.//td[contains(@class,'content-header-kicker')][contains(.,'DEALS') or contains(.,'APP-THEMEN') or contains(.,'COMMUNITY') or contains(.,'KONDITIONEN')]]" />
+    <remove xpath="//main[.//div[@class='chief-editor']]//td[contains(@class,'step-by-step-recommendation') or contains(@class,'chief-editor-share')]" />
+    <remove xpath="//main[.//div[@class='chief-editor']]//p[contains(.,'Newsletter teilen')]" />
+
+    <!-- Editorial -->
+    <collect xpath="//main//div[@class='chief-editor']//p" />
+    <!-- Themen: Überschrift, Text, Grafiken -->
+    <collect xpath="//main[.//div[@class='chief-editor']]//td[contains(@class,'newsletter-header-title')]" as="h2" />
+    <collect xpath="//main[.//div[@class='chief-editor']]//div[contains(@class,'plr-16') or contains(@class,'step-by-step-container')]//*[self::p or self::h3 or self::ul or self::ol]" />
+    <collect xpath="//main[.//div[@class='chief-editor']]//*[contains(@class,'newsletter-image-paragraph')]//img" />
+    <!-- "So gehst Du vor" mit nummerierten Schritten -->
+    <collect xpath="//main[.//div[@class='chief-editor']]//td[contains(@class,'step-by-step-title')]" as="h3" />
+    <collect xpath="//main[.//div[@class='chief-editor']]//div[contains(@class,'step-by-step-name')]" as="h4" />
+    <!-- Terminübersicht: ihre Überschrift steht in der Dachzeile (daneben nur die Nummer "9.") -->
+    <collect xpath="//main[.//div[@class='chief-editor']]//div[contains(@class,'event-timeline')]//td[contains(@class,'content-header-kicker') and not(contains(.,'.'))]" as="h2" />
+  </pre-filter>
+
+  <metadata>
+    <!-- Titelbild der Ausgabe; sonst bliebe nur das Logo oder eine Grafik aus dem Text -->
+    <image xpath="(//main//div[@class='hero-image']//img)[1]/@src" />
+  </metadata>
+
+</domain>

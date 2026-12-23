@@ -3963,7 +3963,82 @@ class ContentExtractorService {
 		}
 		$rules = $config->xpath('pre-filter/remove') ?: [];
 		// returnFullDocument=true: Readability braucht ein vollständiges HTML-Dokument als Input.
-		return $this->applyRemoveRules($html, $rules, $domain, true, $trace, 'pre-filter');
+		$html = $this->applyRemoveRules($html, $rules, $domain, true, $trace, 'pre-filter');
+		return $this->applyCollectRules($html, $config->xpath('pre-filter/collect') ?: [], $trace);
+	}
+
+	/** Tags, in die <collect as="…"> einen Treffer umbenennen darf. */
+	private const COLLECT_TAGS = ['h2', 'h3', 'h4', 'p'];
+
+	/**
+	 * <pre-filter><collect xpath="…" as="h2"/>: Treffen die Regeln, besteht der
+	 * <body> danach nur noch aus den Treffern aller Regeln, in Dokumentreihenfolge.
+	 * Für Seiten wie Newsletter, deren Text über viele Layout-Tabellen verstreut
+	 * ist und von denen Readability sonst nur einen Block behält. "as" macht aus
+	 * einem Treffer (z. B. einer Tabellenzelle) eine Überschrift oder einen
+	 * Absatz. Ohne Treffer bleibt die Seite unverändert.
+	 *
+	 * @param list<\SimpleXMLElement> $rules
+	 */
+	private function applyCollectRules(string $html, array $rules, ?ContentFilterTrace $trace = null): string {
+		if ($rules === []) {
+			return $html;
+		}
+
+		$prev = libxml_use_internal_errors(true);
+		$dom  = new \DOMDocument('1.0', 'UTF-8');
+		$dom->loadHTML('<?xml encoding="utf-8" ?>' . $html, LIBXML_NOERROR | LIBXML_NOWARNING);
+		libxml_clear_errors();
+		libxml_use_internal_errors($prev);
+		$xpath = new \DOMXPath($dom);
+		$body  = $dom->getElementsByTagName('body')->item(0);
+
+		$matches = new \SplObjectStorage();
+		foreach ($rules as $rule) {
+			$result = @$xpath->query(trim((string) ($rule['xpath'] ?? '')));
+			$count  = 0;
+			foreach ($result ?: [] as $node) {
+				if ($node instanceof \DOMElement) {
+					$matches[$node] = strtolower((string) ($rule['as'] ?? ''));
+					$count++;
+				}
+			}
+			$trace?->record('pre-filter', $rule, $count, $result === false ? 'Ungültiger XPath-Ausdruck' : null);
+		}
+		if ($body === null || $matches->count() === 0) {
+			return $html;
+		}
+
+		$article = $dom->createElement('article');
+		// "//*" liefert Dokumentreihenfolge; Treffer innerhalb eines anderen
+		// Treffers sind darin schon enthalten.
+		foreach (iterator_to_array($xpath->query('//*')) as $node) {
+			if (!$matches->offsetExists($node)) {
+				continue;
+			}
+			for ($parent = $node->parentNode; $parent !== null; $parent = $parent->parentNode) {
+				if ($parent === $article || ($parent instanceof \DOMElement && $matches->offsetExists($parent))) {
+					continue 2;
+				}
+			}
+			$tag = $matches[$node];
+			if (in_array($tag, self::COLLECT_TAGS, true)) {
+				$renamed = $dom->createElement($tag);
+				while ($node->firstChild !== null) {
+					$renamed->appendChild($node->firstChild);
+				}
+				$article->appendChild($renamed);
+			} else {
+				$article->appendChild($node);
+			}
+		}
+		while ($body->firstChild !== null) {
+			$body->removeChild($body->firstChild);
+		}
+		$body->appendChild($article);
+
+		$out = (string) $dom->saveHTML();
+		return substr($out, (int) strpos($out, '<html'));
 	}
 
 	/**
