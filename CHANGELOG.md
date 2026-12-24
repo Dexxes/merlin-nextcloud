@@ -7,6 +7,13 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Added
+- Web player: before playback starts, a "Resume at …" label shows where audio
+  or video continues, as in the iOS app.
+- The playback position of an article's audio or video (including YouTube) is
+  remembered and synced across devices. It follows the "save reading progress"
+  setting. New endpoint `PUT /api/articles/{id}/media-position`; articles carry
+  `mediaPosition` and `mediaUpdatedAt`. Videos in the middle of an article are
+  not tracked.
 - "Search on Genios" button in the reader for paywalled newspapers and magazines that
   public libraries offer through GENIOS. It appears once you tick a library you
   have a card for (in the settings, or in the one-time dialog) and opens that
@@ -18,6 +25,9 @@ All notable changes to Merlin are documented here. Format based on
 ### Fixed
 - Notices in the reader (paywall, unsupported site) are dark in the reader's
   dark mode.
+- steady.page posts no longer contain the screen-reader text "(Öffnet in neuem
+  Fenster)" after every link, the sponsor ad or the membership button (new
+  content filter).
 - kika.de videos and srf.ch audio and video are recognised and can be played.
 - ARD broadcasters: audio and video are recognised and can be played on
   pages of BR, HR, MDR, NDR, Radio Bremen, RBB, SR, SWR, WDR, Sportschau and

@@ -101,6 +101,13 @@ class ArticleController extends CoreApiController {
 		return $this->respond($this->api->updateProgress($this->apiRequest()));
 	}
 
+	/** PUT /api/articles/{id}/media-position */
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	public function updateMediaPosition(): Response {
+		return $this->respond($this->api->updateMediaPosition($this->apiRequest()));
+	}
+
 	/** POST /api/articles/{id}/retry-extraction */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]

@@ -53,6 +53,10 @@ use OCP\AppFramework\Db\Entity;
  * @method void setScrollProgress(float $scrollProgress)
  * @method int getScrollUpdatedAt()
  * @method void setScrollUpdatedAt(int $scrollUpdatedAt)
+ * @method float getMediaPosition()
+ * @method void setMediaPosition(float $mediaPosition)
+ * @method int getMediaUpdatedAt()
+ * @method void setMediaUpdatedAt(int $mediaUpdatedAt)
  * @method string|null getRequiresLoginDomain()
  * @method void setRequiresLoginDomain(?string $requiresLoginDomain)
  * @method string|null getRequiresLoginPage()
@@ -101,6 +105,8 @@ class Article extends Entity implements JsonSerializable {
 	protected $category;
 	protected $scrollProgress;
 	protected $scrollUpdatedAt;
+	protected $mediaPosition;
+	protected $mediaUpdatedAt;
 	// Gesetzt, wenn die Extraktion an einer Paywall scheiterte, für die der
 	// Nutzer keine (gültigen) Zugangsdaten hinterlegt hat (siehe
 	// Service\Login\PaywallLoginRequiredException, ArticleController::create()).
@@ -166,6 +172,8 @@ class Article extends Entity implements JsonSerializable {
 		$this->addType('category', 'string');
 		$this->addType('scrollProgress', 'float');
 		$this->addType('scrollUpdatedAt', 'integer');
+		$this->addType('mediaPosition', 'float');
+		$this->addType('mediaUpdatedAt', 'integer');
 		$this->addType('requiresLoginDomain', 'string');
 		$this->addType('requiresLoginPage', 'string');
 		$this->addType('isPaywalled', 'integer');
@@ -267,6 +275,8 @@ class Article extends Entity implements JsonSerializable {
 			'category'     => $this->getCategory(),
 			'scrollProgress'  => (float) ($this->getScrollProgress() ?? 0),
 			'scrollUpdatedAt' => (int) ($this->getScrollUpdatedAt() ?? 0),
+			'mediaPosition'   => (float) ($this->getMediaPosition() ?? 0),
+			'mediaUpdatedAt'  => (int) ($this->getMediaUpdatedAt() ?? 0),
 			// null im Normalfall. Gesetzt: Client soll einen Login-Dialog für
 			// requiresLoginDomain anbieten (requiresLoginPage als Info-Link),
 			// danach das Speichern erneut anstoßen (POST /api/articles erneut,

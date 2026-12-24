@@ -25,6 +25,9 @@ use Psr\Log\LoggerInterface;
  * Routen in Api/routes.php.
  */
 final class ArticleApi {
+	/** Obergrenze für die Wiedergabeposition (Sekunden). */
+	private const MAX_MEDIA_POSITION = 1_000_000.0;
+
 	public function __construct(
 		private ArticleStore $articles,
 		private TagStore $tags,
@@ -314,6 +317,30 @@ final class ArticleApi {
 			return [
 				'scrollProgress' => $article->getScrollProgress(),
 				'scrollUpdatedAt' => $article->getScrollUpdatedAt(),
+			];
+		});
+	}
+
+	/**
+	 * PUT /api/articles/{id}/media-position: Stand im Audio/Video in Sekunden
+	 * (0 = von vorn, auch nach dem Ende) plus Zeitstempel des Clients
+	 * (Millisekunden). Ein älterer Zeitstempel als der gespeicherte ändert
+	 * nichts, damit eine nachgeholte Offline-Meldung keinen neueren Stand
+	 * eines anderen Geräts überschreibt. updated_at bleibt wie bei der
+	 * Leseposition unverändert.
+	 */
+	public function updateMediaPosition(ApiRequest $request): ApiResult {
+		return $this->change($request, static function (Article $article) use ($request): array {
+			$position = (float) $request->float('position', 0.0);
+			$position = is_finite($position) ? max(0.0, min(self::MAX_MEDIA_POSITION, $position)) : 0.0;
+			$updatedAt = $request->int('updatedAt') ?? (int) round(microtime(true) * 1000);
+			if ($updatedAt >= (int) ($article->getMediaUpdatedAt() ?? 0)) {
+				$article->setMediaPosition($position);
+				$article->setMediaUpdatedAt($updatedAt);
+			}
+			return [
+				'mediaPosition' => (float) ($article->getMediaPosition() ?? 0),
+				'mediaUpdatedAt' => (int) ($article->getMediaUpdatedAt() ?? 0),
 			];
 		});
 	}
