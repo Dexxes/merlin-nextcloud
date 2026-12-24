@@ -146,6 +146,8 @@ jobs:
           tools: composer:v2
       - name: Nextcloud imports only in src/platform/
         run: node frontend/tools/check-platform-imports.mjs
+      - name: Genios search link
+        run: node frontend/tools/test-genios.mjs
       - name: npm ci
         working-directory: frontend
         # Exactly the versions in frontend/package-lock.json.

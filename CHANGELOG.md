@@ -12,6 +12,10 @@ All notable changes to Merlin are documented here. Format based on
   setting. New endpoint `PUT /api/articles/{id}/media-position`; articles carry
   `mediaPosition` and `mediaUpdatedAt`. Videos in the middle of an article are
   not tracked.
+- "Search on Genios" button in the reader for paywalled newspapers and magazines that
+  Berlin's public libraries (VÖBB) offer through GENIOS. It opens the search in
+  the browser with the author and the publication week; you sign in with your own
+  library card. Not shown for sites where your own subscription login works.
 
 ### Fixed
 - kika.de videos and srf.ch audio and video are recognised and can be played.

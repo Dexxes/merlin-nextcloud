@@ -749,6 +749,7 @@ frontend/src/
 ├── personal-main.js         # Einstiegspunkt persönliche Einstellungen
 ├── support-box.js / .css    # Support-Infobox (Abo-/Spendenlink, Seiten-Icon als eigene Spalte über die volle Boxhöhe) zur Lesezeit zwischen zwei Absätze setzen (data-hl-exclude); hideBrokenSupportBoxIcons() entfernt nicht ladbare Icons nach dem Rendern
 ├── inline-media.js / .css  # Legt auf jede figure.merlin-inline-media (Video mitten im Text) einen MediaPlayer (data-hl-exclude), idempotent nach jedem Rendern
+├── genios.js                # Such-Link „Bei Genios suchen“ (VÖBB-Zugang): Domainliste, Autor oder Überschriftwörter, Zeitraum; Gegenstück in merlin-ios, Test: frontend/tools/test-genios.mjs
 ├── highlight-engine.js      # Framework-unabhängige Logik zum Setzen/Wiederfinden von Textmarkierungen im DOM
 ├── pdf-highlights.js        # Markierungen in PDFs: Seite + normierte Rechtecke aus der Auswahl im Text-Layer, Zeichnen in .merlin-pdf-hl-layer
 ├── comment-session.js       # Kommentar-Zustand + SSE-Verbindung
