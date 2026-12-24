@@ -28,6 +28,15 @@
 -->
 <domain name="mdr.de">
 
+  <!-- Video/Audio des Beitrags aus dem JSON-LD; die Medienart folgt dem @type. ard-page als Rückfall. -->
+  <media>
+    <source type="json-ld" kind="video"
+            host-allow="mdr.de ard-mcdn.de" />
+    <source type="ard-page" kind="video"
+            host-allow="mdr.de ard-mcdn.de" />
+  </media>
+
+
   <pre-filter>
     <remove xpath="//header[contains(@class,'articlehead')]/h1" />
     <remove class="topline" />

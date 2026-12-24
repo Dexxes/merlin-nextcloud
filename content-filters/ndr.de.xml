@@ -26,6 +26,8 @@
        kind ist nur der Fallback für generische MediaObjects. -->
   <media>
     <source type="json-ld" kind="video" host-allow="ard-mcdn.de" />
+    <!-- N-JOY-Podcasts haben kein JSON-LD, nur data-config. -->
+    <source type="ard-page" kind="video" host-allow="ard-mcdn.de" />
   </media>
 
   <pre-filter>

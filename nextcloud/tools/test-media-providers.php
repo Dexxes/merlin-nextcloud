@@ -200,6 +200,7 @@ namespace {
 		new YoutubeEmbedProvider(),
 		new \Merlin\Core\Extraction\Media\Provider\ArdPlayerProvider(new \Merlin\Core\Extraction\Media\InlineMediaService($http, new NullLogger())),
 		new \Merlin\Core\Extraction\Media\Provider\PodigeeProvider($http),
+		new \Merlin\Core\Extraction\Media\Provider\ArdPageProvider($http),
 	);
 	$resolver = new MediaResolverService($registry, new BundleOnlyRepository(), new NullLogger());
 
@@ -333,7 +334,7 @@ namespace {
 	$save = $resolver->resolveOnSave('https://www.swr.de/a.html', $swrConfig, $swrPage($swrStream($swrEpisode, 'audio/mpeg'), ''));
 	$t->eq($save['result']?->defaultUrl(), $swrEpisode, 'swr: ohne Mikrodaten → Twitter-Player-Stream (audio/*)');
 	$save = $resolver->resolveOnSave('https://www.swr.de/a.html', $swrConfig, $swrPage($swrStream('https://swr-pd.ard-mcdn.de/swr/x.mp4', 'video/mp4'), ''));
-	$t->eq($save, null, 'swr: Video-Stream im Kopf wird nicht als Audio übernommen');
+	$t->eq([$save['kind'] ?? null, $save['result']?->defaultUrl()], ['video', 'https://swr-pd.ard-mcdn.de/swr/x.mp4'], 'swr: Video-Stream im Kopf → Video');
 	$save = $resolver->resolveOnSave('https://www.swr.de/a.html', $swrConfig, $swrPage('', str_replace($swrEpisode, 'https://evil.example/x.mp3', $swrFigure)));
 	$t->eq($save, null, 'swr: fremder Host wird verworfen');
 

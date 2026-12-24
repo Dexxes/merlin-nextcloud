@@ -18,6 +18,9 @@ use Merlin\Core\Extraction\Media\VariantHelper;
  *
  *   <source type="json-ld" kind="audio" />
  *
+ * Bei einem MediaObject ohne contentUrl zählt auch eine "url" mit
+ * Audio-Endung.
+ *
  * Die Medienart folgt dem @type des gefundenen Objekts: AudioObject → audio,
  * VideoObject → video. Nur beim generischen MediaObject gilt das kind der
  * <source>-Regel. So deckt EINE Quelle Seiten ab, die je Artikel mal ein
@@ -75,7 +78,7 @@ class JsonLdMediaProvider implements MediaSourceProviderInterface {
 			if ($found !== null) {
 				[$url, $kind] = $found;
 				$url = VariantHelper::akamaiSetToHls($url);
-				return MediaResult::single($kind ?? $context->kind(), VariantHelper::deliveryForUrl($url), $url);
+				return MediaResult::single($kind ?? VariantHelper::kindForUrl($url) ?? $context->kind(), VariantHelper::deliveryForUrl($url), $url);
 			}
 		}
 
@@ -97,6 +100,14 @@ class JsonLdMediaProvider implements MediaSourceProviderInterface {
 		$types = array_filter(is_array($type) ? $type : [$type], 'is_string');
 		if (array_intersect(self::MEDIA_TYPES, $types) !== []) {
 			$url = $node['contentUrl'] ?? null;
+			// hr2.de nennt die Audiodatei als "url" eines MediaObject.
+			if ($url === null && is_string($node['url'] ?? null) && VariantHelper::kindForUrl($node['url']) !== null) {
+				$url = $node['url'];
+			}
+			// br.de schreibt "//cdn-storage.br.de/…".
+			if (is_string($url) && str_starts_with($url, '//')) {
+				$url = 'https:' . $url;
+			}
 			if (is_string($url) && VariantHelper::isHttpsUrlOnDomain($url, $allowed)) {
 				$kinds = array_unique(array_values(array_intersect_key(self::KIND_BY_TYPE, array_flip($types))));
 				return [$url, count($kinds) === 1 ? $kinds[0] : null];

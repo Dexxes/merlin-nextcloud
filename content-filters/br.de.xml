@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Merlin Content-Filter: br.de
+-->
+<domain name="br.de">
+
+  <!-- Video/Audio des Beitrags aus dem JSON-LD; die Medienart folgt dem @type. -->
+  <media>
+    <source type="json-ld" kind="video"
+            host-allow="ard-mcdn.de br.de" />
+  </media>
+
+</domain>

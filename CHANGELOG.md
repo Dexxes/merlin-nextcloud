@@ -7,7 +7,11 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Fixed
-- ndr.de: videos and audio pieces are recognised and can be played.
+- ARD broadcasters: audio and video are recognised and can be played on
+  pages of BR, HR, MDR, NDR, Radio Bremen, RBB, SR, SWR, WDR, Sportschau and
+  Deutsche Welle, including their radio sites.
+- Standalone server: HLS streams of the broadcasters are no longer blocked by
+  the Content Security Policy.
 - reuters.com: saving by URL now says that the site is not supported instead of
   failing silently. Its bot protection blocks every server fetch; saving from
   the browser extension, which sends the page along, is not affected.

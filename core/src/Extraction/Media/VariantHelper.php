@@ -86,6 +86,12 @@ final class VariantHelper {
 		return $url . '.csmil/master.m3u8';
 	}
 
+	/** audio bei eindeutiger Audio-Endung, sonst null (mp4/m3u8 kann beides sein). */
+	public static function kindForUrl(string $url): ?string {
+		$path = strtolower((string) parse_url($url, PHP_URL_PATH));
+		return preg_match('/\.(mp3|m4a|aac)$/', $path) === 1 ? MediaResult::KIND_AUDIO : null;
+	}
+
 	/**
 	 * Auslieferungsart anhand der URL: ein .m3u8-Manifest ist HLS, alles
 	 * andere wird als direkte Mediendatei behandelt.

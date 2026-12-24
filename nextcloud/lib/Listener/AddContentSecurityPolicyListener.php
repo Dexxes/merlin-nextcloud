@@ -89,7 +89,7 @@ class AddContentSecurityPolicyListener implements IEventListener {
 	 */
 	private const ARD_ANSTALT_DOMAINS = [
 		'swr.de', 'ndr.de', 'wdr.de', 'br.de', 'hr.de', 'mdr.de',
-		'rbb-online.de', 'sr.de', 'radiobremen.de', 'daserste.de',
+		'rbb-online.de', 'sr.de', 'radiobremen.de', 'daserste.de', 'dw.com',
 	];
 
 	public function handle(Event $event): void {

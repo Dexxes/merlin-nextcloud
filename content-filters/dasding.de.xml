@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Merlin Content-Filter: dasding.de
+-->
+<domain name="dasding.de">
+
+  <!-- Audio/Video wie bei swr.de; .mp3 gilt als Audio. -->
+  <media>
+    <source type="xpath" kind="video"
+            xpath="//meta[@name='twitter:player:stream'][../meta[@name='twitter:player:stream:content_type'][starts-with(@content,'audio/') or starts-with(@content,'video/')]]/@content | //meta[@property='og:video'][contains(@content,'.mp4')]/@content | //div[contains(@class,'detail-body')]//figure[contains(@class,'asset-audio')]//link[@itemprop='contentUrl']/@href"
+            host-allow="ard-mcdn.de swr.de" />
+  </media>
+
+</domain>

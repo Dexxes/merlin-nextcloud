@@ -4,20 +4,19 @@
   Siehe $sample.com.xml für alle verfügbaren Optionen.
 -->
 <domain name="swr.de">
-  <!-- Aufmacher-Audio (Kategorie wird automatisch "Mixed", wenn eins gefunden
-       wird). SWR liefert kein JSON-LD, das Audio steht als schema.org-
-       Mikrodaten in der figure.asset-audio im Artikelrumpf (div.detail-body):
-       <link itemprop="contentUrl" href="…mp3">, die Datei liegt auf
-       swr-pd.ard-mcdn.de. Playerbar und Teaser auf andere Folgen tragen
-       eigene <audio>-Elemente und zählen deshalb nicht.
-       Zweiter Zweig: der Twitter-Player-Stream im Kopf, aber nur, wenn er als
-       audio/* ausgewiesen ist (Videoseiten bleiben so außen vor). Beide
-       zeigen auf dieselbe Datei; es gilt der erste Treffer im Dokument, der
-       host-allow erfüllt. Nur EINE xpath-Quelle, weil <source> beim Merge je
-       type ersetzt wird. -->
+  <!-- Aufmacher-Audio oder -Video (Kategorie wird automatisch "Mixed", wenn
+       eins gefunden wird). SWR liefert kein JSON-LD. Audio steht als
+       schema.org-Mikrodaten in der figure.asset-audio im Artikelrumpf
+       (div.detail-body): <link itemprop="contentUrl" href="…mp3">, die Datei
+       liegt auf swr-pd.ard-mcdn.de. Playerbar und Teaser auf andere Folgen
+       tragen eigene <audio>-Elemente und zählen deshalb nicht. Im Kopf stehen
+       der Twitter-Player-Stream (audio/* oder video/*) und bei Videoseiten
+       og:video mit der mp4. Es gilt der erste Treffer im Dokument, der
+       host-allow erfüllt; eine .mp3 gilt als Audio. Nur EINE xpath-Quelle,
+       weil <source> beim Merge je type ersetzt wird. -->
   <media>
-    <source type="xpath" kind="audio"
-            xpath="//meta[@name='twitter:player:stream'][../meta[@name='twitter:player:stream:content_type'][starts-with(@content,'audio/')]]/@content | //div[contains(@class,'detail-body')]//figure[contains(@class,'asset-audio')]//link[@itemprop='contentUrl']/@href"
+    <source type="xpath" kind="video"
+            xpath="//meta[@name='twitter:player:stream'][../meta[@name='twitter:player:stream:content_type'][starts-with(@content,'audio/') or starts-with(@content,'video/')]]/@content | //meta[@property='og:video'][contains(@content,'.mp4')]/@content | //div[contains(@class,'detail-body')]//figure[contains(@class,'asset-audio')]//link[@itemprop='contentUrl']/@href"
             host-allow="ard-mcdn.de swr.de" />
   </media>
 </domain>
