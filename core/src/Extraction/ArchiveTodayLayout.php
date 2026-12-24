@@ -27,9 +27,13 @@ class ArchiveTodayLayout {
 	/** Ab dieser Schriftgröße (px) ist ein Text in Anführungszeichen ein herausgestelltes Zitat. */
 	private const QUOTE_FONT_SIZE = 22;
 
-	public function flatten(string $html, string $url): string {
+	public static function isSnapshot(string $url): bool {
 		$host = strtolower((string) parse_url($url, PHP_URL_HOST));
-		if (preg_match('/^(?:www\.)?archive\.(?:ph|is|today|li|md|vn|fo)$/', $host) !== 1) {
+		return preg_match('/^(?:www\.)?archive\.(?:ph|is|today|li|md|vn|fo)$/', $host) === 1;
+	}
+
+	public function flatten(string $html, string $url): string {
+		if (!self::isSnapshot($url)) {
 			return $html;
 		}
 
