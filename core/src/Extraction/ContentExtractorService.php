@@ -804,6 +804,7 @@ class ContentExtractorService {
 
 		// ── Step 9: Apply domain metadata overrides ───────────────────────────
 		if (!empty($domainMeta['title']))     { $title     = $domainMeta['title']; }
+		$title = $this->stripDomainSuffix((string) $title, $domain);
 		if (!empty($domainMeta['author']))    { $author    = $domainMeta['author']; }
 		// Profil-Link des Autors (siehe extractDomainMetadata()): nur
 		// übernehmen, wenn es überhaupt einen Autorennamen gibt, an dem der
@@ -2645,6 +2646,15 @@ class ContentExtractorService {
 			return trim(html_entity_decode($matches[1], ENT_QUOTES, 'UTF-8'));
 		}
 		return 'Untitled Article';
+	}
+
+	/**
+	 * Entfernt die Domain als Anhängsel des Titels ("… - Golem.de"). Nur die
+	 * Domain selbst, damit echte Titelteile nach einem Strich stehen bleiben.
+	 */
+	private function stripDomainSuffix(string $title, string $domain): string {
+		$stripped = preg_replace('/\s+[-–—|]\s+(?:www\.)?' . preg_quote($domain, '/') . '\s*$/iu', '', $title);
+		return $stripped === null || trim($stripped) === '' ? $title : $stripped;
 	}
 
 	/**
