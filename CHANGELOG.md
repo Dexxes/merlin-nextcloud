@@ -8,10 +8,12 @@ All notable changes to Merlin are documented here. Format based on
 
 ### Added
 - "Search on Genios" button in the reader for paywalled newspapers and magazines that
-  Berlin's public libraries (VÖBB) offer through GENIOS. It opens the search in
-  the browser with the author and the publication week; you sign in with your own
-  library card. Not shown for sites where your own subscription login works.
-  On paywalled articles the button sits in the paywall notice.
+  public libraries offer through GENIOS. It appears once you tick a library you
+  have a card for (in the settings, or in the one-time dialog) and opens that
+  library's search in the browser with the author and the publication week; you
+  sign in yourself. Not shown for sites where your own subscription login works.
+  On paywalled articles the button sits in the paywall notice. New endpoint
+  `GET /api/genios-libraries` and settings `geniosLibraries` / `geniosAsked`.
 
 ### Fixed
 - Notices in the reader (paywall, unsupported site) are dark in the reader's

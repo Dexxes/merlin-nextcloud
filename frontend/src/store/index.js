@@ -3,6 +3,7 @@ import { appUrl } from '../platform/index.js'
 import * as articlesAPI from '../api/articles'
 import * as tagsAPI from '../api/tags'
 import * as settingsAPI from '../api/settings'
+import { listGeniosLibraries } from '../api/genios.js'
 import { listSiteCredentials } from '../api/siteCredentials'
 import { childrenMap, descendantIds } from '../tag-tree'
 
@@ -34,6 +35,8 @@ export default createStore({
 		// Domains mit eigenem, funktionierendem Login; null bis geladen. Für sie
 		// entfällt „Bei Genios suchen“ (genios.js).
 		activeLoginDomains: null,
+		// Bibliotheken mit GENIOS eBib (GET /api/genios-libraries).
+		geniosLibraries: [],
 		currentArticle: null,
 		loading: false,
 		filter: {
@@ -96,6 +99,9 @@ export default createStore({
 		},
 		SET_ACTIVE_LOGIN_DOMAINS(state, domains) {
 			state.activeLoginDomains = domains
+		},
+		SET_GENIOS_LIBRARIES(state, libraries) {
+			state.geniosLibraries = libraries
 		},
 		SET_CURRENT_ARTICLE(state, article) {
 			state.currentArticle = article
@@ -414,6 +420,27 @@ export default createStore({
 			} catch (error) {
 				commit('SET_ACTIVE_LOGIN_DOMAINS', [])
 				console.error('Failed to fetch login-capable domains:', error)
+			}
+		},
+
+		async fetchGeniosLibraries({ commit }) {
+			try {
+				commit('SET_GENIOS_LIBRARIES', await listGeniosLibraries())
+			} catch (error) {
+				console.error('Failed to fetch Genios libraries:', error)
+			}
+		},
+
+		// Nur die beiden Genios-Schlüssel schicken und in die übrigen Settings
+		// mergen. ids === null: Frage nur als gestellt vermerken.
+		async saveGeniosLibraries({ commit, state }, ids) {
+			const change = { geniosAsked: true }
+			if (ids) change.geniosLibraries = JSON.stringify(ids)
+			commit('SET_SETTINGS', { ...state.settings, ...change })
+			try {
+				await settingsAPI.updateSettings(change)
+			} catch (error) {
+				console.error('Failed to save Genios libraries:', error)
 			}
 		},
 

@@ -410,19 +410,10 @@
 					</div>
 				</header>
 
-				<!-- Titel, die die VÖBB über Genios führt: Suche im Browser (genios.js). -->
+				<!-- Titel, die Genios führt: Suche bei der eigenen Bibliothek (genios.js). -->
 				<!-- Mit Paywall-Hinweis steht der Button im Kasten weiter unten. -->
-				<div v-if="geniosUrl && !hasPaywallNotice" class="article-genios">
-					<NcButton
-						type="secondary"
-						:href="geniosUrl"
-						target="_blank"
-						rel="noopener noreferrer">
-						<template #icon>
-							<OpenInNew :size="18" />
-						</template>
-						{{ t('merlin', 'Search on Genios') }}
-					</NcButton>
+				<div v-if="geniosLinks.length && !hasPaywallNotice" class="article-genios">
+					<GeniosButton :links="geniosLinks" />
 				</div>
 
 				<div class="article-body" :class="{ 'has-native-media': mediaState.playable }">
@@ -453,17 +444,7 @@
 								</template>
 								{{ t('merlin', 'Manage subscriptions') }}
 							</NcButton>
-							<NcButton
-								v-if="geniosUrl"
-								type="secondary"
-								:href="geniosUrl"
-								target="_blank"
-								rel="noopener noreferrer">
-								<template #icon>
-									<OpenInNew :size="18" />
-								</template>
-								{{ t('merlin', 'Search on Genios') }}
-							</NcButton>
+							<GeniosButton :links="geniosLinks" />
 						</div>
 					</NcNoteCard>
 
@@ -474,17 +455,7 @@
 					<NcNoteCard v-else-if="article.isPaywalled" type="warning" class="article-paywall-notice">
 						<p>{{ t('merlin', 'This article is behind a paywall and could not be fetched in full.') }}</p>
 						<div class="article-paywall-notice-actions">
-							<NcButton
-								v-if="geniosUrl"
-								type="secondary"
-								:href="geniosUrl"
-								target="_blank"
-								rel="noopener noreferrer">
-								<template #icon>
-									<OpenInNew :size="18" />
-								</template>
-								{{ t('merlin', 'Search on Genios') }}
-							</NcButton>
+							<GeniosButton :links="geniosLinks" />
 							<NcButton
 								v-if="article.paywallSubscribeUrl"
 								type="primary"
@@ -627,7 +598,8 @@ import CommentPanel from './CommentPanel.vue'
 import CommentTextOutline from 'vue-material-design-icons/CommentTextOutline.vue'
 import MediaPlayer from './MediaPlayer.vue'
 import { hideBrokenSupportBoxIcons, insertSupportBox } from '../support-box'
-import { geniosSearchUrl } from '../genios'
+import { geniosSearchUrl, selectedGeniosLibraries } from '../genios'
+import GeniosButton from './GeniosButton.vue'
 import { appendAuthorBoxes, authorBoxEntries, hideBrokenAuthorPhotos } from '../author-box'
 import { mountInlineMedia, unmountInlineMedia } from '../inline-media'
 import { splitHeroContent } from '../hero-content'
@@ -660,6 +632,7 @@ export default {
 	name: 'ArticleReader',
 
 	components: {
+		GeniosButton,
 		NcButton,
 		NcNoteCard,
 		ArrowLeft,
@@ -785,15 +758,21 @@ export default {
 			return appUrl(`/api/articles/${this.article.id}/pdf`)
 		},
 
-		...mapState(['settings', 'tags', 'loginCapableDomains', 'activeLoginDomains']),
+		...mapState(['settings', 'tags', 'loginCapableDomains', 'activeLoginDomains', 'geniosLibraries']),
 
 		hasPaywallNotice() {
 			return !this.article.unsupportedSiteDomain && !!(this.article.requiresLoginDomain || this.article.isPaywalled)
 		},
 
-		geniosUrl() {
-			if (!this.activeLoginDomains || this.article.isProcessing || this.article.fileId) return null
-			return geniosSearchUrl(this.article, this.activeLoginDomains)
+		// Ein Such-Link je Genios-Adresse der angehakten Bibliotheken.
+		geniosLinks() {
+			if (!this.activeLoginDomains || this.article.isProcessing || this.article.fileId) return []
+			const links = []
+			for (const library of selectedGeniosLibraries(this.settings?.geniosLibraries, this.geniosLibraries)) {
+				const url = geniosSearchUrl(this.article, this.activeLoginDomains, library.host)
+				if (url && !links.some(link => link.url === url)) links.push({ name: library.name, url })
+			}
+			return links
 		},
 
 		isArchivedFromStore() {

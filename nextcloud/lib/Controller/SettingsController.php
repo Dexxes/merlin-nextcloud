@@ -32,6 +32,12 @@ class SettingsController extends CoreApiController {
 
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
+	public function geniosLibraries(): Response {
+		return $this->respond($this->api->geniosLibraries($this->apiRequest()));
+	}
+
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
 	public function update(): Response {
 		return $this->respond($this->api->update($this->apiRequest()));
 	}
