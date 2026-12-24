@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Merlin Content-Filter: stadt-bremerhaven.de
+  Merlin Content-Filter: ndr.de
 
   Verfügbare Sektionen:
     <pre-filter>   – Regeln, die auf das rohe HTML VOR dem Readability-Durchlauf angewendet werden
@@ -20,6 +20,13 @@
     <published xpath="..." />  – Veröffentlichungsdatum (ISO 8601 oder deutsches Format)
 -->
 <domain name="ndr.de">
+
+  <!-- Sendungs- und Beitragsseiten: Video bzw. Audio steht als VideoObject
+       bzw. AudioObject.contentUrl im JSON-LD. Die Medienart folgt dem @type,
+       kind ist nur der Fallback für generische MediaObjects. -->
+  <media>
+    <source type="json-ld" kind="video" host-allow="ard-mcdn.de" />
+  </media>
 
   <pre-filter>
     <remove xpath="//div[contains(@class, 'herocontainer')]" /> 

@@ -7,6 +7,7 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Fixed
+- ndr.de: videos and audio pieces are recognised and can be played.
 - reuters.com: saving by URL now says that the site is not supported instead of
   failing silently. Its bot protection blocks every server fetch; saving from
   the browser extension, which sends the page along, is not affected.
