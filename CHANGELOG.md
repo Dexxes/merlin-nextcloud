@@ -7,6 +7,9 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Fixed
+- reuters.com: saving by URL now says that the site is not supported instead of
+  failing silently. Its bot protection blocks every server fetch; saving from
+  the browser extension, which sends the page along, is not affected.
 - archive.today snapshots: the lead photo of the article is used as preview
   image instead of the screenshot of the page.
 - archive.today snapshots: image credits are recognised again and captions
