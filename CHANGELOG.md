@@ -11,8 +11,11 @@ All notable changes to Merlin are documented here. Format based on
   Berlin's public libraries (VÖBB) offer through GENIOS. It opens the search in
   the browser with the author and the publication week; you sign in with your own
   library card. Not shown for sites where your own subscription login works.
+  On paywalled articles the button sits in the paywall notice.
 
 ### Fixed
+- Notices in the reader (paywall, unsupported site) are dark in the reader's
+  dark mode.
 - kika.de videos and srf.ch audio and video are recognised and can be played.
 - ARD broadcasters: audio and video are recognised and can be played on
   pages of BR, HR, MDR, NDR, Radio Bremen, RBB, SR, SWR, WDR, Sportschau and
