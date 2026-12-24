@@ -3,7 +3,20 @@
 <domain name="entwicklungsstadt.de">
 
   <pre-filter>
-    <!--<remove xpath="//div[contains(@class, 'fusion-content-tb')]/p/strong"/>-->
+    <!-- Seitengerüst: Sprunglink, Kopf mit Datumszeile, Titelleiste, Fuß und
+         Overlays. -->
+    <remove xpath="//a[contains(@class,'skip-link')]" />
+    <remove class="fusion-tb-header" />
+    <remove class="fusion-page-title-bar" />
+    <remove class="fusion-tb-footer" />
+    <remove class="awb-off-canvas-wrap" />
+    <remove class="fusion-page-load-link" />
+    <remove class="to-top-container" />
+    <!-- Im Beitrag alle Spalten außer dem Text: "Jetzt teilen",
+         Newsletter-/Abo-Knöpfe, Werbung. -->
+    <remove xpath="//div[contains(@class,'post-content')]//div[contains(@class,'fusion-layout-column') and not(descendant-or-self::div[contains(@class,'fusion-content-tb')]) and not(ancestor::div[contains(@class,'fusion-content-tb')])]" />
+    <remove class="ad-container-wrapper" />
+    <remove class="noaccess-banner" />
   </pre-filter>
 
   <images>

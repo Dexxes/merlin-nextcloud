@@ -43,6 +43,7 @@ All notable changes to Merlin are documented here. Format based on
   app too; paths and responses are unchanged.
 
 ### Fixed
+- entwicklungsstadt.de: skip link, date line, title, ads and share block no longer appear in the article text.
 - Article titles no longer end with the site's domain ("… - Golem.de").
 - heise.de: podcast episodes (Podigee player in the article header) are
   recognised as audio and can be played.
