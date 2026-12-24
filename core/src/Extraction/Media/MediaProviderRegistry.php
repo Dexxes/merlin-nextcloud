@@ -9,6 +9,7 @@ use Merlin\Core\Extraction\Media\Provider\ArdPlayerProvider;
 use Merlin\Core\Extraction\Media\Provider\ArteProvider;
 use Merlin\Core\Extraction\Media\Provider\DreiSatProvider;
 use Merlin\Core\Extraction\Media\Provider\JsonLdMediaProvider;
+use Merlin\Core\Extraction\Media\Provider\PodigeeProvider;
 use Merlin\Core\Extraction\Media\Provider\XPathMediaProvider;
 use Merlin\Core\Extraction\Media\Provider\YoutubeEmbedProvider;
 use Merlin\Core\Extraction\Media\Provider\ZdfProvider;
@@ -32,8 +33,9 @@ class MediaProviderRegistry {
 		JsonLdMediaProvider $jsonLd,
 		YoutubeEmbedProvider $youtube,
 		ArdPlayerProvider $ardPlayer,
+		PodigeeProvider $podigee,
 	) {
-		foreach ([$ard, $zdf, $arte, $dreiSat, $xpath, $jsonLd, $youtube, $ardPlayer] as $provider) {
+		foreach ([$ard, $zdf, $arte, $dreiSat, $xpath, $jsonLd, $youtube, $ardPlayer, $podigee] as $provider) {
 			$this->providers[$provider->type()] = $provider;
 		}
 	}
