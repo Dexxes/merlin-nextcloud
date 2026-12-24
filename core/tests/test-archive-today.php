@@ -30,4 +30,21 @@ echo ($ok ? '  ok   ' : '  FAIL ') . "Absätze wiederhergestellt, andere Seiten 
 if (!$ok) {
 	echo $out;
 }
-exit($ok ? 0 : 1);
+
+// Herausgestellte Zitate, mit und ohne Quelle; große Schrift ohne Anführungszeichen bleibt.
+$quotes = '<html><body><div id="CONTENT">'
+	. '<section><div><div style="font-family:serif;font-size:28px">»Ein Zitat.«</div>'
+	. '<div style="font-size:14px"><div>Name, Funktion</div></div></div></section>'
+	. '<section><div style="font-size:28px">»Ohne Quelle.«</div></section>'
+	. '<div style="font-size:28px">Große Zahl</div>'
+	. '</div></body></html>';
+$quoteOut = html_entity_decode($layout->flatten($quotes, 'https://archive.is/abc12'), ENT_NOQUOTES | ENT_HTML5, 'UTF-8');
+
+$quoteOk = str_contains($quoteOut, '<blockquote><p>»Ein Zitat.«</p><cite>Name, Funktion</cite></blockquote>')
+	&& str_contains($quoteOut, '<blockquote><p>»Ohne Quelle.«</p></blockquote>')
+	&& substr_count($quoteOut, '<blockquote>') === 2;
+echo ($quoteOk ? '  ok   ' : '  FAIL ') . "Herausgestellte Zitate erkannt\n";
+if (!$quoteOk) {
+	echo $quoteOut;
+}
+exit($ok && $quoteOk ? 0 : 1);
