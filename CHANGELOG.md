@@ -6,6 +6,12 @@ All notable changes to Merlin are documented here. Format based on
 
 ## [Unreleased]
 
+### Added
+- "Search on Genios" button in the reader for newspapers and magazines that
+  Berlin's public libraries (VÖBB) offer through GENIOS. It opens the search in
+  the browser with the author and the publication week; you sign in with your own
+  library card. Not shown for sites where your own subscription login works.
+
 ### Fixed
 - kika.de videos and srf.ch audio and video are recognised and can be played.
 - ARD broadcasters: audio and video are recognised and can be played on

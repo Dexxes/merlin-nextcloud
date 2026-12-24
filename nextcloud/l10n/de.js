@@ -302,6 +302,7 @@ OC.L10N.register(
     "Saved" : "Gespeichert",
     "Saving…" : "Wird gespeichert…",
     "Search articles…" : "Artikel durchsuchen…",
+    "Search on Genios" : "Bei Genios suchen",
     "Search website…" : "Website suchen…",
     "Section" : "Sektion",
     "Select a website on the left, or add a new one." : "Wähle eine Website auf der linken Seite oder füge eine neue hinzu.",

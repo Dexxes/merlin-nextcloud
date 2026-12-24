@@ -31,6 +31,9 @@ export default createStore({
 		// ArticleReader, ob bei einem als isPaywalled markierten Artikel der
 		// "Abodaten hinterlegen"-Button überhaupt sinnvoll ist.
 		loginCapableDomains: [],
+		// Domains mit eigenem, funktionierendem Login; null bis geladen. Für sie
+		// entfällt „Bei Genios suchen“ (genios.js).
+		activeLoginDomains: null,
 		currentArticle: null,
 		loading: false,
 		filter: {
@@ -90,6 +93,9 @@ export default createStore({
 		},
 		SET_LOGIN_CAPABLE_DOMAINS(state, domains) {
 			state.loginCapableDomains = domains
+		},
+		SET_ACTIVE_LOGIN_DOMAINS(state, domains) {
+			state.activeLoginDomains = domains
 		},
 		SET_CURRENT_ARTICLE(state, article) {
 			state.currentArticle = article
@@ -398,14 +404,15 @@ export default createStore({
 			}
 		},
 
-		// Nur availableDomains übernehmen - die eigenen credentials des Nutzers
-		// gehören in Settings.vue (dort lokal geladen), hier geht es nur um die
-		// Frage "hat diese Domain überhaupt Login-Unterstützung".
+		// Von den eigenen Zugangsdaten nur die Domains mit funktionierendem Login
+		// übernehmen, verwaltet werden sie in Settings.vue (dort lokal geladen).
 		async fetchLoginCapableDomains({ commit }) {
 			try {
-				const { availableDomains } = await listSiteCredentials()
+				const { availableDomains, credentials } = await listSiteCredentials()
 				commit('SET_LOGIN_CAPABLE_DOMAINS', availableDomains)
+				commit('SET_ACTIVE_LOGIN_DOMAINS', credentials.filter(c => c.status === 'ok').map(c => c.domain))
 			} catch (error) {
+				commit('SET_ACTIVE_LOGIN_DOMAINS', [])
 				console.error('Failed to fetch login-capable domains:', error)
 			}
 		},
