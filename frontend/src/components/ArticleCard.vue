@@ -31,7 +31,7 @@
 			<img
 				:src="article.imageUrl || noImgPath"
 				:alt="article.title"
-				:class="{ 'article-image__logo--black': article.imageUrl?.includes('/tiktok-preview.png') }"
+				:class="{ 'article-image__logo--black': /\/(tiktok|x)-preview\.png/.test(article.imageUrl) }"
 				@error="onImageError">
 			<!-- Archiv-Plakette: in gemischten Listen (Schlagworte, Favoriten)
 			     sieht man so auf einen Blick, was schon archiviert ist. Bewusst
@@ -731,7 +731,8 @@ export default {
 	object-fit: cover;
 }
 
-/* Das TikTok-Logo ist schwarz auf transparent und wird im dunklen Theme weiß. */
+/* Die Logos von TikTok und X sind schwarz auf transparent und werden im dunklen
+   Theme weiß. */
 .article-image img.article-image__logo--black {
 	filter: var(--background-invert-if-dark);
 }

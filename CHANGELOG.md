@@ -7,8 +7,8 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Fixed
-- The TikTok logo used as preview image is white instead of black in the dark
-  theme.
+- The TikTok and X logos used as preview images are white instead of black in
+  the dark theme.
 
 ### Changed
 - `npm ci` in `frontend/` no longer warns about the deprecated `axios-retry`
