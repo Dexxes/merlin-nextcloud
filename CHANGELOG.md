@@ -6,6 +6,13 @@ All notable changes to Merlin are documented here. Format based on
 
 ## [Unreleased]
 
+### Added
+- The playback position of an article's audio or video (including YouTube) is
+  remembered and synced across devices. It follows the "save reading progress"
+  setting. New endpoint `PUT /api/articles/{id}/media-position`; articles carry
+  `mediaPosition` and `mediaUpdatedAt`. Videos in the middle of an article are
+  not tracked.
+
 ### Fixed
 - kika.de videos and srf.ch audio and video are recognised and can be played.
 - ARD broadcasters: audio and video are recognised and can be played on

@@ -25,7 +25,9 @@
 	<figure v-if="playable" class="media-player" :class="['media-player--' + kind, { 'media-player--hero': hero }]">
 		<iframe
 			v-if="delivery === 'embed'"
-			:src="currentVariant.url"
+			ref="embed"
+			:src="embedSrc"
+			@load="listenToEmbed"
 			frameborder="0"
 			allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
 			allowfullscreen
@@ -60,11 +62,12 @@
 				@error="handlePlaybackError"
 				@loadedmetadata="syncTime"
 				@durationchange="syncTime"
-				@timeupdate="syncTime"
+				@timeupdate="syncTime(); trackPosition()"
 				@volumechange="syncVolume"
-				@play="paused = false"
-				@pause="paused = true"
-				@ended="paused = true" />
+				@play="paused = false; markPlayed()"
+				@pause="paused = true; trackPosition(true)"
+				@seeked="trackPosition()"
+				@ended="paused = true; trackEnded()" />
 			<video
 				v-else
 				ref="mediaEl"
@@ -76,11 +79,12 @@
 				@error="handlePlaybackError"
 				@loadedmetadata="syncVideoMetadata"
 				@durationchange="syncTime"
-				@timeupdate="syncTime"
+				@timeupdate="syncTime(); trackPosition()"
 				@volumechange="syncVolume"
-				@play="paused = false; started = true"
-				@pause="paused = true"
-				@ended="paused = true" />
+				@play="paused = false; started = true; markPlayed()"
+				@pause="paused = true; trackPosition(true)"
+				@seeked="trackPosition()"
+				@ended="paused = true; trackEnded()" />
 
 			<!-- Großer Play-Knopf über dem Bild, solange pausiert. -->
 			<button
@@ -105,7 +109,7 @@
 					:value="currentTime"
 					:disabled="!duration"
 					:aria-label="t('merlin', 'Position')"
-					@input="seekTo(Number($event.target.value))">
+					@input="seekByUser(Number($event.target.value))">
 				<div class="media-controls-times">
 					<span>{{ formatTime(currentTime) }}</span>
 					<span v-if="duration">-{{ formatTime(duration - currentTime) }}</span>
@@ -174,6 +178,7 @@
 
 <script>
 import { resolveMedia } from '../api/articles.js'
+import { resumableSeconds, youtubeEmbedUrl, youtubeMessageState } from '../media-position.js'
 
 // Kategorien reiner Medienseiten (siehe ContentFilterSchema::MEDIA_CATEGORIES).
 // Für sie wird auch ohne Marker beim Backend nachgefragt - Artikel, die vor
@@ -240,6 +245,13 @@ export default {
 			type: String,
 			default: '',
 		},
+		// Merkt sich die Wiedergabeposition (siehe media-position.js):
+		// { load(): Promise<number>, save(sekunden, sofort) }. null = nicht
+		// merken (öffentliche Ansicht, Inline-Videos, Einstellung aus).
+		positionSync: {
+			type: Object,
+			default: null,
+		},
 	},
 
 	emits: ['state-change'],
@@ -270,12 +282,22 @@ export default {
 			// Wurde schon einmal abgespielt? Erst dann gilt videoRatio.
 			started: false,
 			fullscreen: false,
+			// Gemerkte Position (Sekunden), an der die Wiedergabe beginnt.
+			startAt: 0,
 		}
 	},
 
 	computed: {
 		currentVariant() {
 			return this.variants[this.selectedIndex] || { url: '' }
+		},
+
+		// YouTube meldet die Position nur mit enablejsapi und springt per
+		// start= an die gemerkte Stelle.
+		embedSrc() {
+			return this.positionSync
+				? youtubeEmbedUrl(this.currentVariant.url, this.startAt, window.location.origin)
+				: this.currentVariant.url
 		},
 
 		// Video-Bühne hat vor dem Abspielen das Seitenverhältnis des
@@ -328,16 +350,29 @@ export default {
 
 	mounted() {
 		document.addEventListener('fullscreenchange', this.syncFullscreen)
+		window.addEventListener('message', this.handleEmbedMessage)
+		window.addEventListener('pagehide', this.flushPosition)
+		document.addEventListener('visibilitychange', this.flushWhenHidden)
 	},
 
 	beforeUnmount() {
 		document.removeEventListener('fullscreenchange', this.syncFullscreen)
+		window.removeEventListener('message', this.handleEmbedMessage)
+		window.removeEventListener('pagehide', this.flushPosition)
+		document.removeEventListener('visibilitychange', this.flushWhenHidden)
 		clearTimeout(this._idleTimer)
+		this.flushPosition()
 		this._teardown()
 	},
 
 	methods: {
 		_reset() {
+			// Stand des bisherigen Artikels sichern, bevor er verworfen wird.
+			this.flushPosition()
+			this._sync = null
+			this._position = null
+			this._played = false
+			this.startAt = 0
 			this._teardown()
 			this.playable = false
 			this.kind = 'video'
@@ -350,6 +385,59 @@ export default {
 			this.fullscreen = false
 			this.videoRatio = 0
 			this.started = false
+		},
+
+		markPlayed() {
+			this._played = true
+		},
+
+		// Erst nach dem ersten Abspielen (oder Spulen) merken: das bloße Öffnen
+		// eines Artikels darf keinen neueren Stand anderer Geräte überschreiben.
+		trackPosition(flush = false) {
+			const media = this.$refs.mediaEl
+			if (!media || !this._sync || !this._played || media.readyState < 1) return
+			this._position = resumableSeconds(media.currentTime, media.duration)
+			this._sync.save(this._position, flush)
+		},
+
+		trackEnded() {
+			if (!this._sync) return
+			this._position = 0
+			this._sync.save(0, true)
+		},
+
+		flushPosition() {
+			if (this._sync && this._position !== null && this._position !== undefined) {
+				this._sync.save(this._position, true)
+			}
+		},
+
+		flushWhenHidden() {
+			if (document.visibilityState === 'hidden') this.flushPosition()
+		},
+
+		// Der YouTube-Player schickt seinen Stand erst, nachdem sich die
+		// einbettende Seite bei ihm gemeldet hat.
+		listenToEmbed() {
+			if (!this._sync) return
+			this.$refs.embed?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 'merlin' }), '*')
+		},
+
+		handleEmbedMessage(event) {
+			if (!this._sync || !this.$refs.embed || event.source !== this.$refs.embed.contentWindow) return
+			const state = youtubeMessageState(event)
+			if (!state) return
+			Object.assign(this._embed ??= {}, state)
+			const { playerState, currentTime, duration } = this._embed
+			if (playerState === 1) this._played = true
+			if (!this._played || currentTime === undefined) return
+			this._position = playerState === 0 ? 0 : resumableSeconds(currentTime, duration)
+			this._sync.save(this._position, playerState === 0 || playerState === 2)
+		},
+
+		seekByUser(seconds) {
+			this._played = true
+			this.seekTo(seconds)
 		},
 
 		syncVideoMetadata() {
@@ -432,7 +520,7 @@ export default {
 			const media = this.$refs.mediaEl
 			if (!media) return
 			const max = this.duration || Infinity
-			this.seekTo(Math.min(Math.max(media.currentTime + delta, 0), max))
+			this.seekByUser(Math.min(Math.max(media.currentTime + delta, 0), max))
 		},
 
 		cycleRate() {
@@ -488,6 +576,13 @@ export default {
 				return
 			}
 
+			const sync = this.positionSync
+			const startAt = sync ? await sync.load() : 0
+			if (loadFor !== this.articleId) return
+			this._sync = sync
+			this._embed = {}
+			this.startAt = startAt
+
 			this.kind = data.kind
 			this.delivery = data.delivery
 			this.variants = data.variants
@@ -498,7 +593,7 @@ export default {
 			this.playable = true
 			await this.$nextTick()
 			if (this.delivery !== 'embed') {
-				this._attach(this.currentVariant)
+				this._attach(this.currentVariant, { resumeAt: startAt })
 			}
 		},
 

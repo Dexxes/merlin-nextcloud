@@ -75,6 +75,7 @@ return [
 	['name' => 'article#toggleFavorite', 'verb' => 'PUT', 'url' => '/api/articles/{id}/favorite', 'handler' => [ArticleApi::class, 'toggleFavorite'], 'access' => 'user'],
 	['name' => 'article#toggleArchive', 'verb' => 'PUT', 'url' => '/api/articles/{id}/archive', 'handler' => [ArticleApi::class, 'toggleArchive'], 'access' => 'user'],
 	['name' => 'article#updateProgress', 'verb' => 'PUT', 'url' => '/api/articles/{id}/progress', 'handler' => [ArticleApi::class, 'updateProgress'], 'access' => 'user'],
+	['name' => 'article#updateMediaPosition', 'verb' => 'PUT', 'url' => '/api/articles/{id}/media-position', 'handler' => [ArticleApi::class, 'updateMediaPosition'], 'access' => 'user'],
 	['name' => 'article#retryExtraction', 'verb' => 'POST', 'url' => '/api/articles/{id}/retry-extraction', 'handler' => [ArticleApi::class, 'retryExtraction'], 'access' => 'user'],
 	['name' => 'article#exportHtml', 'verb' => 'GET', 'url' => '/api/articles/{id}/export/html', 'handler' => [ArticleApi::class, 'exportHtml'], 'access' => 'user'],
 	// Server-Sent Events: article-ready, sobald die Extraktion fertig ist
