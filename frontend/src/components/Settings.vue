@@ -750,7 +750,7 @@ export default {
 	},
 
 	computed: {
-		...mapState(['settings', 'tags']),
+		...mapState(['settings', 'tags', 'geniosLibraries']),
 
 		tagRows() {
 			return flattenTree(this.tags)
