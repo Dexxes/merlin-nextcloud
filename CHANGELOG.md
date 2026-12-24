@@ -43,6 +43,8 @@ All notable changes to Merlin are documented here. Format based on
   app too; paths and responses are unchanged.
 
 ### Fixed
+- archive.today snapshots (archive.ph, archive.is, …): paragraphs are no longer
+  missing and links no longer break lines.
 - entwicklungsstadt.de: skip link, date line, title, ads and share block no longer appear in the article text.
 - Article titles no longer end with the site's domain ("… - Golem.de").
 - heise.de: podcast episodes (Podigee player in the article header) are

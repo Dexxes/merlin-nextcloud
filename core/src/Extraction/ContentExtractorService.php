@@ -561,7 +561,7 @@ class ContentExtractorService {
 			// converts the surviving placeholders back once Readability is done.
 			// Newsletter-Layouts vorher zu einem Artikel zusammensetzen, sonst
 			// behielte Readability nur eine ihrer Tabellen (siehe EmailLayout).
-			$readabilityInput = $this->protectHorizontalRules((new EmailLayout())->flatten($rawHtml));
+			$readabilityInput = $this->protectHorizontalRules((new ArchiveTodayLayout())->flatten((new EmailLayout())->flatten($rawHtml), $url));
 
 			// Normalise quote structures before Readability:
 			//   1. Domain-specific <quotes> rules from the content-filter XML
