@@ -18,6 +18,9 @@ All notable changes to Merlin are documented here. Format based on
   library card. Not shown for sites where your own subscription login works.
 
 ### Fixed
+- steady.page posts no longer contain the screen-reader text "(Öffnet in neuem
+  Fenster)" after every link, the sponsor ad or the membership button (new
+  content filter).
 - kika.de videos and srf.ch audio and video are recognised and can be played.
 - ARD broadcasters: audio and video are recognised and can be played on
   pages of BR, HR, MDR, NDR, Radio Bremen, RBB, SR, SWR, WDR, Sportschau and
