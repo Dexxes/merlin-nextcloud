@@ -201,6 +201,8 @@ namespace {
 		new \Merlin\Core\Extraction\Media\Provider\ArdPlayerProvider(new \Merlin\Core\Extraction\Media\InlineMediaService($http, new NullLogger())),
 		new \Merlin\Core\Extraction\Media\Provider\PodigeeProvider($http),
 		new \Merlin\Core\Extraction\Media\Provider\ArdPageProvider($http),
+		new \Merlin\Core\Extraction\Media\Provider\KikaProvider($http),
+		new \Merlin\Core\Extraction\Media\Provider\SrgSsrProvider($http),
 	);
 	$resolver = new MediaResolverService($registry, new BundleOnlyRepository(), new NullLogger());
 

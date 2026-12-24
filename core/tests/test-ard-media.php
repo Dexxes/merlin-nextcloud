@@ -16,6 +16,8 @@ use Merlin\Core\Extraction\Media\MediaHttpClient;
 use Merlin\Core\Extraction\Media\MediaResult;
 use Merlin\Core\Extraction\Media\Provider\ArdPageProvider;
 use Merlin\Core\Extraction\Media\Provider\JsonLdMediaProvider;
+use Merlin\Core\Extraction\Media\Provider\KikaProvider;
+use Merlin\Core\Extraction\Media\Provider\SrgSsrProvider;
 
 $http = new class extends MediaHttpClient {
 	/** @var list<string> */
@@ -68,6 +70,29 @@ $jsonLd = static fn (string $json): ?MediaResult => (new JsonLdMediaProvider())-
 ));
 $check($is($jsonLd('{"@type":"MediaObject","url":"https://p.ard-mcdn.de/a.mp3"}'), 'audio', 'https://p.ard-mcdn.de/a.mp3'), 'JSON-LD: MediaObject mit url (hr2.de)');
 $check($is($jsonLd('{"@type":"AudioObject","contentUrl":"//cdn.br.de/a.mp4"}'), 'audio', 'https://cdn.br.de/a.mp4'), 'JSON-LD: protokoll-relative contentUrl (br.de)');
+
+$api = new class extends MediaHttpClient {
+	public function __construct() {
+	}
+
+	public function getJson(string $url, array $extraHeaders = []): ?array {
+		return str_contains($url, 'kika.de')
+			? ['assets' => [
+				['type' => 'progressive', 'url' => 'https://v.akamaihd.net/a.mp4'],
+				['type' => 'auto', 'url' => 'https://v.akamaized.net/a.mp4.csmil/master.m3u8'],
+			]]
+			: ['chapterList' => [['urn' => 'urn:srf:audio:ab-1', 'mediaType' => 'AUDIO', 'resourceList' => [
+				['url' => 'https://download-media.srf.ch/a.mp3', 'tokenType' => 'NONE'],
+			]]]];
+	}
+};
+$context = static fn (string $url, ?string $html = null): MediaContext => new MediaContext($url, new SimpleXMLElement('<source kind="video"/>'), $html);
+$check($is((new KikaProvider($api))->resolve($context('https://www.kika.de/x/videos/folge-100')), 'video', 'https://v.akamaized.net/a.mp4.csmil/master.m3u8'), 'kika.de: HLS aus der Video-API');
+$check((new KikaProvider($api))->resolve($context('https://www.kika.de/x/uebersicht-100')) === null, 'kika.de: keine Videoseite');
+$widget = '<div data-asset="{&quot;urn&quot;:&quot;urn:srf:audio:ab-1&quot;}"></div>';
+$check($is((new SrgSsrProvider($api))->resolve($context('https://www.srf.ch/news/a', $widget)), 'audio', 'https://download-media.srf.ch/a.mp3'), 'srf.ch: Audio aus dem Player-Widget');
+$check($is((new SrgSsrProvider($api))->resolve($context('https://www.srf.ch/play/tv/a?urn=urn:srf:audio:ab-1')), 'audio', 'https://download-media.srf.ch/a.mp3'), 'srf.ch: URN aus der URL');
+$check((new SrgSsrProvider($api))->resolve($context('https://www.srf.ch/news/a', '<p>Text</p>')) === null, 'srf.ch: ohne Player kein Medium');
 
 echo $failures === 0 ? "Alle Prüfungen bestanden.\n" : "{$failures} Prüfungen fehlgeschlagen.\n";
 exit($failures === 0 ? 0 : 1);

@@ -35,6 +35,8 @@ use Merlin\Core\Extraction\Media\Provider\ArdMediathekProvider;
 use Merlin\Core\Extraction\Media\Provider\ArdPlayerProvider;
 use Merlin\Core\Extraction\Media\Provider\PodigeeProvider;
 use Merlin\Core\Extraction\Media\Provider\ArdPageProvider;
+use Merlin\Core\Extraction\Media\Provider\KikaProvider;
+use Merlin\Core\Extraction\Media\Provider\SrgSsrProvider;
 use Merlin\Core\Extraction\Media\Provider\ArteProvider;
 use Merlin\Core\Extraction\Media\Provider\DreiSatProvider;
 use Merlin\Core\Extraction\Media\Provider\JsonLdMediaProvider;
@@ -188,6 +190,8 @@ class Application extends App implements IBootstrap {
 		YoutubeEmbedProvider::class,
 		PodigeeProvider::class,
 		ArdPageProvider::class,
+		KikaProvider::class,
+		SrgSsrProvider::class,
 		ZdfProvider::class,
 		BlueskyThreadResolverService::class,
 		MastodonPostResolverService::class,

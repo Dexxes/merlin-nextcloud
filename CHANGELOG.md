@@ -7,6 +7,7 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Fixed
+- kika.de videos and srf.ch audio and video are recognised and can be played.
 - ARD broadcasters: audio and video are recognised and can be played on
   pages of BR, HR, MDR, NDR, Radio Bremen, RBB, SR, SWR, WDR, Sportschau and
   Deutsche Welle, including their radio sites.

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Merlin Content-Filter: srf.ch
+-->
+<domain name="srf.ch">
+
+  <!-- Core/Extraction/Media/Provider/SrgSsrProvider -->
+  <media>
+    <source type="srgssr" kind="video" />
+  </media>
+
+</domain>

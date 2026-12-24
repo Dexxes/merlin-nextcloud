@@ -348,6 +348,8 @@
                               data-player-config oder data-jsb), host-allow Pflicht
       type="ard-page"       – ARD-Player-Daten im HTML ohne JSON-LD (data-config,
                               sr.de-Mediacollection, wdr.de); host-allow Pflicht
+      type="kika"           – HLS über die Video-API von kika.de (ID aus der URL)
+      type="srgssr"         – SRG (srf.ch): URN aus der URL oder dem Player-Widget
       type="podigee"        – Podigee-Podcast: xpath (Pflicht) wählt die Adresse
                               des Embeds, die Audiodatei liefert Podigee
       type="youtube-embed"  – offizieller YouTube-Player, Video-ID aus der URL

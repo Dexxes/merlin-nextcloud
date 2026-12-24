@@ -91,6 +91,8 @@ foreach ([
 		new Provider\ArdPlayerProvider(new InlineMediaService($http, $logger)),
 		new Provider\PodigeeProvider($http),
 		new Provider\ArdPageProvider($http),
+		new Provider\KikaProvider($http),
+		new Provider\SrgSsrProvider($http),
 	), $repo, $logger),
 	'inlineMedia'          => new InlineMediaService($http, $logger),
 ] as $name => $value) {
