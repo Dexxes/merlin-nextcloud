@@ -838,7 +838,7 @@ export default {
 	},
 
 	methods: {
-		...mapActions(['updateSettings', 'fetchTags']),
+		...mapActions(['updateSettings', 'fetchTags', 'fetchLoginCapableDomains']),
 
 		// Verhindert nahezu weiße/sehr helle Akzentfarben: Der schwebende Dock im Reader
 		// hat einen weißen/hellen Icon-Vordergrund bei dunklen Akzenten, aber bei sehr
@@ -1083,6 +1083,8 @@ export default {
 				this.credError = (data && data.message) || e.message || String(e)
 			} finally {
 				this.credSaving = false
+				// Der Reader blendet „Bei Genios suchen“ je nach eigenem Login aus.
+				this.fetchLoginCapableDomains()
 			}
 		},
 
@@ -1099,6 +1101,8 @@ export default {
 				this.credError = (data && data.message) || e.message || String(e)
 			} finally {
 				this.credSaving = false
+				// Der Reader blendet „Bei Genios suchen“ je nach eigenem Login aus.
+				this.fetchLoginCapableDomains()
 			}
 		},
 	},

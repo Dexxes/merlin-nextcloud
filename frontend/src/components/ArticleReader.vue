@@ -410,6 +410,20 @@
 					</div>
 				</header>
 
+				<!-- Titel, die die VÖBB über Genios führt: Suche im Browser (genios.js). -->
+				<div v-if="geniosUrl" class="article-genios">
+					<NcButton
+						type="secondary"
+						:href="geniosUrl"
+						target="_blank"
+						rel="noopener noreferrer">
+						<template #icon>
+							<OpenInNew :size="18" />
+						</template>
+						{{ t('merlin', 'Search on Genios') }}
+					</NcButton>
+				</div>
+
 				<div class="article-body" :class="{ 'has-native-media': mediaState.playable }">
 					<!-- unsupportedSiteDomain: Merlin hat den Fetch abgelehnt (siehe
 						 UnsupportedSiteException server-seitig) statt einen leeren/
@@ -588,6 +602,7 @@ import CommentPanel from './CommentPanel.vue'
 import CommentTextOutline from 'vue-material-design-icons/CommentTextOutline.vue'
 import MediaPlayer from './MediaPlayer.vue'
 import { hideBrokenSupportBoxIcons, insertSupportBox } from '../support-box'
+import { geniosSearchUrl } from '../genios'
 import { appendAuthorBoxes, authorBoxEntries, hideBrokenAuthorPhotos } from '../author-box'
 import { mountInlineMedia, unmountInlineMedia } from '../inline-media'
 import { splitHeroContent } from '../hero-content'
@@ -745,7 +760,12 @@ export default {
 			return appUrl(`/api/articles/${this.article.id}/pdf`)
 		},
 
-		...mapState(['settings', 'tags', 'loginCapableDomains']),
+		...mapState(['settings', 'tags', 'loginCapableDomains', 'activeLoginDomains']),
+
+		geniosUrl() {
+			if (!this.activeLoginDomains || this.article.isProcessing || this.article.fileId) return null
+			return geniosSearchUrl(this.article, this.activeLoginDomains)
+		},
 
 		isArchivedFromStore() {
 			const stored = this.$store.state.articles.find(a => a.id === this.article.id)
@@ -1842,6 +1862,12 @@ article {
 .article-paywall-notice :deep(button),
 .article-paywall-notice :deep(a) {
 	margin-top: 8px;
+}
+
+.article-genios {
+	display: flex;
+	justify-content: flex-start;
+	margin: 0 0 16px;
 }
 
 .article-paywall-notice-actions {
