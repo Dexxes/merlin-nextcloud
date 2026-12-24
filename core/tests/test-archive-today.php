@@ -47,4 +47,15 @@ echo ($quoteOk ? '  ok   ' : '  FAIL ') . "Herausgestellte Zitate erkannt\n";
 if (!$quoteOk) {
 	echo $quoteOut;
 }
-exit($ok && $quoteOk ? 0 : 1);
+
+// Bildunterschrift hinter der <figure>, Name der Quelle als eigener Block.
+$figure = '<html><body><div id="CONTENT"><section><figure><img src="a.jpg"></figure>'
+	. '<figcaption><div>Ein Bild</div><span>' . "\n" . 'Foto: <div>Name / Agentur</div></span></figcaption></section></div></body></html>';
+$figureOut = $layout->flatten($figure, 'https://archive.ph/abc12');
+
+$figureOk = str_contains($figureOut, '<figure><img src="a.jpg"><figcaption><p>Ein Bild</p><span> Foto: Name / Agentur</span></figcaption></figure>');
+echo ($figureOk ? '  ok   ' : '  FAIL ') . "Bildunterschrift und Quelle zusammengesetzt\n";
+if (!$figureOk) {
+	echo $figureOut;
+}
+exit($ok && $quoteOk && $figureOk ? 0 : 1);

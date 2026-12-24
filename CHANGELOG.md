@@ -7,6 +7,8 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Fixed
+- archive.today snapshots: image credits are recognised again and captions
+  stay with their image.
 - archive.today snapshots: highlighted quotes (large text in quotation marks,
   such as on spiegel.de) are shown as quotes with their source again.
 - The TikTok and X logos used as preview images are white instead of black in

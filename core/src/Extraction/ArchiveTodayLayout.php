@@ -16,6 +16,9 @@ namespace Merlin\Core\Extraction;
  * Auch die Klassen und data-Attribute der Originalseite fehlen, ihre
  * Filterregeln greifen hier also nicht. Herausgestellte Zitate werden deshalb
  * an ihrem Aussehen erkannt: ein großgesetzter Block in Anführungszeichen.
+ *
+ * Bildunterschriften stehen teils hinter ihrer <figure> statt darin, und der
+ * Name der Bildquelle als eigener Block hinter "Foto:".
  */
 class ArchiveTodayLayout {
 	private const INLINE = ['a', 'abbr', 'b', 'br', 'cite', 'code', 'em', 'i', 'mark', 'q', 'small', 'span', 'strong', 'sub', 'sup', 'time', 'u'];
@@ -45,6 +48,7 @@ class ArchiveTodayLayout {
 		}
 
 		$this->markPullQuotes($dom, $xpath);
+		$this->repairCaptions($dom, $xpath);
 
 		// Von innen nach außen (Dokumentreihenfolge rückwärts).
 		foreach (array_reverse(iterator_to_array($xpath->query("//*[@id='CONTENT']//div[text()[normalize-space()]]"))) as $div) {
@@ -112,6 +116,39 @@ class ArchiveTodayLayout {
 				$source->parentNode->removeChild($source);
 			}
 			$div->parentNode->replaceChild($quote, $div);
+		}
+	}
+
+	/**
+	 * <figure>…</figure><figcaption>Text<span>Foto: <div>Name</div></span></figcaption>
+	 * wird zu <figure>…<figcaption>Text<span>Foto: Name</span></figcaption></figure>.
+	 * Sonst trennte das Glätten der Bildunterschrift "Foto:" vom Namen.
+	 */
+	private function repairCaptions(\DOMDocument $dom, \DOMXPath $xpath): void {
+		foreach (iterator_to_array($xpath->query("//*[@id='CONTENT']//figcaption")) as $caption) {
+			foreach (iterator_to_array($xpath->query('.//span[text()[normalize-space()]][div]', $caption)) as $span) {
+				$label = trim((string) $xpath->evaluate('string(text()[normalize-space()][1])', $span));
+				if (!str_ends_with($label, ':')) {
+					continue;
+				}
+				foreach (iterator_to_array($xpath->query('div', $span)) as $div) {
+					while ($div->firstChild !== null) {
+						$span->insertBefore($div->firstChild, $div);
+					}
+					$span->removeChild($div);
+				}
+				foreach ($xpath->query('text()', $span) as $text) {
+					$text->nodeValue = preg_replace('/\s+/u', ' ', (string) $text->nodeValue);
+				}
+			}
+
+			$figure = $caption->previousSibling;
+			while ($figure !== null && !$figure instanceof \DOMElement) {
+				$figure = $figure->previousSibling;
+			}
+			if ($figure?->nodeName === 'figure' && $xpath->query('.//figcaption', $figure)->length === 0) {
+				$figure->appendChild($caption);
+			}
 		}
 	}
 
