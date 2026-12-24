@@ -21,6 +21,13 @@
 -->
 <domain name="hessenschau.de">
 
+  <!-- Video/Audio des Beitrags aus dem JSON-LD; die Medienart folgt dem @type. -->
+  <media>
+    <source type="json-ld" kind="video"
+            host-allow="ard-mcdn.de" />
+  </media>
+
+
   <pre-filter>
     <remove xpath="//svg[@role='presentation']" />
     <remove xpath="//*[contains(@class,'sr-only')]" />

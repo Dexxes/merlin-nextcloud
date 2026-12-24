@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Merlin Content-Filter: fritz.de
+-->
+<domain name="fritz.de">
+
+  <!-- rbb-Radios: Medien-JSON in data-jsb des Players (wie radioeins.de). -->
+  <media>
+    <source type="ard-player" kind="audio"
+            xpath="(//div[contains(@class,'player video')] | //div[contains(@class,'player audio')])[1]"
+            host-allow="ard-mcdn.de akamaihd.net" />
+  </media>
+
+</domain>

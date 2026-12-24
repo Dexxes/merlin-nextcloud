@@ -21,6 +21,13 @@
 -->
 <domain name="sr.de">
 
+  <!-- Der ARD-Player verweist auf eine Mediacollection bei sr-mediathek.de. -->
+  <media>
+    <source type="ard-page" kind="video"
+            host-allow="akamaihd.net ard-mcdn.de sr-mediathek.de" />
+  </media>
+
+
   <pre-filter>
     <remove class='article__header' />
     <remove class='infobox__picture' />

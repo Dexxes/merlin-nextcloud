@@ -55,7 +55,7 @@ class XPathMediaProvider implements MediaSourceProviderInterface {
 		foreach ($nodes as $node) {
 			$url = $this->absoluteUrl(trim((string) $node->nodeValue), $context->articleUrl);
 			if ($url !== null && VariantHelper::isHttpsUrlOnDomain($url, $allowed)) {
-				return MediaResult::single($context->kind(), VariantHelper::deliveryForUrl($url), $url);
+				return MediaResult::single(VariantHelper::kindForUrl($url) ?? $context->kind(), VariantHelper::deliveryForUrl($url), $url);
 			}
 		}
 

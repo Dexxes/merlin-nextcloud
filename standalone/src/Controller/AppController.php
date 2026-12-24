@@ -163,7 +163,12 @@ final class AppController {
 			// Artikelbilder und -videos kommen von beliebigen Domains (wie
 			// PageController/PublicShareController in Nextcloud).
 			'Content-Security-Policy' => "default-src 'self'; img-src * data: blob:; media-src * data: blob:; "
-				. "style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; "
+				. "style-src 'self' 'unsafe-inline'; font-src 'self' data:; "
+				// hls.js lädt HLS per fetch: dieselben Sender-CDNs wie in Nextcloud
+				// (AddContentSecurityPolicyListener).
+				. "connect-src 'self' https://*.ard-mcdn.de https://*.akamaized.net https://*.akamaihd.net "
+				. 'https://*.swr.de https://*.ndr.de https://*.wdr.de https://*.br.de https://*.hr.de https://*.mdr.de '
+				. 'https://*.rbb-online.de https://*.sr.de https://*.radiobremen.de https://*.daserste.de https://*.dw.com; '
 				. "worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
 			'Referrer-Policy' => 'no-referrer',
 		]);

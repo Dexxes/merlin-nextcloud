@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Merlin Content-Filter: sportschau.de
+-->
+<domain name="sportschau.de">
+
+  <!-- Video/Audio des Beitrags aus dem JSON-LD; die Medienart folgt dem @type. Sonst aus der Player-Konfiguration (data-v). -->
+  <media>
+    <source type="json-ld" kind="video"
+            host-allow="ard-mcdn.de" />
+    <source type="ard-page" kind="video"
+            host-allow="ard-mcdn.de" />
+  </media>
+
+</domain>

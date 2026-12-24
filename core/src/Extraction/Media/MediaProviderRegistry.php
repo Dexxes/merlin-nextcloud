@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Merlin\Core\Extraction\Media;
 
 use Merlin\Core\Extraction\Media\Provider\ArdMediathekProvider;
+use Merlin\Core\Extraction\Media\Provider\ArdPageProvider;
 use Merlin\Core\Extraction\Media\Provider\ArdPlayerProvider;
 use Merlin\Core\Extraction\Media\Provider\ArteProvider;
 use Merlin\Core\Extraction\Media\Provider\DreiSatProvider;
@@ -34,8 +35,9 @@ class MediaProviderRegistry {
 		YoutubeEmbedProvider $youtube,
 		ArdPlayerProvider $ardPlayer,
 		PodigeeProvider $podigee,
+		ArdPageProvider $ardPage,
 	) {
-		foreach ([$ard, $zdf, $arte, $dreiSat, $xpath, $jsonLd, $youtube, $ardPlayer, $podigee] as $provider) {
+		foreach ([$ard, $zdf, $arte, $dreiSat, $xpath, $jsonLd, $youtube, $ardPlayer, $podigee, $ardPage] as $provider) {
 			$this->providers[$provider->type()] = $provider;
 		}
 	}
