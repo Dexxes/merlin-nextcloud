@@ -7,6 +7,8 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Added
+- Web player: before playback starts, a "Resume at …" label shows where audio
+  or video continues, as in the iOS app.
 - The playback position of an article's audio or video (including YouTube) is
   remembered and synced across devices. It follows the "save reading progress"
   setting. New endpoint `PUT /api/articles/{id}/media-position`; articles carry

@@ -284,6 +284,7 @@ OC.L10N.register(
     "Reporting" : "Meldungen",
     "Reset all to defaults" : "Alles auf Standard zurücksetzen",
     "Restore" : "Wiederherstellen",
+    "Resume at {time}" : "Weiter bei {time}",
     "Resume when opening" : "Beim Öffnen fortsetzen",
     "Retention" : "Löschfrist",
     "Retention period" : "Löschfrist",

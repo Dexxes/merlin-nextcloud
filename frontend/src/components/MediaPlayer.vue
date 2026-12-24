@@ -86,9 +86,10 @@
 				@seeked="trackPosition()"
 				@ended="paused = true; trackEnded()" />
 
-			<!-- Großer Play-Knopf über dem Bild, solange pausiert. -->
+			<!-- Großer Play-Knopf über dem Bild, solange pausiert (bei Audio
+				mit Cover nur zum Fortsetzen an der gemerkten Stelle). -->
 			<button
-				v-if="kind === 'video' && paused"
+				v-if="paused && (kind === 'video' || (posterUrl && resumeFrom))"
 				type="button"
 				class="media-stage-bigplay"
 				:title="t('merlin', 'Play')"
@@ -97,6 +98,15 @@
 				<svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true">
 					<path fill="currentColor" d="M8 5v14l11-7z" />
 				</svg>
+			</button>
+
+			<!-- Wie in der iOS-App: zeigt vor dem ersten Start, wo es weitergeht. -->
+			<button
+				v-if="paused && resumeFrom && (kind === 'video' || posterUrl)"
+				type="button"
+				class="media-stage-resume"
+				@click="togglePlay">
+				{{ t('merlin', 'Resume at {time}', { time: formatTime(resumeFrom) }) }}
 			</button>
 
 			<div class="media-controls" @mouseenter="overControls = true" @mouseleave="overControls = false">
@@ -284,6 +294,8 @@ export default {
 			fullscreen: false,
 			// Gemerkte Position (Sekunden), an der die Wiedergabe beginnt.
 			startAt: 0,
+			// Stelle für das „Weiter bei“-Overlay, 0 = keins (mehr).
+			resumeFrom: 0,
 		}
 	},
 
@@ -373,6 +385,7 @@ export default {
 			this._position = null
 			this._played = false
 			this.startAt = 0
+			this.resumeFrom = 0
 			this._teardown()
 			this.playable = false
 			this.kind = 'video'
@@ -389,6 +402,7 @@ export default {
 
 		markPlayed() {
 			this._played = true
+			this.resumeFrom = 0
 		},
 
 		// Erst nach dem ersten Abspielen (oder Spulen) merken: das bloße Öffnen
@@ -437,6 +451,7 @@ export default {
 
 		seekByUser(seconds) {
 			this._played = true
+			this.resumeFrom = 0
 			this.seekTo(seconds)
 		},
 
@@ -582,6 +597,7 @@ export default {
 			this._sync = sync
 			this._embed = {}
 			this.startAt = startAt
+			this.resumeFrom = startAt > 1 ? startAt : 0
 
 			this.kind = data.kind
 			this.delivery = data.delivery
@@ -816,6 +832,27 @@ figure.media-player.media-player--hero {
 .media-stage-bigplay:focus-visible {
 	background: var(--color-primary-element, rgba(0, 0, 0, 0.75));
 	transform: translate(-50%, -50%) scale(1.08);
+}
+
+/* „Weiter bei …“ direkt unter dem großen Play-Knopf. Höhere Spezifität,
+   damit Button-Stile der Nextcloud nicht greifen. */
+.media-player .media-stage .media-stage-resume {
+	position: absolute;
+	top: calc(50% + 46px);
+	left: 50%;
+	transform: translateX(-50%);
+	min-height: 0;
+	margin: 0;
+	padding: 4px 12px;
+	border: 0;
+	border-radius: 999px;
+	color: #fff;
+	background: rgba(0, 0, 0, 0.55);
+	font-size: 0.85em;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	cursor: pointer;
 }
 
 .media-controls {
