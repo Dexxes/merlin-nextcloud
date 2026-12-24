@@ -12,10 +12,17 @@ namespace Merlin\Core\Extraction;
  *
  * Deshalb wird vor Readability jedes <div>, das nur Fließtext enthält, wieder
  * zu einem <p>.
+ *
+ * Auch die Klassen und data-Attribute der Originalseite fehlen, ihre
+ * Filterregeln greifen hier also nicht. Herausgestellte Zitate werden deshalb
+ * an ihrem Aussehen erkannt: ein großgesetzter Block in Anführungszeichen.
  */
 class ArchiveTodayLayout {
 	private const INLINE = ['a', 'abbr', 'b', 'br', 'cite', 'code', 'em', 'i', 'mark', 'q', 'small', 'span', 'strong', 'sub', 'sup', 'time', 'u'];
 	private const BLOCKS = ['p', 'h2', 'h3', 'h4', 'blockquote', 'ul', 'ol', 'figure'];
+
+	/** Ab dieser Schriftgröße (px) ist ein Text in Anführungszeichen ein herausgestelltes Zitat. */
+	private const QUOTE_FONT_SIZE = 22;
 
 	public function flatten(string $html, string $url): string {
 		$host = strtolower((string) parse_url($url, PHP_URL_HOST));
@@ -36,6 +43,8 @@ class ArchiveTodayLayout {
 				$node->parentNode->removeChild($node);
 			}
 		}
+
+		$this->markPullQuotes($dom, $xpath);
 
 		// Von innen nach außen (Dokumentreihenfolge rückwärts).
 		foreach (array_reverse(iterator_to_array($xpath->query("//*[@id='CONTENT']//div[text()[normalize-space()]]"))) as $div) {
@@ -71,5 +80,42 @@ class ArchiveTodayLayout {
 		}
 
 		return (string) $dom->saveHTML();
+	}
+
+	/**
+	 * <div style="font-size:28px">»…«</div><div>Name, Funktion</div>
+	 * wird zu <blockquote><p>…</p><cite>…</cite></blockquote>. Die Quelle
+	 * steht direkt hinter dem Zitat und darf fehlen.
+	 */
+	private function markPullQuotes(\DOMDocument $dom, \DOMXPath $xpath): void {
+		foreach (iterator_to_array($xpath->query("//*[@id='CONTENT']//div[contains(@style,'font-size')]")) as $div) {
+			if ($this->fontSize($div) < self::QUOTE_FONT_SIZE
+				|| preg_match('/^\s*[»«„“"].+[«»“”"]\s*$/su', $div->textContent) !== 1
+				|| $xpath->query('.//div|.//p|.//h1|.//h2|.//h3|.//blockquote', $div)->length > 0) {
+				continue;
+			}
+
+			$source = $div->nextSibling;
+			while ($source !== null && !$source instanceof \DOMElement) {
+				$source = $source->nextSibling;
+			}
+
+			$quote = $dom->createElement('blockquote');
+			$text  = $quote->appendChild($dom->createElement('p'));
+			while ($div->firstChild !== null) {
+				$text->appendChild($div->firstChild);
+			}
+			if ($source !== null && $this->fontSize($source) < self::QUOTE_FONT_SIZE
+				&& trim($source->textContent) !== '' && mb_strlen(trim($source->textContent)) <= 150) {
+				$cite = $quote->appendChild($dom->createElement('cite'));
+				$cite->appendChild($dom->createTextNode(trim($source->textContent)));
+				$source->parentNode->removeChild($source);
+			}
+			$div->parentNode->replaceChild($quote, $div);
+		}
+	}
+
+	private function fontSize(\DOMElement $element): int {
+		return preg_match('/(?<![-\w])font-size:\s*(\d+)px/', $element->getAttribute('style'), $m) === 1 ? (int) $m[1] : 0;
 	}
 }
