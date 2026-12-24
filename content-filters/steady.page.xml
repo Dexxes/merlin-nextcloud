@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+	Merlin Content-Filter: steady.page (Newsletter und Blogs auf Steady)
+
+	Der Server selbst bekommt von steady.page eine Cloudflare-Prüfung; der
+	Filter wirkt auf das HTML, das Erweiterung oder App mitschicken.
+-->
+<domain name="steady.page">
+
+<pre-filter>
+	<!-- Nur für Screenreader: v. a. "(Öffnet in neuem Fenster)" hinter jedem Link. -->
+	<remove class="sr_only" />
+
+	<!-- Werbeblock: Zwischenzeile "Sponsor", Anzeigenbild, Trennlinie dahinter.
+	     Die Linie davor bleibt als Trenner im Text. Reihenfolge beachten: die
+	     ersten beiden Regeln brauchen den Anzeigen-Link noch. -->
+	<remove xpath="//div[contains(@class,'post_content__title_line')][following-sibling::*[1][self::a[contains(@href,'//sam.steadyhq.com/')]]]" />
+	<remove xpath="//a[img][contains(@href,'//sam.steadyhq.com/')]/following-sibling::*[1][self::hr]" />
+	<remove xpath="//a[img][contains(@href,'//sam.steadyhq.com/')]" />
+
+	<!-- Mitglied-werden-Knopf, Likes/Kommentare/Teilen und alles unter dem Post. -->
+	<remove class="editor__cta_button" />
+	<remove class="post_meta" />
+	<remove class="post__date_row" />
+	<remove class="post__foot" />
+	<remove class="post_recommendations" />
+</pre-filter>
+
+<images>
+	<caption
+		container-xpath="//figure"
+		caption-xpath=".//figcaption"
+	/>
+</images>
+
+<metadata>
+</metadata>
+
+</domain>
