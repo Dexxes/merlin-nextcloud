@@ -14,6 +14,7 @@ require_once __DIR__ . '/autoload.php';
 use Merlin\Core\Extraction\Media\MediaContext;
 use Merlin\Core\Extraction\Media\MediaHttpClient;
 use Merlin\Core\Extraction\Media\MediaResult;
+use Merlin\Core\Extraction\Media\Provider\ArdMediathekProvider;
 use Merlin\Core\Extraction\Media\Provider\ArdPageProvider;
 use Merlin\Core\Extraction\Media\Provider\JsonLdMediaProvider;
 use Merlin\Core\Extraction\Media\Provider\KikaProvider;
@@ -93,6 +94,33 @@ $widget = '<div data-asset="{&quot;urn&quot;:&quot;urn:srf:audio:ab-1&quot;}"></
 $check($is((new SrgSsrProvider($api))->resolve($context('https://www.srf.ch/news/a', $widget)), 'audio', 'https://download-media.srf.ch/a.mp3'), 'srf.ch: Audio aus dem Player-Widget');
 $check($is((new SrgSsrProvider($api))->resolve($context('https://www.srf.ch/play/tv/a?urn=urn:srf:audio:ab-1')), 'audio', 'https://download-media.srf.ch/a.mp3'), 'srf.ch: URN aus der URL');
 $check((new SrgSsrProvider($api))->resolve($context('https://www.srf.ch/news/a', '<p>Text</p>')) === null, 'srf.ch: ohne Player kein Medium');
+
+// ARD Mediathek: Staffelseite, die Folgen stehen vor der Audiodeskription.
+$mediathek = new class extends MediaHttpClient {
+	/** @var list<string> */
+	public array $requested = [];
+
+	public function __construct() {
+	}
+
+	public function getJson(string $url, array $extraHeaders = []): ?array {
+		$this->requested[] = $url;
+		if (str_contains($url, '/grouping/')) {
+			$list = static fn (int $season, string $prefix, int $n): array => ['seasonNumber' => (string) $season, 'teasers' => array_map(
+				static fn (int $i): array => ['type' => 'ondemand', 'mediumTitle' => "Folge {$i}", 'links' => ['target' => ['id' => "{$prefix}{$i}xxxxx"]]],
+				range(1, $n)
+			)];
+			return ['widgets' => [$list(4, 'alt', 2), $list(5, 'neu', 8), $list(5, 'deskription', 8)]];
+		}
+		preg_match('#/item/([^?]+)#', $url, $m);
+		return ['widgets' => [['type' => 'player_ondemand', 'mediaCollection' => ['embedded' => ['streams' => [
+			['kind' => 'main', 'media' => [['url' => "https://v.akamaized.net/{$m[1]}/master.m3u8"]]],
+		]]]]]];
+	}
+};
+$season = (new ArdMediathekProvider($mediathek))->resolve($context('https://www.ardmediathek.de/serie/charite/staffel-5/Y3JpZDovL2Rhc2Vyc3RlLmRlL2NoYXJpdGU/5'));
+$check($season !== null && array_column($season->variants, 'label') === array_map(static fn (int $i): string => "Folge {$i}", range(1, 8)), 'ardmediathek.de: alle Folgen der Staffel');
+$check(str_contains($mediathek->requested[0], '/grouping/Y3JpZDovL2Rhc2Vyc3RlLmRlL2NoYXJpdGU?seasoned=true') && !str_contains(implode(' ', $mediathek->requested), 'deskription'), 'ardmediathek.de: nur die normale Fassung');
 
 echo $failures === 0 ? "Alle Prüfungen bestanden.\n" : "{$failures} Prüfungen fehlgeschlagen.\n";
 exit($failures === 0 ? 0 : 1);

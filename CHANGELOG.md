@@ -20,6 +20,8 @@ All notable changes to Merlin are documented here. Format based on
   library card. Not shown for sites where your own subscription login works.
 
 ### Fixed
+- ARD Mediathek season pages (e.g. `/serie/charite/staffel-5/…/5`) now play
+  video and list every episode of the season.
 - steady.page posts no longer contain the screen-reader text "(Öffnet in neuem
   Fenster)" after every link, the sponsor ad or the membership button (new
   content filter).
