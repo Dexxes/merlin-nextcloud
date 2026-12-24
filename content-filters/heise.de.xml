@@ -38,6 +38,13 @@
     />
   </images>
 
+  <!-- Podcast-Folgen (z. B. KI-Update): der Player im Artikelkopf ist ein
+       Podigee-Embed, das erst nach Zustimmung lädt. -->
+  <media>
+    <source type="podigee" kind="audio"
+            xpath="//div[contains(@class,'a-article-header__podcast-teaser')]//a-iframe/@src" />
+  </media>
+
   <post-filter>
     <!-- Hier post-Readability-Remove-Regeln eintragen -->
   </post-filter>
