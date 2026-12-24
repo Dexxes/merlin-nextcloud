@@ -168,7 +168,7 @@ final class AppController {
 				// (AddContentSecurityPolicyListener).
 				. "connect-src 'self' https://*.ard-mcdn.de https://*.akamaized.net https://*.akamaihd.net "
 				. 'https://*.swr.de https://*.ndr.de https://*.wdr.de https://*.br.de https://*.hr.de https://*.mdr.de '
-				. 'https://*.rbb-online.de https://*.sr.de https://*.radiobremen.de https://*.daserste.de https://*.dw.com; "
+				. 'https://*.rbb-online.de https://*.sr.de https://*.radiobremen.de https://*.daserste.de https://*.dw.com; '
 				. "worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
 			'Referrer-Policy' => 'no-referrer',
 		]);
