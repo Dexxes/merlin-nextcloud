@@ -218,6 +218,8 @@ namespace {
 				new \Merlin\Core\Extraction\Media\Provider\ArdPlayerProvider(new InlineMediaService(new StubHttpClient([]), $logger)),
 				new \Merlin\Core\Extraction\Media\Provider\PodigeeProvider(new StubHttpClient([])),
 				new \Merlin\Core\Extraction\Media\Provider\ArdPageProvider(new StubHttpClient([])),
+				new \Merlin\Core\Extraction\Media\Provider\KikaProvider(new StubHttpClient([])),
+				new \Merlin\Core\Extraction\Media\Provider\SrgSsrProvider(new StubHttpClient([])),
 			), $repo, $logger),
 			'inlineMedia'          => new InlineMediaService(new StubHttpClient([$jsnUrl => $jsn]), $logger),
 		];

@@ -8,6 +8,8 @@ use Merlin\Core\Extraction\Media\Provider\ArdMediathekProvider;
 use Merlin\Core\Extraction\Media\Provider\ArdPageProvider;
 use Merlin\Core\Extraction\Media\Provider\ArdPlayerProvider;
 use Merlin\Core\Extraction\Media\Provider\ArteProvider;
+use Merlin\Core\Extraction\Media\Provider\KikaProvider;
+use Merlin\Core\Extraction\Media\Provider\SrgSsrProvider;
 use Merlin\Core\Extraction\Media\Provider\DreiSatProvider;
 use Merlin\Core\Extraction\Media\Provider\JsonLdMediaProvider;
 use Merlin\Core\Extraction\Media\Provider\PodigeeProvider;
@@ -36,8 +38,10 @@ class MediaProviderRegistry {
 		ArdPlayerProvider $ardPlayer,
 		PodigeeProvider $podigee,
 		ArdPageProvider $ardPage,
+		KikaProvider $kika,
+		SrgSsrProvider $srgSsr,
 	) {
-		foreach ([$ard, $zdf, $arte, $dreiSat, $xpath, $jsonLd, $youtube, $ardPlayer, $podigee, $ardPage] as $provider) {
+		foreach ([$ard, $zdf, $arte, $dreiSat, $xpath, $jsonLd, $youtube, $ardPlayer, $podigee, $ardPage, $kika, $srgSsr] as $provider) {
 			$this->providers[$provider->type()] = $provider;
 		}
 	}
