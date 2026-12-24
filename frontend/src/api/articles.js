@@ -117,6 +117,20 @@ export async function updateProgress(id, progress, updatedAt) {
 	return response.data
 }
 
+/**
+ * Speichert die geräteübergreifende Wiedergabeposition von Audio/Video.
+ *
+ * @param {number} id Artikel-ID
+ * @param {number} position Sekunden, 0 = von vorn
+ * @param {number} updatedAt Epoch-Millis dieses Schreibvorgangs
+ * @return {Promise<object>} { mediaPosition, mediaUpdatedAt }
+ */
+export async function updateMediaPosition(id, position, updatedAt) {
+	const url = appUrl(`/api/articles/${id}/media-position`)
+	const response = await http.put(url, { position, updatedAt })
+	return response.data
+}
+
 export async function searchArticles(query) {
 	const url = appUrl('/api/articles/search')
 	const response = await http.get(url, { params: { query } })

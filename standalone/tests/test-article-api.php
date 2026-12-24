@@ -193,6 +193,10 @@ try {
 	check(is_string($fav['isFavorite'] ?? null) && strtotime($fav['isFavorite']) > 0, 'PUT …/favorite: Zeitpunkt', json_encode($fav));
 	[, $progress] = $http('PUT', "/api/articles/{$textId}/progress", ['progress' => 1.7, 'updatedAt' => 1767225600000], $admin);
 	check(($progress['scrollProgress'] ?? null) === 1 && ($progress['scrollUpdatedAt'] ?? null) === 1767225600000, 'PUT …/progress: auf 0..1 begrenzt', json_encode($progress));
+	[, $media] = $http('PUT', "/api/articles/{$textId}/media-position", ['position' => 75.5, 'updatedAt' => 1767225600000], $admin);
+	check(($media['mediaPosition'] ?? null) === 75.5 && ($media['mediaUpdatedAt'] ?? null) === 1767225600000, 'PUT …/media-position', json_encode($media));
+	[, $stale] = $http('PUT', "/api/articles/{$textId}/media-position", ['position' => 5, 'updatedAt' => 1767225500000], $admin);
+	check(($stale['mediaPosition'] ?? null) === 75.5, 'PUT …/media-position: älterer Stand wird verworfen', json_encode($stale));
 	[, $renamed] = $http('PUT', "/api/articles/{$textId}", ['title' => 'Umbenannt', 'isRead' => false], $admin);
 	check(($renamed['title'] ?? null) === 'Umbenannt' && ($renamed['isRead'] ?? null) === false && ($renamed['scrollProgress'] ?? null) === 1, 'PUT /api/articles/{id}', json_encode($renamed));
 	[, $favorites] = $http('GET', '/api/articles?isFavorite=true', null, $admin);

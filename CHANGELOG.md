@@ -7,6 +7,11 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Added
+- The playback position of an article's audio or video (including YouTube) is
+  remembered and synced across devices. It follows the "save reading progress"
+  setting. New endpoint `PUT /api/articles/{id}/media-position`; articles carry
+  `mediaPosition` and `mediaUpdatedAt`. Videos in the middle of an article are
+  not tracked.
 - "Search on Genios" button in the reader for paywalled newspapers and magazines that
   Berlin's public libraries (VÖBB) offer through GENIOS. It opens the search in
   the browser with the author and the publication week; you sign in with your own

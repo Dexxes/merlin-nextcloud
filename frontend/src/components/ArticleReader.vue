@@ -512,6 +512,7 @@
 						:poster-url="heroAndRestContent.heroImageUrl"
 						:caption="heroAndRestContent.heroCaption"
 						hero
+						:position-sync="mediaPositionSync"
 						@state-change="mediaState = $event" />
 
 					<!-- PDF-Artikel: nur die URL ist gespeichert (Marker .merlin-pdf im Content, per
@@ -601,6 +602,7 @@ import ShareLinkDialog from './ShareLinkDialog.vue'
 import CommentPanel from './CommentPanel.vue'
 import CommentTextOutline from 'vue-material-design-icons/CommentTextOutline.vue'
 import MediaPlayer from './MediaPlayer.vue'
+import { createPositionSync } from '../media-position.js'
 import { hideBrokenSupportBoxIcons, insertSupportBox } from '../support-box'
 import { geniosSearchUrl } from '../genios'
 import { appendAuthorBoxes, authorBoxEntries, hideBrokenAuthorPhotos } from '../author-box'
@@ -729,6 +731,12 @@ export default {
 	},
 
 	computed: {
+		// Wiedergabeposition des Aufmacher-Mediums, geräteübergreifend wie die
+		// Leseposition (und wie diese per saveProgress abschaltbar).
+		mediaPositionSync() {
+			return this.settings.saveProgress ? createPositionSync(this.article) : null
+		},
+
 		commentCount() {
 			const threads = this.commentSession?.state.threads || []
 			return threads.reduce((sum, thread) => sum + (thread.deleted ? 0 : 1)

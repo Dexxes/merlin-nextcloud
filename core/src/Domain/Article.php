@@ -19,7 +19,7 @@ namespace Merlin\Core\Domain;
  */
 final class Article implements \JsonSerializable {
 	/** Feldnamen ohne id, in der Reihenfolge der Spalten. */
-	public const FIELDS = ['userId', 'url', 'title', 'content', 'excerpt', 'author', 'authorUrl', 'authors', 'siteName', 'imageUrl', 'isRead', 'isFavorite', 'isArchived', 'readingTime', 'publishedAt', 'createdAt', 'updatedAt', 'archivedAt', 'isProcessing', 'category', 'scrollProgress', 'scrollUpdatedAt', 'requiresLoginDomain', 'requiresLoginPage', 'isPaywalled', 'paywallSubscribeUrl', 'unsupportedSiteDomain', 'siteIconUrl', 'fileId', 'fileMime', 'fileText'];
+	public const FIELDS = ['userId', 'url', 'title', 'content', 'excerpt', 'author', 'authorUrl', 'authors', 'siteName', 'imageUrl', 'isRead', 'isFavorite', 'isArchived', 'readingTime', 'publishedAt', 'createdAt', 'updatedAt', 'archivedAt', 'isProcessing', 'category', 'scrollProgress', 'scrollUpdatedAt', 'mediaPosition', 'mediaUpdatedAt', 'requiresLoginDomain', 'requiresLoginPage', 'isPaywalled', 'paywallSubscribeUrl', 'unsupportedSiteDomain', 'siteIconUrl', 'fileId', 'fileMime', 'fileText'];
 
 	private ?int $id = null;
 	private string $userId = '';
@@ -44,6 +44,8 @@ final class Article implements \JsonSerializable {
 	private ?string $category = null;
 	private ?float $scrollProgress = 0.0;
 	private ?int $scrollUpdatedAt = 0;
+	private ?float $mediaPosition = 0.0;
+	private ?int $mediaUpdatedAt = 0;
 	private ?string $requiresLoginDomain = null;
 	private ?string $requiresLoginPage = null;
 	private int $isPaywalled = 0;
@@ -263,6 +265,24 @@ final class Article implements \JsonSerializable {
 		$this->changed['scrollUpdatedAt'] = true;
 	}
 
+	public function getMediaPosition(): ?float {
+		return $this->mediaPosition;
+	}
+
+	public function setMediaPosition(?float $mediaPosition): void {
+		$this->mediaPosition = $mediaPosition;
+		$this->changed['mediaPosition'] = true;
+	}
+
+	public function getMediaUpdatedAt(): ?int {
+		return $this->mediaUpdatedAt;
+	}
+
+	public function setMediaUpdatedAt(?int $mediaUpdatedAt): void {
+		$this->mediaUpdatedAt = $mediaUpdatedAt;
+		$this->changed['mediaUpdatedAt'] = true;
+	}
+
 	public function getRequiresLoginDomain(): ?string {
 		return $this->requiresLoginDomain;
 	}
@@ -441,6 +461,9 @@ final class Article implements \JsonSerializable {
 			'category' => $this->category,
 			'scrollProgress' => (float) ($this->scrollProgress ?? 0),
 			'scrollUpdatedAt' => (int) ($this->scrollUpdatedAt ?? 0),
+			// Stand im Audio/Video des Artikels in Sekunden (0 = von vorn).
+			'mediaPosition' => (float) ($this->mediaPosition ?? 0),
+			'mediaUpdatedAt' => (int) ($this->mediaUpdatedAt ?? 0),
 			// null im Normalfall; gesetzt: Client bietet einen Login-Dialog an.
 			'requiresLoginDomain' => $this->requiresLoginDomain,
 			'requiresLoginPage' => $this->requiresLoginPage,
