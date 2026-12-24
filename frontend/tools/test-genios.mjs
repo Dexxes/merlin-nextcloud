@@ -44,6 +44,9 @@ assert.equal(geniosSearchUrl({ ...article, url: 'https://example.org/a' }), null
 assert.equal(geniosSearchUrl({ ...article, url: 'https://notwelt.de/a' }), null)
 assert.equal(geniosSearchUrl({ ...article, url: 'merlin-file:1' }), null)
 
+// frei lesbar
+assert.equal(geniosSearchUrl({ ...article, url: 'https://taz.de/a' }), null)
+
 // eigener Login für die Website
 assert.equal(geniosSearchUrl(article, ['welt.de']), null)
 assert.ok(geniosSearchUrl(article, ['tagesspiegel.de']))
