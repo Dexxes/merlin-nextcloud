@@ -33,6 +33,7 @@ use Merlin\Core\Extraction\Media\MediaProviderRegistry;
 use Merlin\Core\Extraction\Media\MediaResolverService;
 use Merlin\Core\Extraction\Media\Provider\ArdMediathekProvider;
 use Merlin\Core\Extraction\Media\Provider\ArdPlayerProvider;
+use Merlin\Core\Extraction\Media\Provider\PodigeeProvider;
 use Merlin\Core\Extraction\Media\Provider\ArteProvider;
 use Merlin\Core\Extraction\Media\Provider\DreiSatProvider;
 use Merlin\Core\Extraction\Media\Provider\JsonLdMediaProvider;
@@ -184,6 +185,7 @@ class Application extends App implements IBootstrap {
 		XPathMediaProvider::class,
 		ArdPlayerProvider::class,
 		YoutubeEmbedProvider::class,
+		PodigeeProvider::class,
 		ZdfProvider::class,
 		BlueskyThreadResolverService::class,
 		MastodonPostResolverService::class,

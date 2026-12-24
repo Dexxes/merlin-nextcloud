@@ -89,6 +89,7 @@ foreach ([
 		new Provider\ArdMediathekProvider($http), new Provider\ZdfProvider($http), new Provider\ArteProvider($http),
 		new Provider\DreiSatProvider($http), new Provider\XPathMediaProvider(), new Provider\JsonLdMediaProvider(), new Provider\YoutubeEmbedProvider(),
 		new Provider\ArdPlayerProvider(new InlineMediaService($http, $logger)),
+		new Provider\PodigeeProvider($http),
 	), $repo, $logger),
 	'inlineMedia'          => new InlineMediaService($http, $logger),
 ] as $name => $value) {

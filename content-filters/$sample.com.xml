@@ -346,6 +346,8 @@
       type="ard-player"     – ARD-/rbb-Player als Aufmacher: xpath wählt den
                               Player-Container (Medien-JSON aus
                               data-player-config oder data-jsb), host-allow Pflicht
+      type="podigee"        – Podigee-Podcast: xpath (Pflicht) wählt die Adresse
+                              des Embeds, die Audiodatei liefert Podigee
       type="youtube-embed"  – offizieller YouTube-Player, Video-ID aus der URL
       type="ard-mediathek"  – HLS über die ARD-Mediathek-API
       type="zdf"            – HLS über die ZDF-API (liefert auch die Beschreibung)

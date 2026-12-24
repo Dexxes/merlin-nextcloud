@@ -43,6 +43,8 @@ All notable changes to Merlin are documented here. Format based on
   app too; paths and responses are unchanged.
 
 ### Fixed
+- heise.de: podcast episodes (Podigee player in the article header) are
+  recognised as audio and can be played.
 - spiegel.de: SPIEGEL+ articles without the plus badge in the header (such as
   columns) are recognised as paywalled again, by the paywall box in the text.
 - rbb24.de: boxes listing other articles at the end of a text ("Alle … -Beiträge")
