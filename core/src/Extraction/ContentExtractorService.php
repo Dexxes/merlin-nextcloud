@@ -615,10 +615,18 @@ class ContentExtractorService {
 			// Prefer og:image (most reliable), fall back to Readability's detected image,
 			// then scan raw HTML for a prominent hero figure (rescued before Readability drops it).
 			// $heroImageData wird in Step 7b für den Post-Inject mit Caption verwendet.
-			$heroImageData = $this->extractHeroImageFromHtml($rawHtml, $url);
-			$imageUrl      = $this->extractOgImage($html)
+			// archive.today: og:image ist ein Screenshot der ganzen Seite, der
+			// Aufmacher steht in der ersten <figure> des aufbereiteten HTML.
+			$isSnapshot    = ArchiveTodayLayout::isSnapshot($url);
+			$heroImageData = $this->extractHeroImageFromHtml($isSnapshot ? $readabilityInput : $rawHtml, $url);
+			$imageUrl      = ($isSnapshot ? ($heroImageData['src'] ?? null) : null)
+				?: $this->extractOgImage($html)
 				?: ($article->image ?: null)
 				?: ($heroImageData['src'] ?? null);
+			if ($isSnapshot && $heroImageData !== null) {
+				// Auch die Metadaten-Regeln (og:image) sähen nur den Screenshot.
+				$domainMeta['image'] = null;
+			}
 			$publishedAt = $this->extractPublishedDate($html, $content);
 		}
 		elseif ($domainMeta['category'] === "Thread") {
