@@ -14,6 +14,10 @@ let shareUrl
 
 test.beforeAll(async ({ request }) => {
 	const headers = { Authorization: auth, 'OCS-APIRequest': 'true' }
+	// Ohne Bibliotheksausweis-Frage beantwortet fragt die App beim Öffnen danach.
+	const reset = await request.put(api('/api/settings'), { headers, data: { geniosAsked: false, geniosLibraries: '[]' } })
+	expect(reset.status()).toBe(200)
+
 	const html = `<html><head><title>${title}</title></head><body><article><h1>${title}</h1>`
 		+ '<p>Erster Absatz des Browsertests mit genug Text, damit die Extraktion ihn als Artikel erkennt.</p>'
 		+ '<p>Zweiter Absatz des Browsertests, der im Reader sichtbar sein muss, Lorem ipsum dolor sit amet.</p>'
@@ -58,6 +62,10 @@ test('log in, list and read an article', async ({ page }) => {
 
 	await page.goto('/index.php/apps/merlin/')
 	await expect(page.locator('#merlin-app')).toBeAttached()
+	// Einmalige Frage nach dem Bibliotheksausweis überspringen.
+	const libraryDialog = page.getByRole('dialog', { name: /library card|Bibliotheksausweis/ })
+	await libraryDialog.getByRole('button', { name: /^(Skip|Überspringen)$/ }).click()
+	await expect(libraryDialog).toBeHidden()
 	const card = page.getByText(title).first()
 	await expect(card).toBeVisible()
 	// The counters arrive after the sidebar is first rendered; the "Unread"
