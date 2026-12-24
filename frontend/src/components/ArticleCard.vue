@@ -28,7 +28,11 @@
 		</div>
 
 		<div class="article-image">
-			<img :src="article.imageUrl || noImgPath" :alt="article.title" @error="onImageError">
+			<img
+				:src="article.imageUrl || noImgPath"
+				:alt="article.title"
+				:class="{ 'article-image__logo--black': /\/(tiktok|x)-preview\.png/.test(article.imageUrl) }"
+				@error="onImageError">
 			<!-- Archiv-Plakette: in gemischten Listen (Schlagworte, Favoriten)
 			     sieht man so auf einen Blick, was schon archiviert ist. Bewusst
 			     auf dem Bild statt in der Plakettenkette oben, damit sie nicht
@@ -725,6 +729,12 @@ export default {
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
+}
+
+/* Die Logos von TikTok und X sind schwarz auf transparent und werden im dunklen
+   Theme weiß. */
+.article-image img.article-image__logo--black {
+	filter: var(--background-invert-if-dark);
 }
 
 /* Lese-Fortschrittsbalken am unteren Rand des Vorschaubilds, analog zur
