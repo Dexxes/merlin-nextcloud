@@ -102,5 +102,6 @@ cleanup) don't run; add one with `--entrypoint /cron.sh` on the same volume.
 
 ## Not included
 
-The optional Piper TTS daemon for read-aloud (see `INSTALLATION.md`) is not
-part of this setup.
+The optional TTS daemon for read-aloud
+([merlin-tts](https://github.com/Dexxes/merlin-tts), see `INSTALLATION.md`) is
+not part of this setup.

@@ -34,7 +34,7 @@ Born out of frustration with Mozilla killing off Pocket.
 - **Responsive design** for desktop, tablet, and mobile
 
 ### Text-to-speech (TTS)
-Articles can be read aloud via a local Piper TTS pipeline (currently via the iOS/iPadOS app). The server extracts the plain text, expands German abbreviations, and streams the audio directly to the client.
+Articles can be read aloud via the local [merlin-tts](https://github.com/Dexxes/merlin-tts) service (currently via the iOS/iPadOS app). The server extracts the plain text, expands German abbreviations, and streams the audio directly to the client.
 
 ### Additional features
 - **Browser extensions** for Firefox and Chrome/Edge
@@ -56,4 +56,4 @@ Details on installation, the build process, and the optional TTS pipeline are in
 - Content extraction with [fivefilters/readability.php](https://github.com/fivefilters/readability.php)
 - RSS parsing with [SimplePie](https://simplepie.org/)
 - UI components from [@nextcloud/vue](https://nextcloud-vue-components.netlify.app/)
-- Speech synthesis with [Piper TTS](https://github.com/rhasspy/piper)
+- Speech synthesis by [merlin-tts](https://github.com/Dexxes/merlin-tts) with [Piper](https://github.com/OHF-Voice/piper1-gpl) and [Paradee](https://github.com/sahilmahendrakar/paradee)

@@ -128,41 +128,31 @@ the PHP extension `gd` (`exif` for photo orientation). For the daily cleanup eit
 
 ### TTS in the standalone server
 
-Same Piper daemon as below, on `127.0.0.1:5051` of the machine that runs PHP.
+Same [TTS daemon](#tts-read-aloud-feature-optional) as below, on `127.0.0.1:5051` of the machine that runs PHP.
 In Docker that is the container itself: run the container with
 `--network host` or leave read-aloud off.
 
 ## TTS read-aloud feature (optional)
 
-The audio read-aloud feature (used by iOS/iPad via `PiperAudioService.swift`) requires a separate Piper daemon that runs **locally on the Nextcloud server** and is not part of the App Store package – this part still needs to be set up manually.
+The audio read-aloud feature (used by iOS/iPad via `PiperAudioService.swift`) requires the TTS daemon from [Dexxes/merlin-tts](https://github.com/Dexxes/merlin-tts). It runs as a Docker container **on the same host as the Nextcloud server** and is not part of the App Store package, so it has to be set up separately.
 
 ```
 iOS → GET /index.php/apps/merlin/api/articles/{id}/tts?lang=de
        → TtsController.php (load article, HTML→plaintext, expand German abbreviations)
-       → POST http://127.0.0.1:5051/synthesize  (Piper daemon)
+       → POST http://127.0.0.1:5051/synthesize  (merlin-tts)
        → GET  http://127.0.0.1:5051/stream/{session_id}  (MP3 stream, relayed to iOS)
 ```
 
 ### Setting up the daemon
 
-Source: `server-tools/merlin-tts/merlin-piper-server.py`
-
 ```bash
-cd /opt/merlin-tts   # or your target directory of choice
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt   # fastapi, uvicorn, piper-tts, pydantic
+git clone https://github.com/Dexxes/merlin-tts
+cd merlin-tts
+docker compose up -d --build
+curl http://127.0.0.1:5051/health
 ```
 
-Set it up as a systemd service (template: `server-tools/merlin-tts/merlin-tts.service`):
-
-```bash
-cp server-tools/merlin-tts/merlin-tts.service /etc/systemd/system/
-systemctl daemon-reload
-systemctl enable --now merlin-tts
-```
-
-The daemon listens on `127.0.0.1:5051` by default and exposes `POST /synthesize`, `GET /stream/{id}`, and `DELETE /stream/{id}`.
+The port is published on `127.0.0.1:5051` only, because the daemon has no authentication. If Nextcloud itself runs in a container, `127.0.0.1` points to that container, so it needs host networking or a shared network namespace. Languages, voices and the Apache setting against buffered streams are described in the [merlin-tts README](https://github.com/Dexxes/merlin-tts#readme).
 
 ### Important: PHP-FPM timeout
 
@@ -195,8 +185,8 @@ The browser extension sends the client-rendered page HTML for some sites instead
 - Check database permissions
 
 ### TTS doesn't work / cuts off after 30 s
-- Is the Piper daemon running? `systemctl status merlin-tts`
-- Is it reachable? `curl http://127.0.0.1:5051/synthesize`
+- Is the daemon running? `docker compose ps` in the merlin-tts folder, logs with `docker compose logs merlin-tts`
+- Is it reachable from the host? `curl http://127.0.0.1:5051/health`
 - Set `request_terminate_timeout` to `0` in the PHP-FPM pool config (see above)
 
 ---

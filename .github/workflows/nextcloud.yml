@@ -14,8 +14,8 @@
 #
 # If only content filters or the extraction changed (see
 # .github/scripts/filters-only.sh), all Nextcloud tests are skipped and `passed`
-# succeeds; both are covered by the test harnesses in ci.yml. The nightly run
-# still tests everything.
+# succeeds; both are covered by the test harnesses in ci.yml. The same goes for
+# changes to Markdown files only. The nightly run still tests everything.
 #
 # Nightly (schedule) the sqlite matrix also runs against nextcloud/server
 # master, allowed to fail, as an early warning for the next major.
@@ -46,6 +46,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       filters_only: ${{ steps.diff.outputs.filters_only }}
+      docs_only: ${{ steps.diff.outputs.docs_only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -56,7 +57,7 @@ jobs:
   matrix:
     name: Version matrix from info.xml
     needs: changes
-    if: needs.changes.outputs.filters_only != 'true'
+    if: needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.filters_only != 'true'
     runs-on: ubuntu-latest
     outputs:
       sqlite: ${{ steps.matrix.outputs.sqlite }}
@@ -71,7 +72,7 @@ jobs:
   app:
     name: Build app
     needs: changes
-    if: needs.changes.outputs.filters_only != 'true'
+    if: needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.filters_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -240,6 +241,10 @@ jobs:
     steps:
       - run: |
           echo 'sqlite: ${{ needs.sqlite.result }}, databases: ${{ needs.databases.result }}, docker: ${{ needs.docker.result }}'
+          if [ '${{ needs.changes.outputs.docs_only }}' = true ]; then
+            echo 'Only Markdown files changed, Nextcloud tests skipped.'
+            exit 0
+          fi
           if [ '${{ needs.changes.outputs.filters_only }}' = true ]; then
             echo 'Only content filters or extraction changed, Nextcloud tests skipped.'
             exit 0
