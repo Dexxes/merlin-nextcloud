@@ -36,6 +36,9 @@
     <remove xpath="//div[@class='accordion']" /> 
     <remove xpath="//div[@class='relatedbroadcast eta']" />
     <remove class='tagbox' />
+    <!-- Teaserlisten unter dem Beitrag („Aus dieser Sendung“, „Mehr extra 3“):
+         Bei kurzen Sendungsseiten landen sie sonst im Artikeltext. -->
+    <remove xpath="//section[contains(@class, 'teasergroup')]" />
   </pre-filter>
 
   <post-filter>
