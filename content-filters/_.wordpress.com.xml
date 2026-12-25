@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+	Merlin Content-Filter: WordPress. Gilt für *.wordpress.com und über
+	$platforms.xml für jede Seite, die mit WordPress läuft. Deshalb nur Regeln,
+	die auf allen WordPress-Seiten sicher sind: Bildunterschriften des
+	klassischen Editors und die Bausteine der verbreiteten Plugins.
+-->
+<domain name="*.wordpress.com">
+
+<pre-filter>
+	<!-- Teilen-Leiste, "Gefällt mir" und "Ähnliche Beiträge" (Jetpack) -->
+	<remove xpath="//div[contains(concat(' ',normalize-space(@class),' '),' sharedaddy ')]" />
+	<remove xpath="//div[@id='jp-relatedposts']" />
+	<!-- Abo-Kasten mit E-Mail-Feld (Jetpack) -->
+	<remove xpath="//div[contains(concat(' ',normalize-space(@class),' '),' wp-block-jetpack-subscriptions ')]" />
+	<remove xpath="//div[contains(concat(' ',normalize-space(@class),' '),' jetpack_subscription_widget ')]" />
+	<!-- "Ähnliche Beiträge" (Yet Another Related Posts Plugin) -->
+	<remove xpath="//div[contains(concat(' ',normalize-space(@class),' '),' yarpp-related ')]" />
+</pre-filter>
+
+<images>
+	<!-- Ohne Regel bleibt die Bildunterschrift als loser Text stehen, sobald
+	     das Aufmacherbild darüber entfernt wird. -->
+	<caption
+		container-xpath="//div[contains(concat(' ',normalize-space(@class),' '),' wp-caption ')]"
+		caption-xpath=".//p[contains(@class,'wp-caption-text')]"
+	/>
+</images>
+
+</domain>

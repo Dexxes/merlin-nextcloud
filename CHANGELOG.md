@@ -7,6 +7,20 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Added
+- Substack publications on their own domain are recognised from the page itself
+  (`content-filters/$platforms.xml`) and get the Substack filter, on top of the
+  domain's own rules. The filter now removes subscribe boxes and subscribe and
+  share buttons, takes the subtitle as teaser and adds photo and bio of every
+  author.
+- WordPress sites are recognised the same way. Captions of the classic editor
+  stay with their image, and Jetpack share bars, related posts and subscribe
+  boxes are removed.
+- Medium, beehiiv and Ghost publications on their own domain are recognised
+  too. New filter for Ghost: signup boxes, subscribe and share buttons and the
+  player controls are removed.
+- The support box links to the subscribe page of Substack, beehiiv and Ghost
+  publications, also on their own domain. Articles saved earlier need to be
+  fetched again. Needs the database migration.
 - ARD Sounds players embedded in ard.de articles are replaced by Merlin's own
   player, with the episode cover as poster and the episode title as caption.
 - Every player in the middle of an article remembers its own playback position,
@@ -32,6 +46,7 @@ All notable changes to Merlin are documented here. Format based on
 ### Fixed
 - ndr.de: the lists of further videos below a programme page no longer end up
   in the article text.
+- beehiiv: the filter removed the whole article text on current pages.
 - ARD Mediathek season pages now play video and list every episode of the season.
 - Notices in the reader (paywall, unsupported site) are dark in the reader's
   dark mode.

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+	Merlin Content-Filter: Ghost. Gilt für *.ghost.io und über $platforms.xml
+	für Ghost-Publikationen mit eigener Domain.
+-->
+<domain name="*.ghost.io">
+
+<pre-filter>
+	<!-- Anmeldekasten mit E-Mail-Feld -->
+	<remove xpath="//div[contains(concat(' ',normalize-space(@class),' '),' kg-signup-card ')]" />
+	<!-- Abonnieren- und Teilen-Knöpfe; andere Knöpfe der Autor:innen bleiben. -->
+	<remove xpath="//div[contains(concat(' ',normalize-space(@class),' '),' kg-button-card ')][.//a[contains(@href,'#/portal') or contains(@href,'#/share')]]" />
+	<!-- Bedienleiste des Audio- und Video-Players ("0:00 / 783.19"); die
+	     Mediendatei selbst bleibt. -->
+	<remove xpath="//div[contains(concat(' ',normalize-space(@class),' '),' kg-audio-player ')]" />
+	<remove xpath="//div[contains(concat(' ',normalize-space(@class),' '),' kg-video-player-container ')]" />
+	<remove xpath="//div[contains(concat(' ',normalize-space(@class),' '),' kg-video-overlay ')]" />
+</pre-filter>
+
+</domain>

@@ -72,6 +72,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setUnsupportedSiteDomain(?string $unsupportedSiteDomain)
  * @method string|null getSiteIconUrl()
  * @method void setSiteIconUrl(?string $siteIconUrl)
+ * @method string|null getSiteSubscribeUrl()
+ * @method void setSiteSubscribeUrl(?string $siteSubscribeUrl)
  * @method int|null getFileId()
  * @method void setFileId(?int $fileId)
  * @method string|null getFileMime()
@@ -139,6 +141,8 @@ class Article extends Entity implements JsonSerializable {
 	// Bewusst NICHT in jsonSerialize(): nur die Support-Infobox braucht es
 	// (supportBox.iconUrl, Service\SupportBoxService), Listen bleiben schlank.
 	protected $siteIconUrl;
+	// Abo-Seite einer Plattform-Publikation (Substack, …) für die Support-Box.
+	protected $siteSubscribeUrl;
 	// Nextcloud-Datei-ID bei Datei-Einträgen (vom Handy in „Merlin Dateien“
 	// gespeichert, siehe Merlin\Core\Service\FileEntries), sonst null. url ist dann
 	// der Link in die Nextcloud-Dateien-App, content zeigt die Datei über
@@ -186,6 +190,7 @@ class Article extends Entity implements JsonSerializable {
 		$this->addType('paywallSubscribeUrl', 'string');
 		$this->addType('unsupportedSiteDomain', 'string');
 		$this->addType('siteIconUrl', 'string');
+		$this->addType('siteSubscribeUrl', 'string');
 		$this->addType('fileId', 'integer');
 		$this->addType('fileMime', 'string');
 		$this->addType('fileText', 'string');
@@ -319,6 +324,7 @@ class Article extends Entity implements JsonSerializable {
 			author: $this->getAuthor(),
 			siteName: $this->getSiteName(),
 			siteIconUrl: $this->getSiteIconUrl(),
+			siteSubscribeUrl: $this->getSiteSubscribeUrl(),
 			content: $this->getContent(),
 			excerpt: $this->getExcerpt(),
 			category: $this->getCategory(),
