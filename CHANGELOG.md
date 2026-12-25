@@ -30,6 +30,8 @@ All notable changes to Merlin are documented here. Format based on
   `GET /api/genios-libraries` and settings `geniosLibraries` / `geniosAsked`.
 
 ### Fixed
+- ndr.de: the lists of further videos below a programme page no longer end up
+  in the article text.
 - ARD Mediathek season pages now play video and list every episode of the season.
 - Notices in the reader (paywall, unsupported site) are dark in the reader's
   dark mode.
