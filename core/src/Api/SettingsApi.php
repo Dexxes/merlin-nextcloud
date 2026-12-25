@@ -44,6 +44,12 @@ final class SettingsApi {
 		// Ob die Frage nach dem Bibliotheksausweis schon gestellt wurde (App-Tour
 		// in iOS, einmaliger Dialog im Web).
 		'geniosAsked' => '0',
+		// Uhrzeiten (HH:MM, Ortszeit des Geräts) der Schnellauswahl für
+		// Erinnerungen, auf allen Geräten gleich.
+		'reminderEveningTime' => '18:00', // „Heute Abend“
+		'reminderMorningTime' => '09:00', // „Morgen“
+		'reminderWeekendTime' => '10:00', // „Wochenende“ (Samstag)
+		'reminderNextWeekTime' => '09:00', // „Nächste Woche“ (Montag)
 	];
 
 	// Gespeichert wird nur als String. Ohne diese Typ-Tabelle lieferte get()
@@ -70,6 +76,10 @@ final class SettingsApi {
 		'retentionFavoritesDays' => 'int',
 		'geniosLibraries' => 'string', // JSON-Array-String wie excludedTagIds
 		'geniosAsked' => 'bool',
+		'reminderEveningTime' => 'time',
+		'reminderMorningTime' => 'time',
+		'reminderWeekendTime' => 'time',
+		'reminderNextWeekTime' => 'time',
 	];
 
 	/** Tage-Werte, die auf den gültigen Bereich der Löschfrist begrenzt werden. */
@@ -117,6 +127,9 @@ final class SettingsApi {
 		foreach ($request->all() as $key => $value) {
 			if (array_key_exists($key, self::DEFAULT_SETTINGS)) {
 				$stored = self::castForStorage($key, $value);
+				if ($stored === null) {
+					continue; // ungültige Uhrzeit: bisherigen Wert behalten
+				}
 				$this->settings->set($userId, self::SECTION, $key, $stored);
 				$saved[$key] = self::castForResponse($key, $stored);
 			}
@@ -140,7 +153,7 @@ final class SettingsApi {
 	 * String. Booleans bewusst nicht blind (string): (string) false ergibt ""
 	 * statt "0", und ein String "false" wäre sonst truthy.
 	 */
-	private static function castForStorage(string $key, mixed $value): string {
+	private static function castForStorage(string $key, mixed $value): ?string {
 		switch (self::SETTINGS_TYPES[$key] ?? 'string') {
 			case 'bool':
 				$bool = is_string($value)
@@ -153,6 +166,8 @@ final class SettingsApi {
 					$int = RetentionPolicy::normalizeDays($int);
 				}
 				return (string) $int;
+			case 'time':
+				return is_string($value) && preg_match('/^([01][0-9]|2[0-3]):[0-5][0-9]$/D', $value) ? $value : null;
 			case 'float':
 				return (string) (is_scalar($value) ? (float) $value : 0.0);
 			default:

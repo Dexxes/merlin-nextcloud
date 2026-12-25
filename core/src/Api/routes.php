@@ -42,6 +42,7 @@ use Merlin\Core\Api\MediaApi;
 use Merlin\Core\Api\PwaApi;
 use Merlin\Core\Api\PublicCommentApi;
 use Merlin\Core\Api\PublicShareApi;
+use Merlin\Core\Api\ReminderApi;
 use Merlin\Core\Api\ReportApi;
 use Merlin\Core\Api\RetentionApi;
 use Merlin\Core\Api\SettingsApi;
@@ -139,6 +140,11 @@ return [
 	['name' => 'public_comment#createHighlight', 'verb' => 'POST', 'url' => '/s/{token}/highlights', 'handler' => [PublicCommentApi::class, 'createHighlight'], 'access' => 'public', 'rateLimit' => $guestLimit],
 	['name' => 'public_comment#destroyHighlight', 'verb' => 'DELETE', 'url' => '/s/{token}/highlights/{id}', 'handler' => [PublicCommentApi::class, 'destroyHighlight'], 'access' => 'public', 'rateLimit' => $guestLimit],
 	['name' => 'public_comment#events', 'verb' => 'GET', 'url' => '/s/{token}/events', 'handler' => [PublicCommentApi::class, 'events'], 'access' => 'public'],
+
+	// Erinnerungen, von allen Geräten eines Kontos geteilt
+	['name' => 'reminder#index', 'verb' => 'GET', 'url' => '/api/reminders', 'handler' => [ReminderApi::class, 'index'], 'access' => 'user'],
+	['name' => 'reminder#put', 'verb' => 'PUT', 'url' => '/api/articles/{id}/reminder', 'handler' => [ReminderApi::class, 'put'], 'access' => 'user'],
+	['name' => 'reminder#destroy', 'verb' => 'DELETE', 'url' => '/api/articles/{id}/reminder', 'handler' => [ReminderApi::class, 'destroy'], 'access' => 'user'],
 
 	// Leseeinstellungen, Löschfrist (Hinweis bestätigen, Admin-Maximum), Speicherverbrauch
 	['name' => 'settings#get', 'verb' => 'GET', 'url' => '/api/settings', 'handler' => [SettingsApi::class, 'get'], 'access' => 'user'],

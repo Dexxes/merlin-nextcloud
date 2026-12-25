@@ -22,7 +22,7 @@ class ArticleDeletionService implements ArticleDeletion {
 	private const CHUNK = 500;
 
 	/** Tabellen, deren Zeilen an einem Artikel hängen (Spalte article_id). */
-	private const ARTICLE_TABLES = ['merlin_highlights', 'merlin_comments', 'merlin_comment_guests', 'merlin_article_tags', 'merlin_shares'];
+	private const ARTICLE_TABLES = ['merlin_highlights', 'merlin_comments', 'merlin_comment_guests', 'merlin_article_tags', 'merlin_shares', 'merlin_reminders'];
 
 	public function __construct(
 		private Database $db,
@@ -64,7 +64,7 @@ class ArticleDeletionService implements ArticleDeletion {
 	 */
 	public function deleteAllForUser(string $userId): void {
 		$this->db->transactional(function () use ($userId): void {
-			foreach (['merlin_highlights', 'merlin_comments', 'merlin_comment_guests', 'merlin_shares'] as $table) {
+			foreach (['merlin_highlights', 'merlin_comments', 'merlin_comment_guests', 'merlin_shares', 'merlin_reminders'] as $table) {
 				$this->db->delete($table, ['user_id' => $userId]);
 			}
 

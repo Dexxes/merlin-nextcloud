@@ -335,6 +335,9 @@
 				</div>
 			</section>
 
+			<!-- ── Reminders ───────────────────────────────────── -->
+			<ReminderSettings :times="localSettings" @change="setSetting" />
+
 			<!-- ── Tags ────────────────────────────────────────── -->
 			<section v-if="tags.length" class="section">
 				<header class="section__head">
@@ -652,6 +655,8 @@ const LICENCE_LABELS = {
 	agpl: 'AGPL-3.0-or-later',
 }
 
+import ReminderSettings from './ReminderSettings.vue'
+import { REMINDER_TIME_DEFAULTS } from '../reminder-times'
 const DEFAULTS = {
 	theme: 'auto',
 	fontFamily: 'default',
@@ -666,6 +671,7 @@ const DEFAULTS = {
 	excludedTagIds: [],
 	retentionDays: 0,
 	retentionFavoritesDays: 0,
+	...REMINDER_TIME_DEFAULTS,
 }
 
 // Auswahl der Löschfrist in Tagen; 0 = so lange wie der Admin erlaubt.
@@ -680,7 +686,7 @@ export default {
 		BookOpen, Clock, ViewGrid, ArchiveClockOutline, Refresh, Check,
 		Inbox, Star, AlertCircleOutline, TagOutline, Close,
 		InformationOutline, LockOutline, SettingsPreview,
-		CardAccountDetailsOutline, GeniosLibraryPicker
+		CardAccountDetailsOutline, GeniosLibraryPicker, ReminderSettings,
 	},
 
 	data() {

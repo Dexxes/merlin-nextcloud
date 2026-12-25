@@ -220,6 +220,44 @@ try {
 	[$status] = $http('GET', '/img/icon-192.png');
 	check($status === 200, 'Manifest-Icon erreichbar');
 
+	echo "Erinnerungen\n";
+	[, $settings] = $http('GET', '/api/settings', null, $bea);
+	check($settings['reminderEveningTime'] === '18:00' && $settings['reminderMorningTime'] === '09:00'
+		&& $settings['reminderWeekendTime'] === '10:00' && $settings['reminderNextWeekTime'] === '09:00', 'Uhrzeiten: Standardwerte', json_encode($settings));
+	$http('PUT', '/api/settings', ['reminderEveningTime' => '19:30'], $bea);
+	[, $saved] = $http('PUT', '/api/settings', ['reminderEveningTime' => '25:00'], $bea);
+	[, $settings] = $http('GET', '/api/settings', null, $bea);
+	check($settings['reminderEveningTime'] === '19:30' && !isset($saved['settings']['reminderEveningTime']), 'ungültige Uhrzeit wird nicht gespeichert');
+	[, $capabilities] = $http('GET', '/api/capabilities', null, []);
+	check(in_array('reminders', $capabilities['features'], true), 'capabilities: reminders');
+	[$status, $article] = $http('POST', '/api/articles', ['url' => "https://{$domain}/erinnern"], $bea);
+	$id = (int) $article['id'];
+	$at = time() + 3600;
+	[$status] = $http('PUT', "/api/articles/{$id}/reminder", ['remindAt' => $at], $bea);
+	check($status === 200, 'setzen', (string) $status);
+	[$status] = $http('PUT', "/api/articles/{$id}/reminder", ['remindAt' => $at], $bea);
+	check($status === 200, 'unverändert erneut setzen');
+	$http('PUT', "/api/articles/{$id}/reminder", ['remindAt' => $at + 60], $bea);
+	[, $list] = $http('GET', '/api/reminders', null, $bea);
+	check(count($list['reminders']) === 1 && $list['reminders'][0]['articleId'] === $id && $list['reminders'][0]['remindAt'] === $at + 60
+		&& $list['reminders'][0]['url'] === "https://{$domain}/erinnern", 'eine je Artikel, ersetzt', json_encode($list));
+	[, $list] = $http('GET', '/api/reminders', null, $admin);
+	check($list['reminders'] === [], 'je Konto getrennt');
+	[$status] = $http('PUT', "/api/articles/{$id}/reminder", ['remindAt' => $at], $admin);
+	check($status === 404, 'fremder Artikel: 404', (string) $status);
+	[$status] = $http('PUT', "/api/articles/{$id}/reminder", ['remindAt' => time() - 3600], $bea);
+	check($status === 400, 'Vergangenheit: 400');
+	[$status] = $http('PUT', "/api/articles/{$id}/reminder", ['remindAt' => $at * 1000], $bea);
+	check($status === 400, 'Millisekunden: 400');
+	[$status] = $http('DELETE', "/api/articles/{$id}/reminder", null, $bea);
+	[$again] = $http('DELETE', "/api/articles/{$id}/reminder", null, $bea);
+	[, $list] = $http('GET', '/api/reminders', null, $bea);
+	check($status === 200 && $again === 200 && $list['reminders'] === [], 'löschen, auch wiederholt');
+	$http('PUT', "/api/articles/{$id}/reminder", ['remindAt' => $at], $bea);
+	$http('DELETE', "/api/articles/{$id}", null, $bea);
+	[, $list] = $http('GET', '/api/reminders', null, $bea);
+	check($list['reminders'] === [], 'mit dem Artikel gelöscht');
+
 	echo "Ohne Anmeldung\n";
 	foreach (['GET /api/settings', 'GET /api/storage', 'POST /api/v1/add', 'GET /api/user/content-filters', 'GET /api/user/site-credentials'] as $route) {
 		[$method, $path] = explode(' ', $route);
