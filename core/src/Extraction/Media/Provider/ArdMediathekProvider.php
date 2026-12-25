@@ -35,6 +35,9 @@ class ArdMediathekProvider implements MediaSourceProviderInterface {
 	 */
 	private const MAX_GROUPING_ITEMS = 6;
 
+	/** Staffelseiten listen alle Folgen auf; nur eine Grenze gegen Ausreißer. */
+	private const MAX_SEASON_ITEMS = 50;
+
 	private const API_BASE = 'https://api.ardmediathek.de/page-gateway/pages/ard/';
 
 	/**
@@ -46,10 +49,15 @@ class ArdMediathekProvider implements MediaSourceProviderInterface {
 	 * oder /sendung/…) haben stattdessen eine Grouping-ID: der item-Endpunkt
 	 * antwortet dafür mit 404. Dann werden die Videos der Übersichtsseite
 	 * einzeln aufgelöst und als Varianten angeboten, damit der Nutzer im
-	 * Player zwischen ihnen wählen kann.
+	 * Player zwischen ihnen wählen kann. Staffelseiten
+	 * (/serie/<titel>/staffel-5/<id>/5) tragen die Grouping-ID vor der
+	 * Staffelnummer und liefern alle Folgen der Staffel.
 	 */
 	public function resolve(MediaContext $context): ?MediaResult {
 		$path = (string) parse_url($context->articleUrl, PHP_URL_PATH);
+		if (preg_match('#^/serie/(?:[^/]+/)*?([A-Za-z0-9_-]{5,300})/(\d{1,3})(?:/[A-Za-z]{1,5})?/?$#', $path, $season) === 1) {
+			return VariantHelper::buildHlsResult($context->kind(), $this->seasonVariants($season[1], (int) $season[2]));
+		}
 		$segments = array_values(array_filter(explode('/', $path), static fn (string $s) => $s !== ''));
 		$id = end($segments) ?: null;
 		// Die crid ist base64url("crid://<domain>/<uuid>") - je nach Domain-Länge
@@ -146,6 +154,33 @@ class ArdMediathekProvider implements MediaSourceProviderInterface {
 			return [];
 		}
 
+		return $this->teaserVariants($widgets, $id, self::MAX_GROUPING_ITEMS);
+	}
+
+	/**
+	 * Alle Folgen einer Staffel. Erst mit seasoned=true liefert die API je
+	 * Staffel eigene Listen; die erste ist die normale Fassung, danach folgen
+	 * Sonderfassungen wie die Audiodeskription.
+	 *
+	 * @return list<array{label: string, url: string}>
+	 */
+	private function seasonVariants(string $id, int $season): array {
+		$json = $this->http->getJson(self::API_BASE . 'grouping/' . rawurlencode($id) . '?seasoned=true');
+		foreach (is_array($json['widgets'] ?? null) ? $json['widgets'] : [] as $widget) {
+			if (is_array($widget) && (int) ($widget['seasonNumber'] ?? 0) === $season) {
+				return $this->teaserVariants([$widget], $id, self::MAX_SEASON_ITEMS);
+			}
+		}
+		return [];
+	}
+
+	/**
+	 * Löst die Videos aus den Teaser-Listen einer Übersichtsseite auf.
+	 *
+	 * @param array<mixed> $widgets
+	 * @return list<array{label: string, url: string}>
+	 */
+	private function teaserVariants(array $widgets, string $id, int $limit): array {
 		$teasers = [];
 		foreach ($widgets as $widget) {
 			if (!is_array($widget) || !is_array($widget['teasers'] ?? null)) {
@@ -164,7 +199,7 @@ class ArdMediathekProvider implements MediaSourceProviderInterface {
 					$teaser['shortTitle'] ?? null,
 					$teaser['longTitle'] ?? null,
 				]) ?? 'Video ' . (count($teasers) + 1);
-				if (count($teasers) >= self::MAX_GROUPING_ITEMS) {
+				if (count($teasers) >= $limit) {
 					break 2;
 				}
 			}
