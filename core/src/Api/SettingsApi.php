@@ -38,6 +38,12 @@ final class SettingsApi {
 		// Nutzerwert wird gespeichert, wirkt aber als Admin-Maximum.
 		'retentionDays' => '0',
 		'retentionFavoritesDays' => '0',
+		// JSON-Array von Bibliotheks-IDs aus core/resources/genios-libraries.json,
+		// für die der Nutzer einen Ausweis hat (Button „Bei Genios suchen“).
+		'geniosLibraries' => '[]',
+		// Ob die Frage nach dem Bibliotheksausweis schon gestellt wurde (App-Tour
+		// in iOS, einmaliger Dialog im Web).
+		'geniosAsked' => '0',
 	];
 
 	// Gespeichert wird nur als String. Ohne diese Typ-Tabelle lieferte get()
@@ -62,6 +68,8 @@ final class SettingsApi {
 		'excludedTagIds' => 'string', // bleibt JSON-Array-String; wird clientseitig geparst
 		'retentionDays' => 'int',
 		'retentionFavoritesDays' => 'int',
+		'geniosLibraries' => 'string', // JSON-Array-String wie excludedTagIds
+		'geniosAsked' => 'bool',
 	];
 
 	/** Tage-Werte, die auf den gültigen Bereich der Löschfrist begrenzt werden. */
@@ -86,6 +94,15 @@ final class SettingsApi {
 		}
 		$settings += $this->retention->getSettingsInfo($userId);
 		return ApiResult::json($settings);
+	}
+
+	/**
+	 * GET /api/genios-libraries: Bibliotheken mit GENIOS eBib zum Anhaken.
+	 * Die Liste liegt im Server, damit eine Korrektur kein App-Update braucht.
+	 */
+	public function geniosLibraries(ApiRequest $request): ApiResult {
+		$json = file_get_contents(__DIR__ . '/../../resources/genios-libraries.json');
+		return ApiResult::json(['libraries' => json_decode((string) $json, true) ?? []]);
 	}
 
 	/**

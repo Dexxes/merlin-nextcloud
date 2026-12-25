@@ -143,6 +143,7 @@ return [
 	// Leseeinstellungen, Löschfrist (Hinweis bestätigen, Admin-Maximum), Speicherverbrauch
 	['name' => 'settings#get', 'verb' => 'GET', 'url' => '/api/settings', 'handler' => [SettingsApi::class, 'get'], 'access' => 'user'],
 	['name' => 'settings#update', 'verb' => 'PUT', 'url' => '/api/settings', 'handler' => [SettingsApi::class, 'update'], 'access' => 'user'],
+	['name' => 'settings#geniosLibraries', 'verb' => 'GET', 'url' => '/api/genios-libraries', 'handler' => [SettingsApi::class, 'geniosLibraries'], 'access' => 'user'],
 	['name' => 'retention#acknowledgeNotice', 'verb' => 'POST', 'url' => '/api/retention/notice', 'handler' => [RetentionApi::class, 'acknowledgeNotice'], 'access' => 'user'],
 	['name' => 'retentionAdmin#show', 'verb' => 'GET', 'url' => '/api/admin/retention', 'handler' => [RetentionApi::class, 'adminShow'], 'access' => 'admin'],
 	['name' => 'retentionAdmin#update', 'verb' => 'PUT', 'url' => '/api/admin/retention', 'handler' => [RetentionApi::class, 'adminUpdate'], 'access' => 'admin'],

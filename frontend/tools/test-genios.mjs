@@ -2,9 +2,10 @@
 //
 // Aufruf: node frontend/tools/test-genios.mjs
 import assert from 'node:assert/strict'
-import { geniosSearchUrl } from '../src/genios.js'
+import { geniosSearchUrl as searchUrl, selectedGeniosLibraries } from '../src/genios.js'
 
 const base = 'https://bib-voebb.genios.de/searchResult/Alle?requestText='
+const geniosSearchUrl = (a, loginDomains = [], host = 'bib-voebb.genios.de') => searchUrl(a, loginDomains, host)
 const article = {
 	url: 'https://www.welt.de/wirtschaft/article1/Die-naechste-wirre-Idee.html',
 	title: 'Mietkauf à la Jusos: Die nächste wirre Idee',
@@ -53,5 +54,17 @@ assert.ok(geniosSearchUrl(article, ['tagesspiegel.de']))
 
 // nichts zum Suchen
 assert.equal(geniosSearchUrl({ ...article, author: null, title: '' }), null)
+
+// Adresse der gewählten Bibliothek; ohne Bibliothek oder mit fremder Adresse kein Link
+assert.match(geniosSearchUrl(article, [], 'bib-muenchen.genios.de'), /^https:\/\/bib-muenchen\.genios\.de\/searchResult\/Alle\?/)
+assert.equal(searchUrl(article, [], undefined), null)
+assert.equal(searchUrl(article, [], 'genios.de.example.org'), null)
+
+// Auswahl aus der Einstellung
+const libraries = [{ id: 'a', name: 'A', host: 'a.genios.de' }, { id: 'b', name: 'B', host: 'b.genios.de' }]
+assert.deepEqual(selectedGeniosLibraries('["b","x"]', libraries), [libraries[1]])
+for (const setting of [undefined, '', '[]', 'kaputt', '{}']) {
+	assert.deepEqual(selectedGeniosLibraries(setting, libraries), [], String(setting))
+}
 
 console.log('genios: ok')

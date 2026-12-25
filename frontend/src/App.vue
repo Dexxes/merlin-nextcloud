@@ -40,6 +40,10 @@
 			:favorites-days="settings.retentionFavoritesEffectiveDays || 0"
 			@close="onRetentionNoticeClose" />
 
+		<GeniosLibraryDialog
+			v-if="showGeniosDialog && !showRetentionNotice"
+			@close="showGeniosDialog = false" />
+
 		<DeleteTagDialog
 			v-if="tagToDelete"
 			:tag="tagToDelete"
@@ -58,6 +62,8 @@
 import { mapState, mapGetters, mapActions, mapMutations } from 'vuex'
 import { showError, showSuccess } from './platform/index.js'
 import { acknowledgeRetentionNotice } from './api/retention.js'
+import GeniosLibraryDialog from './components/GeniosLibraryDialog.vue'
+import { selectedGeniosLibraries } from './genios.js'
 import { getArticle } from './api/articles.js'
 import {
 	NcContent,
@@ -84,6 +90,7 @@ export default {
 		DeleteTagDialog,
 		Settings,
 		RetentionNoticeDialog,
+		GeniosLibraryDialog,
 		MerlinSidebar: Sidebar,
 	},
 
@@ -95,6 +102,8 @@ export default {
 			addArticleUrl: '',
 			// Einmaliger Löschfrist-Hinweis, siehe RetentionNoticeDialog.
 			showRetentionNotice: false,
+			// Einmalige Frage nach dem Bibliotheksausweis, siehe GeniosLibraryDialog.
+			showGeniosDialog: false,
 			currentFilter: 'pages-unread',
 			// Tracks whether we pushed a history entry when opening the reader.
 			// Needed so manual close can pop it, preventing a dangling back-entry.
@@ -105,7 +114,7 @@ export default {
 	},
 
 	computed: {
-		...mapState(['articles', 'counts', 'tags', 'currentArticle', 'loading', 'view', 'settings']),
+		...mapState(['articles', 'counts', 'tags', 'currentArticle', 'loading', 'view', 'settings', 'geniosLibraries']),
 		...mapGetters(['filteredArticles', 'excludedTagIdSet']),
 	},
 
@@ -141,6 +150,10 @@ export default {
 			this.openArticleFromHash()
 			this._pollInterval = setInterval(() => this.pollForUpdates(), 15_000)
 			this.showRetentionNotice = Boolean(this.settings && this.settings.retentionNoticeRequired)
+			// Nicht, wenn schon gefragt wurde oder (etwa in iOS) eine Auswahl besteht.
+			this.showGeniosDialog = Boolean(this.settings && this.settings.geniosAsked === false)
+				&& this.geniosLibraries.length > 0
+				&& selectedGeniosLibraries(this.settings.geniosLibraries, this.geniosLibraries).length === 0
 		})
 		// Intercept the browser back button so it closes the reader instead of
 		// navigating away to the Files app (or the previous Nextcloud page).
@@ -161,7 +174,7 @@ export default {
 	},
 
 	methods: {
-		...mapActions(['fetchArticles', 'fetchCounts', 'fetchTags', 'fetchSettings', 'fetchLoginCapableDomains', 'deleteArticle', 'deleteTag', 'moveTag', 'toggleTagExcluded', 'pollForUpdates']),
+		...mapActions(['fetchArticles', 'fetchCounts', 'fetchTags', 'fetchSettings', 'fetchLoginCapableDomains', 'fetchGeniosLibraries', 'deleteArticle', 'deleteTag', 'moveTag', 'toggleTagExcluded', 'pollForUpdates']),
 		...mapMutations(['SET_FILTER', 'RESET_FILTER', 'SET_VIEW', 'SET_CURRENT_ARTICLE', 'SET_SETTINGS']),
 
 		async loadData() {
@@ -171,6 +184,7 @@ export default {
 				this.fetchTags(),
 				this.fetchSettings(),
 				this.fetchLoginCapableDomains(),
+				this.fetchGeniosLibraries(),
 			])
 		},
 

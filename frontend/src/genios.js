@@ -1,9 +1,10 @@
-// Link „Bei Genios suchen“: öffnet die Suche der GENIOS eBib über den Zugang
-// der Berliner Bibliotheken (VÖBB) im Browser. Die Anmeldung macht der Nutzer
+// Link „Bei Genios suchen“: öffnet die Suche der GENIOS eBib einer Bibliothek,
+// für die der Nutzer einen Ausweis hat, im Browser. Die Anmeldung macht der Nutzer
 // selbst, Merlin kennt die Bibliotheks-Zugangsdaten nicht und ruft nichts ab.
 // Gegenstück in merlin-ios: Sources/MerlinShared/GeniosSearch.swift.
 
-const SEARCH_URL = 'https://bib-voebb.genios.de/searchResult/Alle'
+// Nur an GENIOS-Adressen verlinken, egal was die Liste vom Server enthält.
+const GENIOS_HOST = /^[a-z0-9-]+\.genios\.de$/
 
 // Websites mit Bezahlschranke der Titel, die die VÖBB über Genios anbietet
 // (https://www.voebb.de/online-zeitschriften, Stand Dezember 2026).
@@ -92,14 +93,36 @@ function dateFilter(prefix, isoDay, offset) {
 }
 
 /**
- * Such-Link für einen Artikel, oder null: Website nicht bei Genios, eigene
- * Zugangsdaten für sie vorhanden, oder nichts zum Suchen.
+ * Die angehakten Bibliotheken in der Reihenfolge der Liste.
+ *
+ * @param {string|string[]} setting Einstellung geniosLibraries (JSON-Array von IDs)
+ * @param {Array<{id: string, name: string, host: string}>} libraries alle Bibliotheken
+ * @return {Array<{id: string, name: string, host: string}>}
+ */
+export function selectedGeniosLibraries(setting, libraries) {
+	let ids = setting
+	if (!Array.isArray(ids)) {
+		try {
+			ids = JSON.parse(setting || '[]')
+		} catch {
+			return []
+		}
+	}
+	if (!Array.isArray(ids)) return []
+	return libraries.filter(library => ids.includes(library.id))
+}
+
+/**
+ * Such-Link für einen Artikel, oder null: keine Bibliothek, Website nicht bei
+ * Genios, eigene Zugangsdaten für sie vorhanden, oder nichts zum Suchen.
  *
  * @param {object} article Artikel im Wire-Format (url, title, author, authors, siteName, publishedAt)
  * @param {string[]} loginDomains Domains mit funktionierendem eigenem Login
+ * @param {string} libraryHost Genios-Adresse der Bibliothek, z.B. bib-voebb.genios.de
  * @return {?string}
  */
-export function geniosSearchUrl(article, loginDomains = []) {
+export function geniosSearchUrl(article, loginDomains, libraryHost) {
+	if (!GENIOS_HOST.test(libraryHost || '')) return null
 	const host = hostOf(article?.url)
 	if (!host || !GENIOS_DOMAINS.some(domain => isWithin(host, domain))) return null
 	if (loginDomains.some(domain => isWithin(host, domain))) return null
@@ -108,7 +131,7 @@ export function geniosSearchUrl(article, loginDomains = []) {
 	const query = author ? `"${author}"` : titleWords(article).join(' ')
 	if (!query) return null
 
-	let url = `${SEARCH_URL}?requestText=${encodeURIComponent(query)}`
+	let url = `https://${libraryHost}/searchResult/Alle?requestText=${encodeURIComponent(query)}`
 	const day = /^\d{4}-\d{2}-\d{2}/.exec(article.publishedAt || '')?.[0]
 	if (day && !Number.isNaN(Date.parse(day))) {
 		url += `&date=${dateFilter('from', day, -DAYS_AROUND)}&date=${dateFilter('to', day, DAYS_AROUND)}`
