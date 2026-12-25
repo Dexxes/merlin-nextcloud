@@ -64,6 +64,12 @@ class ContentFilterRepository implements ContentFilterEditor {
 	 */
 	private const CAPTION_CREDITS_FILE = '$caption-credits.xml';
 
+	/** Plattformen mit eigenen Domains, siehe getPlatforms(). */
+	private const PLATFORMS_FILE = '$platforms.xml';
+
+	/** @var ?array<string,array{match:list<string>,subscribe:?string,subscribeIf:?string}> */
+	private ?array $platformsCache = null;
+
 	/**
 	 * Gecachte Domains aus $unsupported.xml für die Dauer DIESES Requests.
 	 *
@@ -391,6 +397,55 @@ class ContentFilterRepository implements ContentFilterEditor {
 			}
 		}
 		return $this->captionCreditPrefixesCache = array_values($prefixes);
+	}
+
+	/**
+	 * Plattformen aus $platforms.xml je Filter-Schlüssel: XPath-Ausdrücke, an
+	 * denen ContentExtractorService eine Publikation der Plattform erkennt, und
+	 * der Pfad ihrer Abo-Seite. Leer, wenn die Datei fehlt.
+	 *
+	 * @return array<string,array{match:list<string>,subscribe:?string,subscribeIf:?string}>
+	 */
+	public function getPlatforms(): array {
+		if ($this->platformsCache !== null) {
+			return $this->platformsCache;
+		}
+
+		$dir = $this->getBundleDir();
+		$raw = $dir === null ? null : $this->readFile($dir . '/' . self::PLATFORMS_FILE);
+		if ($raw === null) {
+			return $this->platformsCache = [];
+		}
+
+		$fragment = preg_replace('/^\s*<\?xml[^>]*\?>/', '', $raw) ?? $raw;
+		$xml      = @simplexml_load_string('<platforms>' . $fragment . '</platforms>');
+		if ($xml === false) {
+			$this->logger->warning('content-filters: $platforms.xml ist nicht parsbar', ['file' => self::PLATFORMS_FILE]);
+			return $this->platformsCache = [];
+		}
+
+		$platforms = [];
+		foreach ($xml->platform as $node) {
+			$filter = strtolower(trim((string) $node['filter']));
+			if (!$this->isValidDomain($filter)) {
+				continue;
+			}
+			$matches = [];
+			foreach ($node->match as $match) {
+				$expr = trim((string) $match['xpath']);
+				if ($expr !== '') {
+					$matches[] = $expr;
+				}
+			}
+			if ($matches !== []) {
+				$platforms[$filter] = [
+					'match'       => $matches,
+					'subscribe'   => trim((string) $node['subscribe']) ?: null,
+					'subscribeIf' => trim((string) $node['subscribe-if']) ?: null,
+				];
+			}
+		}
+		return $this->platformsCache = $platforms;
 	}
 
 	// ──────────────────────────────────────────────────────────────────────────

@@ -1,12 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<!--
+	Merlin Content-Filter: Substack. Gilt für *.substack.com und über
+	$platforms.xml auch für Substack-Publikationen mit eigener Domain.
+-->
 <domain name="*.substack.com">
 
 <pre-filter>
-    <remove xpath="//span[contains(text(),'Teilen')]/../.." />
+	<!-- Abo-Kasten mit E-Mail-Feld mitten im Artikel -->
+	<remove xpath="//div[contains(@class,'subscription-widget-wrap')]" />
+	<!-- Abonnieren-/Teilen-Knopf mit Begleittext. Eigene Knöpfe der
+	     Autor:innen (Spenden, Umfrage, …) bleiben stehen. -->
+	<remove xpath="//div[contains(@class,'captioned-button-wrap')][.//a[contains(@href,'action=share') or contains(@href,'/subscribe?') or substring(@href, string-length(@href) - 9) = '/subscribe']]" />
+	<remove xpath="//p[contains(@class,'button-wrapper')][.//a[contains(@href,'action=share') or contains(@href,'/subscribe?') or substring(@href, string-length(@href) - 9) = '/subscribe']]" />
 </pre-filter>
 
+<json id="ld" xpath="//script[@type='application/ld+json']" />
+
 <metadata>
+	<!-- Untertitel unter der Überschrift (og:description ist oft ein anderer,
+	     für Suchmaschinen geschriebener Text). -->
+	<excerpt xpath="//div[contains(@class,'post-header')]//h3[contains(@class,'subtitle')]" />
+	<!-- Autorenbox: Foto und Kurzbiografie je Person aus dem JSON-LD -->
+	<author-image json="ld:$.author[*].image.contentUrl" />
+	<author-bio   json="ld:$.author[*].description" />
 </metadata>
 
 </domain>

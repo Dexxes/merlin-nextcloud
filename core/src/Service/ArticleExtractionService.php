@@ -78,6 +78,7 @@ final class ArticleExtractionService {
 			if (!empty($extracted['siteIconUrl'])) {
 				$article->setSiteIconUrl($extracted['siteIconUrl']);
 			}
+			$article->setSiteSubscribeUrl($extracted['siteSubscribeUrl'] ?? null);
 			$article->setUpdatedAt(new \DateTime());
 			$article->setIsProcessing(0);
 			$this->articles->update($article);

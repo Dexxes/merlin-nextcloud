@@ -22,6 +22,8 @@ use Merlin\Core\Port\UserSettings;
  * Quellen in der (gemergten) Domain-Config:
  *   <paywall><subscribe url="…"/></paywall>   – Abo-Seite
  *   <metadata><donations url="…"/></metadata> – Spenden-Seite
+ * Ohne Abo-Seite in der Config gilt die beim Extrahieren erkannte Abo-Seite
+ * einer Plattform-Publikation (Substack, …, siehe $platforms.xml).
  */
 class SupportBoxService {
 	public const DEFAULT_ACCENT = '#FF3B30';
@@ -64,12 +66,12 @@ class SupportBoxService {
 		}
 
 		$config = $this->filters->getMerged($domain, $userId);
-		if ($config === null) {
-			return null;
+		$subscribeUrl = $this->firstUrl($config?->xpath('paywall/subscribe') ?: []);
+		$donationsUrl = $this->firstUrl($config?->xpath('metadata/donations') ?: []);
+		$detected     = (string) $article->getSiteSubscribeUrl();
+		if ($subscribeUrl === null && $this->isHttpUrl($detected)) {
+			$subscribeUrl = $detected;
 		}
-
-		$subscribeUrl = $this->firstUrl($config->xpath('paywall/subscribe') ?: []);
-		$donationsUrl = $this->firstUrl($config->xpath('metadata/donations') ?: []);
 		if ($subscribeUrl === null && $donationsUrl === null) {
 			return null;
 		}

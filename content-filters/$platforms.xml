@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+	Plattformen, die Publikationen unter eigener Domain betreiben (siehe
+	ContentFilterRepository::getPlatforms()). Erkannt wird am Seiteninhalt:
+	Trifft ein <match>-XPath auf das HTML, gilt der Filter aus filter="…"
+	zusätzlich zum Filter der Domain (dessen Regeln haben Vorrang), samt
+	Admin- und Nutzer-Anpassungen des Plattform-Filters.
+
+	subscribe="…" ist der Pfad der Abo-Seite jeder Publikation (Support-Box),
+	gemeint ab der Wurzel ihrer Adresse; subscribe-if="…" beschränkt ihn auf
+	Seiten, auf die der XPath trifft. Ein <paywall><subscribe> im Filter der
+	Domain hat Vorrang.
+
+	Weitere Plattform: eigenen <platform>-Block mit filter="_.<domain>" und
+	mindestens einem <match xpath="…"/> ergänzen. Der XPath sollte nur auf
+	Artikelseiten der Plattform treffen, nicht schon auf Seiten, die von dort
+	etwas einbetten.
+-->
+
+<platform filter="_.substack.com" subscribe="/subscribe">
+	<!-- Artikelgerüst von Substack samt Assets von substackcdn.com; steht so
+	     auch im HTML, das Erweiterung oder App mitschicken. -->
+	<match xpath="//div[contains(@class,'available-content')][//link[contains(@href,'substackcdn.com')] or //script[contains(@src,'substackcdn.com')]]" />
+</platform>
+
+<platform filter="_.wordpress.com">
+	<!-- REST-API-Verweis oder Theme-Stylesheet im <head>: beides setzt nur die
+	     WordPress-Seite selbst, ein eingebetteter Beitrag von dort nicht. -->
+	<match xpath="//link[@rel='https://api.w.org/']" />
+	<match xpath="//link[@rel='stylesheet'][contains(@href,'/wp-content/themes/')]" />
+</platform>
+
+<platform filter="_.medium.com">
+	<!-- App-Verweis, den jede Medium-Seite trägt. -->
+	<match xpath="//meta[@property='al:android:package'][@content='com.medium.reader']" />
+</platform>
+
+<platform filter="_.beehiiv.com" subscribe="/subscribe">
+	<!-- Artikelgerüst von beehiiv samt Bildern von media.beehiiv.com. -->
+	<match xpath="//*[@id='content-blocks'][//img[contains(@src,'media.beehiiv.com')] or //meta[contains(@content,'media.beehiiv.com')]]" />
+</platform>
+
+<!-- Ghost ohne Mitgliedschaften lädt kein "Portal"; dann gibt es auch nichts
+     zu abonnieren. -->
+<platform filter="_.ghost.io" subscribe="/#/portal/signup" subscribe-if="//script[contains(@src,'portal.min.js')][@data-ghost]">
+	<match xpath="//meta[@name='generator'][starts-with(@content,'Ghost ')]" />
+</platform>

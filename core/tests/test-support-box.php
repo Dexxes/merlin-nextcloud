@@ -30,6 +30,7 @@ namespace Merlin\SupportBoxTest {
 			return $this->config;
 		}
 		public function isUnsupportedDomain(string $urlDomain): bool { return false; }
+		public function getPlatforms(): array { return []; }
 		public function getCaptionCreditPrefixes(): array { return []; }
 		public function readBundle(string $domain): ?string { return null; }
 		public function listFilters(): array { return []; }
@@ -108,6 +109,12 @@ namespace {
 	$badAccent = new Settings(['accentColor' => 'red; background:url(x)']);
 	$fallback = $service($both, false, $badAccent)->forReader($article, 'alice');
 	$check($fallback !== null && $fallback['accentColor'] === '#FF3B30', 'ungültige Akzentfarbe: Fallback auf Standard');
+
+	$platform = new ArticleSnapshot(url: 'https://eigene.example/p/x', siteName: 'P', siteSubscribeUrl: 'https://eigene.example/subscribe');
+	$check(($service(null, false)->forReader($platform, 'alice')['subscribeUrl'] ?? null) === 'https://eigene.example/subscribe', 'erkannte Abo-Seite ohne Domain-Config');
+	$check(($service($both, false)->forReader($platform, 'alice')['subscribeUrl'] ?? null) !== 'https://eigene.example/subscribe', 'Abo-Seite der Config hat Vorrang');
+	$bad = new ArticleSnapshot(url: 'https://eigene.example/p/x', siteSubscribeUrl: 'javascript:alert(1)');
+	$check($service(null, false)->forReader($bad, 'alice') === null, 'keine Box für ungültige Abo-Adresse');
 
 	$withIcon = $service($both, false)->forReader(new ArticleSnapshot(url: 'https://www.example.com/a/1', siteName: 'Example Times', siteIconUrl: 'https://cdn.example.com/apple-touch-icon.png'), 'alice');
 	$check($withIcon !== null && $withIcon['iconUrl'] === 'https://cdn.example.com/apple-touch-icon.png', 'gespeichertes Seiten-Icon wird als iconUrl ausgeliefert');

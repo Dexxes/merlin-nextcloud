@@ -7,6 +7,7 @@ namespace Merlin\Core\Extraction;
 use fivefilters\Readability\Article;
 use fivefilters\Readability\ParseException;
 use fivefilters\Readability\Readability;
+use Merlin\Core\ContentFilter\ContentFilterMerger;
 use Merlin\Core\ContentFilter\ContentFilterSchema;
 use Merlin\Core\ContentFilter\ContentFilterTrace;
 use Merlin\Core\Extraction\Http\SsrfSafeResolver;
@@ -129,6 +130,15 @@ class ContentExtractorService {
 	 */
 	private ?string $currentUserId = null;
 
+	/**
+	 * Erkannte Plattform der gerade verarbeiteten Seite (Publikation unter
+	 * eigener Domain, siehe detectPlatform()) samt bereits zusammengeführter
+	 * Config. Gilt wie $currentUserId für genau einen Aufruf.
+	 *
+	 * @var ?array{domain:string,config:\SimpleXMLElement}
+	 */
+	private ?array $platform = null;
+
 	public function __construct(
 		LoggerInterface $logger,
 		ContentFilterSource $contentFilters,
@@ -163,6 +173,7 @@ class ContentExtractorService {
 	 *   siteName: ?string,
 	 *   imageUrl: ?string,
 	 *   siteIconUrl: ?string,
+	 *   siteSubscribeUrl?: ?string,
 	 *   readingTime: int,
 	 *   publishedAt: ?\DateTime,
 	 *   category: ?string,
@@ -180,6 +191,7 @@ class ContentExtractorService {
 	public function extract(string $url, ?ContentFilterTrace $trace = null, ?string $userId = null): array
 	{
 		$this->currentUserId = $userId;
+		$this->platform      = null;
 
 		try {
 			// Wirft UnsupportedSiteException, bevor überhaupt Netzwerk-Traffic zur
@@ -256,6 +268,7 @@ class ContentExtractorService {
 	 *   siteName: ?string,
 	 *   imageUrl: ?string,
 	 *   siteIconUrl: ?string,
+	 *   siteSubscribeUrl?: ?string,
 	 *   readingTime: int,
 	 *   publishedAt: ?\DateTime,
 	 *   category: ?string,
@@ -267,6 +280,7 @@ class ContentExtractorService {
 	public function extractFromHtml(string $url, string $html, ?string $userId = null): array
 	{
 		$this->currentUserId = $userId;
+		$this->platform      = null;
 
 		try
 		{
@@ -366,6 +380,10 @@ class ContentExtractorService {
 		if ($genios !== null) {
 			$rawHtml = $genios['html'];
 		}
+
+		// Plattform (z. B. Substack): unter eigener Domain gilt ab hier deren
+		// Filter zusätzlich zu dem der Domain.
+		$siteSubscribeUrl = $this->detectPlatform($rawHtml, $domain, $url);
 
 		// ── Step 2: Domain metadata extraction ───────────────────────────────
 		// Must run on the ORIGINAL HTML before any pre-filter stripping,
@@ -999,6 +1017,7 @@ class ContentExtractorService {
 			'siteName'            => $siteName,
 			'imageUrl'            => $normalizedImageUrl,
 			'siteIconUrl'         => $siteIconUrl,
+			'siteSubscribeUrl'    => $siteSubscribeUrl,
 			'readingTime'         => $readingTime,
 			'publishedAt'         => $publishedAt,
 			'category'            => $domainMeta['category'],
@@ -3771,7 +3790,73 @@ class ContentExtractorService {
 	 * SimpleXMLElement und bleiben unverändert.
 	 */
 	private function loadDomainConfig(string $domain): ?\SimpleXMLElement {
+		if ($this->platform !== null && $this->platform['domain'] === $domain) {
+			return $this->platform['config'];
+		}
 		return $this->contentFilters->getMerged($domain, $this->currentUserId);
+	}
+
+	/**
+	 * Erkennt am Seiteninhalt Publikationen einer Plattform ($platforms.xml).
+	 * Läuft sie unter eigener Domain, wird für $domain der Filter der Plattform
+	 * vorgemerkt, überlagert vom Filter der Domain selbst (falls vorhanden).
+	 *
+	 * @return ?string Abo-Seite der Publikation (Support-Box) oder null
+	 */
+	private function detectPlatform(string $html, string $domain, string $url): ?string {
+		$this->platform = null;
+		$platforms      = $this->contentFilters->getPlatforms();
+		if ($platforms === [] || $domain === '' || trim($html) === '') {
+			return null;
+		}
+
+		$prev = libxml_use_internal_errors(true);
+		$dom  = new \DOMDocument();
+		$dom->loadHTML('<?xml version="1.0" encoding="UTF-8"?>' . $html, LIBXML_NOERROR | LIBXML_NOWARNING);
+		libxml_clear_errors();
+		libxml_use_internal_errors($prev);
+		$xpath = new \DOMXPath($dom);
+		$hits  = static function (string $expression) use ($xpath): bool {
+			$nodes = @$xpath->query($expression);
+			return $nodes !== false && $nodes->length > 0;
+		};
+
+		foreach ($platforms as $filter => $platform) {
+			if (array_filter($platform['match'], $hits) === []) {
+				continue;
+			}
+			// Unter der Adresse der Plattform greift der Wildcard-Filter schon.
+			if (!(str_starts_with($filter, '_.') && str_ends_with($domain, substr($filter, 1)))) {
+				$this->applyPlatformFilter($filter, $domain);
+			}
+			$condition = $platform['subscribeIf'];
+			if ($platform['subscribe'] === null || ($condition !== null && !$hits($condition))) {
+				return null;
+			}
+			$parts  = parse_url($url);
+			$scheme = strtolower($parts['scheme'] ?? '');
+			if (!in_array($scheme, ['http', 'https'], true) || empty($parts['host'])) {
+				return null;
+			}
+			return $scheme . '://' . $parts['host'] . $platform['subscribe'];
+		}
+		return null;
+	}
+
+	private function applyPlatformFilter(string $filter, string $domain): void {
+		$config = $this->contentFilters->getMerged($filter, $this->currentUserId);
+		if ($config === null) {
+			return;
+		}
+		$own = $this->contentFilters->getMerged($domain, $this->currentUserId);
+		if ($own !== null) {
+			$config = (new ContentFilterMerger($this->logger))->merge(
+				(string) $config->asXML(),
+				(string) $own->asXML(),
+				$domain
+			) ?? $own;
+		}
+		$this->platform = ['domain' => $domain, 'config' => $config];
 	}
 
 	/**

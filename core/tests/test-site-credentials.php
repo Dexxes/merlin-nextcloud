@@ -68,6 +68,7 @@ namespace Merlin\SiteCredentialTest {
 		public function normalizeUrlDomain(string $url): string { return ''; }
 		public function getMerged(string $domain, ?string $userId = null): ?\SimpleXMLElement { return null; }
 		public function isUnsupportedDomain(string $urlDomain): bool { return false; }
+		public function getPlatforms(): array { return []; }
 		public function getCaptionCreditPrefixes(): array { return []; }
 		public function readBundle(string $domain): ?string {
 			$file = dirname(__DIR__, 2) . '/content-filters/' . basename($domain) . '.xml';
