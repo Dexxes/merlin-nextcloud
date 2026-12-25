@@ -12,6 +12,10 @@ namespace Merlin\Core\Extraction;
  * als Infokasten und <div class="doc-image"> als Bildunterschrift ohne Bild).
  * Drumherum liegen Trefferliste und Inhaltsverzeichnis des Hefts.
  *
+ * Die <pre>-Blöcke können Aufzählungen enthalten. An einem <ul> beendet der
+ * HTML-Parser ein <pre> aber vorzeitig, und der Rest des Artikels ginge
+ * verloren. Deshalb werden sie vor dem Einlesen zu <div data-pre>.
+ *
  * Readability machte daraus einen Block in Schreibmaschinenschrift samt
  * fremden Überschriften. Deshalb wird die Seite vor allem anderen durch ein
  * schlichtes Dokument ersetzt, das nur den Artikel enthält und Titel, Autor,
@@ -22,7 +26,13 @@ namespace Merlin\Core\Extraction;
  */
 class GeniosLayout {
 	/** Hinweise des Mediums, die zwischen dem Artikeltext landen. */
-	private const PROMO = '/^(Klicken Sie hier, um sich Artikel .*|Mehr erfahren|Jetzt aktivieren)$/u';
+	private const PROMO = '/^(Klicken Sie hier, um sich Artikel .*|Mehr erfahren|Jetzt aktivieren|Weiterlesen nach der Anzeige)$/u';
+
+	/** Heise: Platzhalter eines Fremdinhalts, von der Überschrift bis zum Hinweis auf den Datenschutz. */
+	private const HEISE_EMBED = '/<div class="sub-header[^"]*">\s*Empfohlener redaktioneller Inhalt\s*<\/div>.*?Datenschutzerklärung\./su';
+
+	/** Heise: Anrisse anderer Artikel am Ende, bis zum Schluss des Blocks. */
+	private const HEISE_TEASERS = '/<div class="sub-header[^"]*">\s*Lesen Sie auch\s*<\/div>.*?(?=<\/pre>)/su';
 
 	/**
 	 * @return ?array{html: string, source: string} null, wenn die Seite kein Genios-Artikel ist
@@ -33,6 +43,13 @@ class GeniosLayout {
 			return null;
 		}
 
+		// Die Quelle steht im ersten grauen Block: „Heise Online, heise online vom …“.
+		$heise = preg_match('/<pre class="gray">\s*heise\b/iu', $html) === 1;
+		if ($heise) {
+			$html = preg_replace([self::HEISE_EMBED, self::HEISE_TEASERS], '', $html) ?? $html;
+		}
+		$html = preg_replace(['/<pre\b/i', '/<\/pre\s*>/i'], ['<div data-pre=""', '</div>'], $html) ?? $html;
+
 		$prev = libxml_use_internal_errors(true);
 		$dom  = new \DOMDocument();
 		$dom->loadHTML('<?xml encoding="UTF-8">' . $html, LIBXML_NOERROR | LIBXML_NOWARNING);
@@ -40,7 +57,7 @@ class GeniosLayout {
 		libxml_use_internal_errors($prev);
 		$xpath = new \DOMXPath($dom);
 
-		$content = $xpath->query("//div[@id='content'][pre]")->item(0);
+		$content = $xpath->query("//div[@id='content'][div[@data-pre]]")->item(0);
 		if (!$content instanceof \DOMElement) {
 			return null;
 		}
@@ -48,7 +65,7 @@ class GeniosLayout {
 		$source = $published = $headline = $lead = $author = '';
 		$kicker = '';
 		$body   = [];
-		foreach ($xpath->query('./pre', $content) as $pre) {
+		foreach ($xpath->query('./div[@data-pre]', $content) as $pre) {
 			$class = $pre->getAttribute('class');
 			$text  = trim($pre->textContent);
 			if ($text === '') {
@@ -65,7 +82,8 @@ class GeniosLayout {
 				$headline = $this->line($text);
 				// Was bis hierhin Fließtext war, ist die Dachzeile. Davor steht
 				// teils das Ressort („Wissenschaft/Mensch“).
-				$kicker = $this->line(html_entity_decode(strip_tags((string) end($body)), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+				// Bei Heise ist es nur die Rubrik („Journal“).
+				$kicker = $heise ? '' : $this->line(html_entity_decode(strip_tags((string) end($body)), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 				$body   = [];
 			} elseif ($class === 'italic' && $author === '') {
 				$author = $this->line($text);
@@ -79,6 +97,7 @@ class GeniosLayout {
 		if ($headline === '' || $body === []) {
 			return null;
 		}
+		$body = $this->withoutRepeats($body);
 
 		$rights = $this->line((string) $xpath->evaluate("string(.//span[@class='moduleDocumentRights'])", $content));
 		if ($rights !== '') {
@@ -100,7 +119,7 @@ class GeniosLayout {
 		];
 	}
 
-	/** @return list<string> Absätze, Zwischenüberschriften und Infokästen eines <pre>-Blocks. */
+	/** @return list<string> Absätze, Zwischenüberschriften, Aufzählungen und Infokästen eines <pre>-Blocks. */
 	private function blocks(\DOMElement $element, bool $inBox = false): array {
 		$blocks = [];
 		$raw    = '';
@@ -115,6 +134,17 @@ class GeniosLayout {
 				$raw = '';
 				continue;
 			}
+			$isList = $node->nodeName === 'ul' || $node->nodeName === 'ol';
+			$isHeading = preg_match('/(^|\s)sub-header(\s|$)/', $class) === 1;
+			if ($isList || $isHeading) {
+				array_push($blocks, ...$this->paragraphs($raw, $inBox));
+				$raw = '';
+				$block = $isList ? $this->list($node) : $this->line($node->textContent);
+				if ($block !== '') {
+					$blocks[] = $isList ? $block : '<h2>' . $this->escape($block) . '</h2>';
+				}
+				continue;
+			}
 			// Nur Fettdruck bleibt; hervorgehobene Suchbegriffe (<em>) sind bloßer Text.
 			$raw .= $node->nodeName === 'b'
 				? "\x01" . $node->textContent . "\x02"
@@ -122,6 +152,17 @@ class GeniosLayout {
 		}
 		array_push($blocks, ...$this->paragraphs($raw, $inBox));
 		return $blocks;
+	}
+
+	private function list(\DOMElement $list): string {
+		$items = '';
+		foreach ($list->childNodes as $item) {
+			$text = $item->nodeName === 'li' ? $this->line($item->textContent) : '';
+			if ($text !== '') {
+				$items .= '<li>' . $this->escape($text) . '</li>';
+			}
+		}
+		return $items === '' ? '' : "<{$list->nodeName}>{$items}</{$list->nodeName}>";
 	}
 
 	/** @return list<string> */
@@ -146,6 +187,31 @@ class GeniosLayout {
 			$paragraphs[] = '<p>' . strtr($this->escape($part), ["\x01" => '<strong>', "\x02" => '</strong>']) . '</p>';
 		}
 		return $paragraphs;
+	}
+
+	/**
+	 * Mehrseitige Artikel kommen teils mit doppelter Seite an. Entfernt wird eine
+	 * Folge von mindestens drei Blöcken, die schon einmal genau so dastand; einzelne
+	 * gleiche Absätze (Refrain, Zwischenzeile) bleiben.
+	 *
+	 * @param list<string> $blocks
+	 * @return list<string>
+	 */
+	private function withoutRepeats(array $blocks): array {
+		for ($i = 1; $i < count($blocks); $i++) {
+			for ($first = 0; $first < $i; $first++) {
+				$length = 0;
+				while ($first + $length < $i && ($blocks[$i + $length] ?? null) === $blocks[$first + $length]) {
+					$length++;
+				}
+				if ($length >= 3) {
+					array_splice($blocks, $i, $length);
+					$i--;
+					break;
+				}
+			}
+		}
+		return $blocks;
 	}
 
 	private function date(string $text): string {
