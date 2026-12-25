@@ -10,6 +10,7 @@
 -->
 <domain name="*.genios.de">
 
-<note>Umbau der Seite in GeniosLayout.php: Titel, Vorspann, Autor, Datum, Absätze.</note>
+<metadata>
+</metadata>
 
 </domain>
