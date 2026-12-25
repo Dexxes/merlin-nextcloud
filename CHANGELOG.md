@@ -12,6 +12,9 @@ All notable changes to Merlin are documented here. Format based on
   domain's own rules. The filter now removes subscribe boxes and subscribe and
   share buttons, takes the subtitle as teaser and adds photo and bio of every
   author.
+- WordPress sites are recognised the same way. Captions of the classic editor
+  stay with their image, and Jetpack share bars, related posts and subscribe
+  boxes are removed.
 - ARD Sounds players embedded in ard.de articles are replaced by Merlin's own
   player, with the episode cover as poster and the episode title as caption.
 - Every player in the middle of an article remembers its own playback position,

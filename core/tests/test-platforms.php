@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 /**
  * Testharness für die Erkennung von Plattformen unter eigener Domain
- * (content-filters/$platforms.xml) und den Substack-Filter.
+ * (content-filters/$platforms.xml) samt Substack- und WordPress-Filter.
  *
- * Aufruf: php core/tests/test-substack-platform.php
+ * Aufruf: php core/tests/test-platforms.php
  *
  * Ohne Composer: echtes ContentFilterRepository mit den Bundle-Filtern aus
  * content-filters/, die DB-Ablage ist ein In-Memory-Stub.
@@ -141,6 +141,25 @@ namespace Merlin\SubstackTest {
 	$store->xml = ['admin|_.substack.com' => '<domain name="*.substack.com"><pre-filter><remove class="teaser"/></pre-filter></domain>'];
 	[$out] = $run('eigene.example', $substack);
 	$check(!str_contains($out, 'Eigener Block'), 'Admin-Regel greift');
+
+	echo "WordPress\n";
+	$store->xml = [];
+	$wp = static fn (string $head): string => '<html><head>' . $head . '</head><body><article>'
+		. '<div class="wp-caption alignleft"><img src="a.jpg"><p class="wp-caption-text">Bildtext</p></div>'
+		. '<div class="sharedaddy">Teilen-Leiste</div><div id="jp-relatedposts">Ähnliche Beiträge</div>'
+		. '<div class="wp-block-jetpack-subscriptions">Abo-Kasten</div><p>Absatz</p></article></body></html>';
+	$heads = [
+		'REST-Verweis'     => '<link rel="https://api.w.org/" href="https://blog.example/wp-json/">',
+		'Theme-Stylesheet' => '<link rel="stylesheet" href="https://blog.example/wp-content/themes/x/style.css">',
+	];
+	foreach ($heads as $label => $head) {
+		[$out] = $run('blog.example', $wp($head));
+		$check(str_contains($out, 'Absatz') && !str_contains($out, 'Teilen-Leiste')
+			&& !str_contains($out, 'Ähnliche') && !str_contains($out, 'Abo-Kasten'), "erkannt am $label");
+	}
+	$check(count($repo()->getMerged('_.wordpress.com')->images->caption) === 1, 'Regel für Bildunterschriften vorhanden');
+	[$out] = $run('blog.example', $wp('<link rel="stylesheet" href="/style.css">'));
+	$check(str_contains($out, 'Teilen-Leiste'), 'ohne WordPress-Merkmal greift der Filter nicht');
 
 	if ($failures > 0) {
 		echo "\n{$failures} Prüfung(en) fehlgeschlagen.\n";

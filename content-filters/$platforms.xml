@@ -18,3 +18,10 @@
 	     auch im HTML, das Erweiterung oder App mitschicken. -->
 	<match xpath="//div[contains(@class,'available-content')][//link[contains(@href,'substackcdn.com')] or //script[contains(@src,'substackcdn.com')]]" />
 </platform>
+
+<platform filter="_.wordpress.com">
+	<!-- REST-API-Verweis oder Theme-Stylesheet im <head>: beides setzt nur die
+	     WordPress-Seite selbst, ein eingebetteter Beitrag von dort nicht. -->
+	<match xpath="//link[@rel='https://api.w.org/']" />
+	<match xpath="//link[@rel='stylesheet'][contains(@href,'/wp-content/themes/')]" />
+</platform>
