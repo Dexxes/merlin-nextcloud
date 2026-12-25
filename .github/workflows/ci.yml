@@ -10,7 +10,7 @@
 #
 # If only content filters or the extraction changed (see
 # .github/scripts/filters-only.sh), just the test harnesses run, on the lowest
-# PHP.
+# PHP. If only Markdown files changed, nothing runs.
 name: CI
 
 on:
@@ -27,6 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       filters_only: ${{ steps.diff.outputs.filters_only }}
+      docs_only: ${{ steps.diff.outputs.docs_only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -37,7 +38,7 @@ jobs:
   php-lint:
     name: PHP lint (${{ matrix.php }})
     needs: changes
-    if: needs.changes.outputs.filters_only != 'true'
+    if: needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.filters_only != 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -59,7 +60,7 @@ jobs:
   core-boundary:
     name: Core stays framework-free
     needs: changes
-    if: needs.changes.outputs.filters_only != 'true'
+    if: needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.filters_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -84,6 +85,7 @@ jobs:
     # Keeps the old check name for the lowest PHP in case branch protection requires it.
     name: ${{ matrix.php == '8.5' && 'Test harnesses' || format('Test harnesses ({0})', matrix.php) }}
     needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -132,7 +134,7 @@ jobs:
   frontend:
     name: Frontend build and app store tarball
     needs: changes
-    if: needs.changes.outputs.filters_only != 'true'
+    if: needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.filters_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -223,7 +225,7 @@ jobs:
   standalone-docker:
     name: Standalone Docker image
     needs: changes
-    if: needs.changes.outputs.filters_only != 'true'
+    if: needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.filters_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
