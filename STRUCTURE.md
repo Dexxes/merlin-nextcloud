@@ -356,6 +356,7 @@ core/                          # Composer-Paket merlin/core, Namespace Merlin\Co
 │   │   └── ContentFilterTrace.php        # Trefferzähler für den Testlauf
 │   ├── Extraction/
 │   │   ├── ContentExtractorService.php   # Abruf, Readability, Content-Filter, Metadaten, Bilder, Paywall
+│   │   ├── GeniosLayout.php              # GENIOS-eBib-Seite auf den Artikel reduzieren (<pre> → Absätze)
 │   │   ├── UnsupportedSiteException.php
 │   │   ├── Http/SsrfSafeResolver.php     # SSRF-Schutz (Trait), auch für PDF-Proxy und Support-Box
 │   │   ├── Media/                        # Audio/Video, siehe Abschnitt "Medien-Provider" unten

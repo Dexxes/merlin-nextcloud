@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+	Merlin Content-Filter: *.genios.de (GENIOS eBib der Bibliotheken)
+
+	Die Artikel stehen als <pre>-Blöcke in der Seite. Das lässt sich nicht mit
+	Filterregeln umbauen, deshalb ersetzt core/src/Extraction/GeniosLayout.php die
+	Seite vor allen Regeln durch den Artikel allein. Eigene Regeln wirken auf
+	dieses Ergebnis. Er gilt nur für HTML, das Erweiterung oder App mitschicken.
+-->
+<domain name="*.genios.de">
+
+<note>Umbau der Seite in GeniosLayout.php: Titel, Vorspann, Autor, Datum, Absätze.</note>
+
+</domain>

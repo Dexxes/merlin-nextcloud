@@ -7,6 +7,9 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Added
+- Content filter for articles from the GENIOS eBib (`*.genios.de`), saved with the
+  browser extension or app: headline, author, date and paragraphs instead of one
+  typewriter block, without the result list around it.
 - Web player: before playback starts, a "Resume at …" label shows where audio
   or video continues, as in the iOS app.
 - The playback position of an article's audio or video (including YouTube) is

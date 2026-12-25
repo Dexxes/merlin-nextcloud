@@ -360,6 +360,13 @@ class ContentExtractorService {
 			}
 		}
 
+		// GENIOS eBib: die Seite auf den Artikel reduzieren (siehe GeniosLayout),
+		// Metadaten und Filterregeln arbeiten danach auf diesem Ergebnis.
+		$genios = (new GeniosLayout())->convert($rawHtml, $url);
+		if ($genios !== null) {
+			$rawHtml = $genios['html'];
+		}
+
 		// ── Step 2: Domain metadata extraction ───────────────────────────────
 		// Must run on the ORIGINAL HTML before any pre-filter stripping,
 		// because applyRemoveRules() removes all <script> tags — which would
@@ -546,6 +553,10 @@ class ContentExtractorService {
 		// beiden Zweigen identisch berechenbar – deshalb hier vorab setzen.
 		$siteName = $this->extractSiteName($rawHtml, $url);
 		$siteName = html_entity_decode($siteName ?? '', ENT_QUOTES, 'UTF-8');
+		// Genios: die Zeitung statt der Bibliotheks-Adresse.
+		if ($genios !== null && $genios['source'] !== '') {
+			$siteName = $genios['source'];
+		}
 
 		if ($this->usesReadability($domainMeta['category']))
 		{
