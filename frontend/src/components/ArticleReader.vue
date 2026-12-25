@@ -130,6 +130,10 @@
 						<FormatFontSizeIncrease :size="16" />
 						<span>{{ t('merlin', 'Adjust font size') }}</span>
 					</li>
+					<li role="menuitem" @click="moreMenuOpen = false; reminderDialogOpen = true">
+						<BellOutline :size="16" />
+						<span>{{ t('merlin', 'Remind me') }}</span>
+					</li>
 					<li role="menuitem" @click="moreMenuOpen = false; openTagMenu()">
 						<Tag :size="16" />
 						<span>{{ t('merlin', 'Manage tags') }}</span>
@@ -261,6 +265,10 @@
 					<span>{{ isFavoriteFromStore ? t('merlin', 'Remove from favorites') : t('merlin', 'Add to favorites') }}</span>
 				</li>
 
+				<li role="menuitem" @click="mobileMoreOpen = false; reminderDialogOpen = true">
+					<BellOutline :size="16" />
+					<span>{{ t('merlin', 'Remind me') }}</span>
+				</li>
 				<li role="menuitem" @click="mobileMoreOpen = false; openTagMenu()">
 					<Tag :size="16" />
 					<span>{{ t('merlin', 'Manage tags') }}</span>
@@ -538,6 +546,11 @@
 			:article-id="article.id"
 			@close="onShareDialogClosed" />
 
+		<ReminderDialog
+			v-if="reminderDialogOpen"
+			:article-id="article.id"
+			@close="reminderDialogOpen = false" />
+
 		<CommentPanel
 			v-if="commentsOpen && commentSession"
 			:session="commentSession"
@@ -595,6 +608,8 @@ import { ownerCommentsClient } from '../api/comments'
 import { createCommentSession } from '../comment-session'
 import { HighlightEngine } from '../highlight-engine'
 import ShareLinkDialog from './ShareLinkDialog.vue'
+import ReminderDialog from './ReminderDialog.vue'
+import BellOutline from 'vue-material-design-icons/BellOutline.vue'
 import CommentPanel from './CommentPanel.vue'
 import CommentTextOutline from 'vue-material-design-icons/CommentTextOutline.vue'
 import MediaPlayer from './MediaPlayer.vue'
@@ -645,6 +660,8 @@ export default {
 		ShareVariant,
 		LinkVariant,
 		ShareLinkDialog,
+		ReminderDialog,
+		BellOutline,
 		CommentPanel,
 		CommentTextOutline,
 		MediaPlayer,
@@ -692,6 +709,7 @@ export default {
 			shareMenuOpen: false,
 			shareMenuStyle: {},
 			shareLinkDialogOpen: false,
+			reminderDialogOpen: false,
 			hasNativeShare: typeof navigator !== 'undefined' && !!navigator.share,
 			// Zustand des MediaPlayers: playable = Quelle geladen (blendet dann
 			// den redundanten Fallback-Link/Marker aus, siehe .merlin-media
@@ -1637,6 +1655,7 @@ export default {
 		// ohne Link beendet der Server ihn, mit Link kommen Gast-Beiträge an.
 		onShareDialogClosed() {
 			this.shareLinkDialogOpen = false
+			this.reminderDialogOpen = false
 			this.commentSession?.reconnect()
 		},
 

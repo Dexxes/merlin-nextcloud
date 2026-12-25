@@ -335,6 +335,28 @@
 				</div>
 			</section>
 
+			<!-- ── Reminders ───────────────────────────────────── -->
+			<section class="section">
+				<header class="section__head">
+					<span class="section__icon"><BellOutline :size="18" /></span>
+					<div>
+						<h2 class="section__title">{{ t('merlin', 'Reminders') }}</h2>
+						<p class="section__desc">{{ t('merlin', 'Times of the quick choices, used on all devices.') }}</p>
+					</div>
+				</header>
+
+				<div v-for="field in reminderTimeFields" :key="field.key" class="field">
+					<div class="field__label">{{ field.label }}</div>
+					<div class="field__control">
+						<input
+							type="time"
+							:aria-label="field.label"
+							:value="localSettings[field.key] || field.fallback"
+							@change="$event.target.value && setSetting(field.key, $event.target.value)">
+					</div>
+				</div>
+			</section>
+
 			<!-- ── Tags ────────────────────────────────────────── -->
 			<section v-if="tags.length" class="section">
 				<header class="section__head">
@@ -652,6 +674,8 @@ const LICENCE_LABELS = {
 	agpl: 'AGPL-3.0-or-later',
 }
 
+import BellOutline from 'vue-material-design-icons/BellOutline.vue'
+import { REMINDER_TIME_DEFAULTS } from '../reminder-times'
 const DEFAULTS = {
 	theme: 'auto',
 	fontFamily: 'default',
@@ -666,6 +690,7 @@ const DEFAULTS = {
 	excludedTagIds: [],
 	retentionDays: 0,
 	retentionFavoritesDays: 0,
+	...REMINDER_TIME_DEFAULTS,
 }
 
 // Auswahl der Löschfrist in Tagen; 0 = so lange wie der Admin erlaubt.
@@ -680,7 +705,7 @@ export default {
 		BookOpen, Clock, ViewGrid, ArchiveClockOutline, Refresh, Check,
 		Inbox, Star, AlertCircleOutline, TagOutline, Close,
 		InformationOutline, LockOutline, SettingsPreview,
-		CardAccountDetailsOutline, GeniosLibraryPicker
+		CardAccountDetailsOutline, GeniosLibraryPicker, BellOutline,
 	},
 
 	data() {
@@ -751,6 +776,15 @@ export default {
 
 	computed: {
 		...mapState(['settings', 'tags', 'geniosLibraries']),
+
+		reminderTimeFields() {
+			return [
+				['reminderEveningTime', this.t('merlin', 'Time for “This evening”')],
+				['reminderMorningTime', this.t('merlin', 'Time for “Tomorrow”')],
+				['reminderWeekendTime', this.t('merlin', 'Time for “Weekend” (Saturday)')],
+				['reminderNextWeekTime', this.t('merlin', 'Time for “Next week” (Monday)')],
+			].map(([key, label]) => ({ key, label, fallback: REMINDER_TIME_DEFAULTS[key] }))
+		},
 
 		tagRows() {
 			return flattenTree(this.tags)
