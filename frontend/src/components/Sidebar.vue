@@ -161,6 +161,14 @@
 		<template #footer>
 			<ul class="sidebar-footer">
 				<NcAppNavigationItem
+					:name="t('merlin', 'Reminders')"
+					:active="view === 'reminders'"
+					@click="$emit('open-reminders')">
+					<template #icon>
+						<BellOutline :size="20" />
+					</template>
+				</NcAppNavigationItem>
+				<NcAppNavigationItem
 					:name="t('merlin', 'Settings')"
 					:active="view === 'settings'"
 					@click="$emit('open-settings')">
@@ -209,6 +217,7 @@ import PlayCircleOutline from 'vue-material-design-icons/PlayCircleOutline.vue'
 import Headphones from 'vue-material-design-icons/Headphones.vue'
 import FolderOutline from 'vue-material-design-icons/FolderOutline.vue'
 import Cog from 'vue-material-design-icons/Cog.vue'
+import BellOutline from 'vue-material-design-icons/BellOutline.vue'
 import AccountCircleOutline from 'vue-material-design-icons/AccountCircleOutline.vue'
 import FilterCogOutline from 'vue-material-design-icons/FilterCogOutline.vue'
 import ShieldAccountOutline from 'vue-material-design-icons/ShieldAccountOutline.vue'
@@ -271,6 +280,7 @@ export default {
 		Headphones,
 		FolderOutline,
 		Cog,
+		BellOutline,
 		EyeOutline,
 		EyeOffOutline,
 		Magnify,
@@ -303,8 +313,8 @@ export default {
 			type: Set,
 			default: () => new Set(),
 		},
-		// Which main view is active ('list' | 'reader' | 'settings'). Used to
-		// highlight the Settings entry, since opening Settings clears
+		// Which main view is active ('list' | 'reader' | 'settings' | 'reminders'). Used to
+		// highlight the two footer entries, since opening them clears
 		// currentFilter rather than setting it to 'settings'.
 		view: {
 			type: String,
@@ -325,6 +335,7 @@ export default {
 		'toggle-tag-hidden',
 		'move-tag',
 		'open-settings',
+		'open-reminders',
 	],
 
 	data() {

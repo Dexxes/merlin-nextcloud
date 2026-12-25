@@ -9,7 +9,8 @@ All notable changes to Merlin are documented here. Format based on
 ### Added
 - Article reminders are stored on the server and shared by all devices:
   `GET /api/reminders`, `PUT` and `DELETE /api/articles/{id}/reminder`,
-  capability `reminders`. The web app sets, lists and removes them (it does not
+  capability `reminders`. The web app sets and removes them, lists them on a
+  "Reminders" page in the sidebar (it does not
   notify itself), and the times of the quick choices are settings. Needs the
   database migration.
 - Substack publications on their own domain are recognised from the page itself

@@ -14,6 +14,7 @@
 	         @toggle-tag-hidden="toggleTagExcluded"
 	         @move-tag="handleMoveTag"
 	         @open-settings="openSettings"
+	         @open-reminders="openReminders"
 		/>
 
 		<NcAppContent>
@@ -32,6 +33,10 @@
 				@open-settings="openSettings" />
 
 			<Settings v-else-if="view === 'settings'" />
+
+			<Reminders
+				v-else-if="view === 'reminders'"
+				@open-article="openArticle" />
 		</NcAppContent>
 
 		<RetentionNoticeDialog
@@ -75,6 +80,7 @@ import ArticleReader from './components/ArticleReader.vue'
 import AddArticleDialog from './components/AddArticleDialog.vue'
 import DeleteTagDialog from './components/DeleteTagDialog.vue'
 import Settings from './components/Settings.vue'
+import Reminders from './components/Reminders.vue'
 import RetentionNoticeDialog from './components/RetentionNoticeDialog.vue'
 import Sidebar from './components/Sidebar.vue'
 
@@ -89,6 +95,7 @@ export default {
 		AddArticleDialog,
 		DeleteTagDialog,
 		Settings,
+		Reminders,
 		RetentionNoticeDialog,
 		GeniosLibraryDialog,
 		MerlinSidebar: Sidebar,
@@ -161,7 +168,7 @@ export default {
 			if (this.view === 'reader') {
 				// The browser already moved back in history — just update Vue state.
 				this._readerHistoryPushed = false
-				this.SET_VIEW('list')
+				this.SET_VIEW(this._readerReturnView || 'list')
 				this.SET_CURRENT_ARTICLE(null)
 			}
 		}
@@ -240,6 +247,8 @@ export default {
 		},
 
 		openArticle(article) {
+			// Closing the reader leads back to where the article was opened from.
+			this._readerReturnView = this.view === 'reminders' ? 'reminders' : 'list'
 			this.SET_CURRENT_ARTICLE(article)
 			this.SET_VIEW('reader')
 			// Push a history entry so the browser back button closes the reader
@@ -249,7 +258,7 @@ export default {
 		},
 
 		closeReader() {
-			this.SET_VIEW('list')
+			this.SET_VIEW(this._readerReturnView || 'list')
 			this.SET_CURRENT_ARTICLE(null)
 			// If we pushed a history entry when opening, pop it now so the browser
 			// history stays clean after a manual close (Back button / footer button).
@@ -314,6 +323,12 @@ export default {
 			} catch (error) {
 				console.error('Failed to acknowledge retention notice:', error)
 			}
+		},
+
+		openReminders() {
+			this.currentFilter = null
+			this.currentTagId = null
+			this.SET_VIEW('reminders')
 		},
 
 		openSettings() {
