@@ -19,3 +19,17 @@ figure.merlin-inline-media > .merlin-inline-media-source {
 figure.merlin-inline-media > .merlin-inline-media__player figure.media-player {
 	margin: 2em auto 0.5em;
 }
+
+/* Audio: das Cover ist quadratisch und wäre in Spaltenbreite übergroß. */
+figure.merlin-inline-media--audio > .merlin-inline-media__player figure.media-player {
+	max-width: 420px;
+}
+
+figure.merlin-inline-media--audio > figcaption {
+	text-align: center;
+}
+
+figure.merlin-inline-media--audio .media-stage img.media-stage-cover {
+	margin: 0;
+	border-radius: 0;
+}

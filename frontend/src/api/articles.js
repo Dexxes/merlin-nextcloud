@@ -123,11 +123,12 @@ export async function updateProgress(id, progress, updatedAt) {
  * @param {number} id Artikel-ID
  * @param {number} position Sekunden, 0 = von vorn
  * @param {number} updatedAt Epoch-Millis dieses Schreibvorgangs
- * @return {Promise<object>} { mediaPosition, mediaUpdatedAt }
+ * @param {?string} [media] URL eines Players mitten im Text; ohne = Aufmacher
+ * @return {Promise<object>} { mediaPosition, mediaUpdatedAt, inlineMediaPositions }
  */
-export async function updateMediaPosition(id, position, updatedAt) {
+export async function updateMediaPosition(id, position, updatedAt, media = null) {
 	const url = appUrl(`/api/articles/${id}/media-position`)
-	const response = await http.put(url, { position, updatedAt })
+	const response = await http.put(url, media ? { position, updatedAt, media } : { position, updatedAt })
 	return response.data
 }
 

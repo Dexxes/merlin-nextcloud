@@ -24,11 +24,16 @@ export function resumableSeconds(seconds, duration) {
 
 /**
  * @param {object} article Artikel, mit dem der Reader geöffnet wurde
+ * @param {?string} [media] URL eines Players mitten im Text; ohne = Aufmacher
+ * @param {function(): Promise<object>} [fetchArticle] lädt den Artikel frisch
  * @return {{load: function(): Promise<number>, save: function(number, boolean=): void}}
  */
-export function createPositionSync(article) {
+export function createPositionSync(article, media = null, fetchArticle = () => getArticle(article.id)) {
 	const { id } = article
-	const key = `merlin_media_${id}`
+	const key = media ? `merlin_media_${id}_${media}` : `merlin_media_${id}`
+	const serverState = server => media
+		? server.inlineMediaPositions?.[media] ?? { position: 0, updatedAt: 0 }
+		: { position: server.mediaPosition, updatedAt: server.mediaUpdatedAt }
 	let saved = null
 	let pushedAt = 0
 	let pushedPosition = null
@@ -45,10 +50,10 @@ export function createPositionSync(article) {
 		async load() {
 			// Frisch laden: die Liste, aus der der Artikel kommt, kann älter
 			// sein als der Stand eines anderen Geräts.
-			const server = await getArticle(id).catch(() => article)
+			const server = serverState(await fetchArticle().catch(() => article))
 			const local = readLocal()
-			const newest = (server.mediaUpdatedAt || 0) > local.updatedAt
-				? server.mediaPosition || 0
+			const newest = (server.updatedAt || 0) > local.updatedAt
+				? server.position || 0
 				: local.position
 			saved = newest
 			pushedPosition = newest
@@ -64,7 +69,7 @@ export function createPositionSync(article) {
 			if (!flush && now - pushedAt < PUSH_INTERVAL_MS) return
 			pushedAt = now
 			pushedPosition = position
-			updateMediaPosition(id, position, now).catch(() => {
+			updateMediaPosition(id, position, now, media).catch(() => {
 				// Der lokale Stand bleibt; der nächste Speicherpunkt versucht es erneut.
 				pushedPosition = null
 			})

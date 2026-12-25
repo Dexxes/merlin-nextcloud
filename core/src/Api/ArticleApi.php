@@ -6,6 +6,7 @@ namespace Merlin\Core\Api;
 
 use Merlin\Core\ContentFilter\ContentFilterSchema;
 use Merlin\Core\Domain\Article;
+use Merlin\Core\Domain\InlineMediaPositions;
 use Merlin\Core\Extraction\ContentExtractorService;
 use Merlin\Core\Extraction\UnsupportedSiteException;
 use Merlin\Core\Port\ArticleDeletion;
@@ -27,6 +28,7 @@ use Psr\Log\LoggerInterface;
 final class ArticleApi {
 	/** Obergrenze für die Wiedergabeposition (Sekunden). */
 	private const MAX_MEDIA_POSITION = 1_000_000.0;
+	private const MAX_MEDIA_URL_LENGTH = 2000;
 
 	public function __construct(
 		private ArticleStore $articles,
@@ -328,19 +330,31 @@ final class ArticleApi {
 	 * nichts, damit eine nachgeholte Offline-Meldung keinen neueren Stand
 	 * eines anderen Geräts überschreibt. updated_at bleibt wie bei der
 	 * Leseposition unverändert.
+	 *
+	 * Mit `media` (URL der Datei) gilt der Stand einem Player mitten im Text
+	 * und landet in inlineMediaPositions statt in mediaPosition.
 	 */
 	public function updateMediaPosition(ApiRequest $request): ApiResult {
 		return $this->change($request, static function (Article $article) use ($request): array {
 			$position = (float) $request->float('position', 0.0);
 			$position = is_finite($position) ? max(0.0, min(self::MAX_MEDIA_POSITION, $position)) : 0.0;
 			$updatedAt = $request->int('updatedAt') ?? (int) round(microtime(true) * 1000);
-			if ($updatedAt >= (int) ($article->getMediaUpdatedAt() ?? 0)) {
+			$media = (string) $request->string('media', '');
+			if ($media !== '') {
+				if (str_starts_with($media, 'https://') && strlen($media) <= self::MAX_MEDIA_URL_LENGTH) {
+					$positions = InlineMediaPositions::with($article->getInlineMediaPositions(), $media, $position, $updatedAt);
+					if ($positions !== null) {
+						$article->setInlineMediaPositions($positions);
+					}
+				}
+			} elseif ($updatedAt >= (int) ($article->getMediaUpdatedAt() ?? 0)) {
 				$article->setMediaPosition($position);
 				$article->setMediaUpdatedAt($updatedAt);
 			}
 			return [
 				'mediaPosition' => (float) ($article->getMediaPosition() ?? 0),
 				'mediaUpdatedAt' => (int) ($article->getMediaUpdatedAt() ?? 0),
+				'inlineMediaPositions' => InlineMediaPositions::decode($article->getInlineMediaPositions()),
 			];
 		});
 	}

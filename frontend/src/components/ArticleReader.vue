@@ -1427,7 +1427,16 @@ export default {
 		// Player auf die Vorschaubilder von Videos mitten im Text legen, siehe
 		// inline-media.js.
 		_mountInlineMedia() {
-			mountInlineMedia(this.$el?.querySelector?.('.article-body'), this.$.appContext, this._inlinePlayers ??= new Set())
+			mountInlineMedia(this.$el?.querySelector?.('.article-body'), this.$.appContext, this._inlinePlayers ??= new Set(), this._inlinePositionSync())
+		},
+
+		// Jeder Player im Text merkt sich seine Stelle unter seiner Medien-URL.
+		// Die Player eines Durchgangs teilen sich das Nachladen des Artikels.
+		_inlinePositionSync() {
+			if (!this.settings.saveProgress) return null
+			const article = this.article
+			let fresh = null
+			return media => createPositionSync(article, media, () => (fresh ??= articlesAPI.getArticle(article.id)))
 		},
 
 		// ── Image error placeholders ────────────────────────────────────────

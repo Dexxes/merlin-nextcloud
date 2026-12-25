@@ -56,8 +56,9 @@ function playerContent(source) {
  * @param {?Element} root Artikel-Container
  * @param {object} appContext appContext der aufrufenden Komponente (this.$.appContext), damit t() & Co. verfügbar sind
  * @param {Set<Element>} mounted Container der bereits gemounteten Player (vom Aufrufer gehalten)
+ * @param {?function(string): object} [positionSync] liefert zur Medien-URL den Positionsspeicher (siehe media-position.js)
  */
-export function mountInlineMedia(root, appContext, mounted) {
+export function mountInlineMedia(root, appContext, mounted, positionSync = null) {
 	for (const container of mounted) {
 		if (!container.isConnected) {
 			render(null, container)
@@ -79,6 +80,8 @@ export function mountInlineMedia(root, appContext, mounted) {
 		const vnode = h(MediaPlayer, {
 			content: playerContent(source),
 			posterUrl: figure.querySelector(':scope > img')?.src ?? '',
+			alwaysShowPlay: true,
+			positionSync: positionSync?.(source.getAttribute('data-media-src')) ?? null,
 			onStateChange: state => figure.classList.toggle(PLAYABLE_CLASS, !!state?.playable),
 		})
 		vnode.appContext = appContext

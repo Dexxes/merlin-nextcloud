@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Merlin Content-Filter: ard.de
+  Eingebettete ARD-Sounds-Player mitten im Artikel (z. B. die Folgen einer
+  Podcast-Reihe). Die Seite bettet sie erst per Skript ein; im HTML steht nur
+  ein div mit der Player-Adresse in data-v.
+-->
+<domain name="ard.de">
+
+  <media>
+    <inline type="ard-sounds"
+            container-xpath="//div[@data-v-type='Embed'][contains(@data-v,'ardsounds.de/embed/episode/')]"
+            host-allow="ard-mcdn.de akamaized.net akamaihd.net br.de wdr.de swr.de mdr.de ndr.de hr.de sr.de rbb-online.de radiobremen.de deutschlandfunk.de deutschlandradio.de dradio.de" />
+  </media>
+
+</domain>

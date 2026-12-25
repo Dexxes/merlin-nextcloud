@@ -6,6 +6,7 @@ namespace OCA\Merlin\Db;
 
 use JsonSerializable;
 use Merlin\Core\Domain\ArticleSnapshot;
+use Merlin\Core\Domain\InlineMediaPositions;
 use OCP\AppFramework\Db\Entity;
 
 /**
@@ -57,6 +58,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setMediaPosition(float $mediaPosition)
  * @method int getMediaUpdatedAt()
  * @method void setMediaUpdatedAt(int $mediaUpdatedAt)
+ * @method string|null getInlineMediaPositions()
+ * @method void setInlineMediaPositions(?string $inlineMediaPositions)
  * @method string|null getRequiresLoginDomain()
  * @method void setRequiresLoginDomain(?string $requiresLoginDomain)
  * @method string|null getRequiresLoginPage()
@@ -107,6 +110,8 @@ class Article extends Entity implements JsonSerializable {
 	protected $scrollUpdatedAt;
 	protected $mediaPosition;
 	protected $mediaUpdatedAt;
+	// JSON, siehe InlineMediaPositions.
+	protected $inlineMediaPositions;
 	// Gesetzt, wenn die Extraktion an einer Paywall scheiterte, für die der
 	// Nutzer keine (gültigen) Zugangsdaten hinterlegt hat (siehe
 	// Service\Login\PaywallLoginRequiredException, ArticleController::create()).
@@ -174,6 +179,7 @@ class Article extends Entity implements JsonSerializable {
 		$this->addType('scrollUpdatedAt', 'integer');
 		$this->addType('mediaPosition', 'float');
 		$this->addType('mediaUpdatedAt', 'integer');
+		$this->addType('inlineMediaPositions', 'string');
 		$this->addType('requiresLoginDomain', 'string');
 		$this->addType('requiresLoginPage', 'string');
 		$this->addType('isPaywalled', 'integer');
@@ -277,6 +283,7 @@ class Article extends Entity implements JsonSerializable {
 			'scrollUpdatedAt' => (int) ($this->getScrollUpdatedAt() ?? 0),
 			'mediaPosition'   => (float) ($this->getMediaPosition() ?? 0),
 			'mediaUpdatedAt'  => (int) ($this->getMediaUpdatedAt() ?? 0),
+			'inlineMediaPositions' => InlineMediaPositions::decode($this->getInlineMediaPositions()),
 			// null im Normalfall. Gesetzt: Client soll einen Login-Dialog für
 			// requiresLoginDomain anbieten (requiresLoginPage als Info-Link),
 			// danach das Speichern erneut anstoßen (POST /api/articles erneut,
