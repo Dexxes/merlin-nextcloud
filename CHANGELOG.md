@@ -18,6 +18,9 @@ All notable changes to Merlin are documented here. Format based on
 - Medium, beehiiv and Ghost publications on their own domain are recognised
   too. New filter for Ghost: signup boxes, subscribe and share buttons and the
   player controls are removed.
+- The support box links to the subscribe page of Substack, beehiiv and Ghost
+  publications, also on their own domain. Articles saved earlier need to be
+  fetched again. Needs the database migration.
 - ARD Sounds players embedded in ard.de articles are replaced by Merlin's own
   player, with the episode cover as poster and the episode title as caption.
 - Every player in the middle of an article remembers its own playback position,

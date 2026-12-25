@@ -99,12 +99,20 @@ namespace Merlin\SubstackTest {
 		. $button('https://spenden.example/unterstuetzen', 'Spenden')
 		. '<div class="teaser">Eigener Block</div><p>Letzter Absatz</p></div></div></article></body></html>';
 
+	$subscribe = static function (string $domain, string $html) use ($repo, $logger): ?string {
+		$class     = new \ReflectionClass(ContentExtractorService::class);
+		$extractor = $class->newInstanceWithoutConstructor();
+		$class->getProperty('contentFilters')->setValue($extractor, $repo());
+		$class->getProperty('logger')->setValue($extractor, $logger);
+		return $class->getMethod('detectPlatform')->invoke($extractor, $html, $domain, "https://$domain/p/x");
+	};
+
 	$run = static function (string $domain, string $html) use ($repo, $logger): array {
 		$class     = new \ReflectionClass(ContentExtractorService::class);
 		$extractor = $class->newInstanceWithoutConstructor();
 		$class->getProperty('contentFilters')->setValue($extractor, $repo());
 		$class->getProperty('logger')->setValue($extractor, $logger);
-		$class->getMethod('detectPlatform')->invoke($extractor, $html, $domain);
+		$class->getMethod('detectPlatform')->invoke($extractor, $html, $domain, "https://$domain/p/x");
 		return [
 			(string) $class->getMethod('applyPreFilters')->invoke($extractor, $html, $domain),
 			$class->getMethod('extractDomainMetadata')->invoke($extractor, $html, $domain, null, "https://$domain/p/x"),
@@ -181,6 +189,16 @@ namespace Merlin\SubstackTest {
 		$check(!str_contains($out, $drop), "entfernt: $drop");
 	}
 	$check(str_contains($out, 'Spenden') && str_contains($out, 'Absatz'), 'eigene Knöpfe und Text bleiben');
+
+	echo "Abo-Seite\n";
+	$store->xml = [];
+	foreach (['eigene.example', 'anna.substack.com'] as $domain) {
+		$check($subscribe($domain, $substack) === "https://$domain/subscribe", "Substack: $domain");
+	}
+	$ghost = '<html><head><meta name="generator" content="Ghost 6.84">%s</head><body></body></html>';
+	$check($subscribe('g.example', sprintf($ghost, '<script src="/portal.min.js" data-ghost="x"></script>')) === 'https://g.example/#/portal/signup', 'Ghost mit Mitgliedschaften');
+	$check($subscribe('g.example', sprintf($ghost, '')) === null, 'Ghost ohne Mitgliedschaften');
+	$check($subscribe('fremd.example', $page('https://cdn.example')) === null, 'sonstige Seite');
 
 	if ($failures > 0) {
 		echo "\n{$failures} Prüfung(en) fehlgeschlagen.\n";

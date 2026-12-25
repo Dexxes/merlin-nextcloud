@@ -19,7 +19,7 @@ namespace Merlin\Core\Domain;
  */
 final class Article implements \JsonSerializable {
 	/** Feldnamen ohne id, in der Reihenfolge der Spalten. */
-	public const FIELDS = ['userId', 'url', 'title', 'content', 'excerpt', 'author', 'authorUrl', 'authors', 'siteName', 'imageUrl', 'isRead', 'isFavorite', 'isArchived', 'readingTime', 'publishedAt', 'createdAt', 'updatedAt', 'archivedAt', 'isProcessing', 'category', 'scrollProgress', 'scrollUpdatedAt', 'mediaPosition', 'mediaUpdatedAt', 'inlineMediaPositions', 'requiresLoginDomain', 'requiresLoginPage', 'isPaywalled', 'paywallSubscribeUrl', 'unsupportedSiteDomain', 'siteIconUrl', 'fileId', 'fileMime', 'fileText'];
+	public const FIELDS = ['userId', 'url', 'title', 'content', 'excerpt', 'author', 'authorUrl', 'authors', 'siteName', 'imageUrl', 'isRead', 'isFavorite', 'isArchived', 'readingTime', 'publishedAt', 'createdAt', 'updatedAt', 'archivedAt', 'isProcessing', 'category', 'scrollProgress', 'scrollUpdatedAt', 'mediaPosition', 'mediaUpdatedAt', 'inlineMediaPositions', 'requiresLoginDomain', 'requiresLoginPage', 'isPaywalled', 'paywallSubscribeUrl', 'unsupportedSiteDomain', 'siteIconUrl', 'siteSubscribeUrl', 'fileId', 'fileMime', 'fileText'];
 
 	private ?int $id = null;
 	private string $userId = '';
@@ -54,6 +54,7 @@ final class Article implements \JsonSerializable {
 	private ?string $paywallSubscribeUrl = null;
 	private ?string $unsupportedSiteDomain = null;
 	private ?string $siteIconUrl = null;
+	private ?string $siteSubscribeUrl = null;
 	private ?int $fileId = null;
 	private ?string $fileMime = null;
 	private ?string $fileText = null;
@@ -343,6 +344,15 @@ final class Article implements \JsonSerializable {
 		return $this->siteIconUrl;
 	}
 
+	public function getSiteSubscribeUrl(): ?string {
+		return $this->siteSubscribeUrl;
+	}
+
+	public function setSiteSubscribeUrl(?string $siteSubscribeUrl): void {
+		$this->siteSubscribeUrl = $siteSubscribeUrl;
+		$this->changed['siteSubscribeUrl'] = true;
+	}
+
 	public function setSiteIconUrl(?string $siteIconUrl): void {
 		$this->siteIconUrl = $siteIconUrl;
 		$this->changed['siteIconUrl'] = true;
@@ -503,6 +513,7 @@ final class Article implements \JsonSerializable {
 			excerpt: $this->excerpt,
 			category: $this->category,
 			createdAt: $this->createdAt,
+			siteSubscribeUrl: $this->siteSubscribeUrl,
 		);
 	}
 }

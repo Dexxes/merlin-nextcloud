@@ -173,6 +173,7 @@ class ContentExtractorService {
 	 *   siteName: ?string,
 	 *   imageUrl: ?string,
 	 *   siteIconUrl: ?string,
+	 *   siteSubscribeUrl?: ?string,
 	 *   readingTime: int,
 	 *   publishedAt: ?\DateTime,
 	 *   category: ?string,
@@ -267,6 +268,7 @@ class ContentExtractorService {
 	 *   siteName: ?string,
 	 *   imageUrl: ?string,
 	 *   siteIconUrl: ?string,
+	 *   siteSubscribeUrl?: ?string,
 	 *   readingTime: int,
 	 *   publishedAt: ?\DateTime,
 	 *   category: ?string,
@@ -379,9 +381,9 @@ class ContentExtractorService {
 			$rawHtml = $genios['html'];
 		}
 
-		// Plattform unter eigener Domain (z. B. Substack): ab hier gilt deren
+		// Plattform (z. B. Substack): unter eigener Domain gilt ab hier deren
 		// Filter zusätzlich zu dem der Domain.
-		$this->detectPlatform($rawHtml, $domain);
+		$siteSubscribeUrl = $this->detectPlatform($rawHtml, $domain, $url);
 
 		// ── Step 2: Domain metadata extraction ───────────────────────────────
 		// Must run on the ORIGINAL HTML before any pre-filter stripping,
@@ -1015,6 +1017,7 @@ class ContentExtractorService {
 			'siteName'            => $siteName,
 			'imageUrl'            => $normalizedImageUrl,
 			'siteIconUrl'         => $siteIconUrl,
+			'siteSubscribeUrl'    => $siteSubscribeUrl,
 			'readingTime'         => $readingTime,
 			'publishedAt'         => $publishedAt,
 			'category'            => $domainMeta['category'],
@@ -3794,15 +3797,17 @@ class ContentExtractorService {
 	}
 
 	/**
-	 * Erkennt am Seiteninhalt Publikationen einer Plattform, die unter eigener
-	 * Domain laufen ($platforms.xml), und merkt für $domain deren Filter vor,
-	 * überlagert vom Filter der Domain selbst (falls vorhanden).
+	 * Erkennt am Seiteninhalt Publikationen einer Plattform ($platforms.xml).
+	 * Läuft sie unter eigener Domain, wird für $domain der Filter der Plattform
+	 * vorgemerkt, überlagert vom Filter der Domain selbst (falls vorhanden).
+	 *
+	 * @return ?string Abo-Seite der Publikation (Support-Box) oder null
 	 */
-	private function detectPlatform(string $html, string $domain): void {
+	private function detectPlatform(string $html, string $domain, string $url): ?string {
 		$this->platform = null;
 		$platforms      = $this->contentFilters->getPlatforms();
 		if ($platforms === [] || $domain === '' || trim($html) === '') {
-			return;
+			return null;
 		}
 
 		$prev = libxml_use_internal_errors(true);
@@ -3811,33 +3816,47 @@ class ContentExtractorService {
 		libxml_clear_errors();
 		libxml_use_internal_errors($prev);
 		$xpath = new \DOMXPath($dom);
+		$hits  = static function (string $expression) use ($xpath): bool {
+			$nodes = @$xpath->query($expression);
+			return $nodes !== false && $nodes->length > 0;
+		};
 
-		foreach ($platforms as $filter => $expressions) {
-			// Unter der Adresse der Plattform greift der Wildcard-Filter schon.
-			if (str_starts_with($filter, '_.') && str_ends_with($domain, substr($filter, 1))) {
+		foreach ($platforms as $filter => $platform) {
+			if (array_filter($platform['match'], $hits) === []) {
 				continue;
 			}
-			foreach ($expressions as $expression) {
-				$nodes = @$xpath->query($expression);
-				if ($nodes === false || $nodes->length === 0) {
-					continue;
-				}
-				$config = $this->contentFilters->getMerged($filter, $this->currentUserId);
-				if ($config === null) {
-					return;
-				}
-				$own = $this->contentFilters->getMerged($domain, $this->currentUserId);
-				if ($own !== null) {
-					$config = (new ContentFilterMerger($this->logger))->merge(
-						(string) $config->asXML(),
-						(string) $own->asXML(),
-						$domain
-					) ?? $own;
-				}
-				$this->platform = ['domain' => $domain, 'config' => $config];
-				return;
+			// Unter der Adresse der Plattform greift der Wildcard-Filter schon.
+			if (!(str_starts_with($filter, '_.') && str_ends_with($domain, substr($filter, 1)))) {
+				$this->applyPlatformFilter($filter, $domain);
 			}
+			$condition = $platform['subscribeIf'];
+			if ($platform['subscribe'] === null || ($condition !== null && !$hits($condition))) {
+				return null;
+			}
+			$parts  = parse_url($url);
+			$scheme = strtolower($parts['scheme'] ?? '');
+			if (!in_array($scheme, ['http', 'https'], true) || empty($parts['host'])) {
+				return null;
+			}
+			return $scheme . '://' . $parts['host'] . $platform['subscribe'];
 		}
+		return null;
+	}
+
+	private function applyPlatformFilter(string $filter, string $domain): void {
+		$config = $this->contentFilters->getMerged($filter, $this->currentUserId);
+		if ($config === null) {
+			return;
+		}
+		$own = $this->contentFilters->getMerged($domain, $this->currentUserId);
+		if ($own !== null) {
+			$config = (new ContentFilterMerger($this->logger))->merge(
+				(string) $config->asXML(),
+				(string) $own->asXML(),
+				$domain
+			) ?? $own;
+		}
+		$this->platform = ['domain' => $domain, 'config' => $config];
 	}
 
 	/**

@@ -39,10 +39,10 @@ interface ContentFilterSource {
 	public function getCaptionCreditPrefixes(): array;
 
 	/**
-	 * Plattformen mit eigenen Domains aus $platforms.xml: Filter-Schlüssel =>
-	 * Erkennungs-XPaths.
+	 * Plattformen mit eigenen Domains aus $platforms.xml je Filter-Schlüssel:
+	 * Erkennungs-XPaths und Pfad der Abo-Seite.
 	 *
-	 * @return array<string,list<string>>
+	 * @return array<string,array{match:list<string>,subscribe:?string,subscribeIf:?string}>
 	 */
 	public function getPlatforms(): array;
 

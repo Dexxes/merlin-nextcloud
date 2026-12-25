@@ -67,7 +67,7 @@ class ContentFilterRepository implements ContentFilterEditor {
 	/** Plattformen mit eigenen Domains, siehe getPlatforms(). */
 	private const PLATFORMS_FILE = '$platforms.xml';
 
-	/** @var ?array<string,list<string>> */
+	/** @var ?array<string,array{match:list<string>,subscribe:?string,subscribeIf:?string}> */
 	private ?array $platformsCache = null;
 
 	/**
@@ -400,11 +400,11 @@ class ContentFilterRepository implements ContentFilterEditor {
 	}
 
 	/**
-	 * Plattformen aus $platforms.xml: Filter-Schlüssel => XPath-Ausdrücke,
-	 * an denen ContentExtractorService eine Publikation der Plattform unter
-	 * eigener Domain erkennt. Leer, wenn die Datei fehlt.
+	 * Plattformen aus $platforms.xml je Filter-Schlüssel: XPath-Ausdrücke, an
+	 * denen ContentExtractorService eine Publikation der Plattform erkennt, und
+	 * der Pfad ihrer Abo-Seite. Leer, wenn die Datei fehlt.
 	 *
-	 * @return array<string,list<string>>
+	 * @return array<string,array{match:list<string>,subscribe:?string,subscribeIf:?string}>
 	 */
 	public function getPlatforms(): array {
 		if ($this->platformsCache !== null) {
@@ -430,11 +430,19 @@ class ContentFilterRepository implements ContentFilterEditor {
 			if (!$this->isValidDomain($filter)) {
 				continue;
 			}
+			$matches = [];
 			foreach ($node->match as $match) {
 				$expr = trim((string) $match['xpath']);
 				if ($expr !== '') {
-					$platforms[$filter][] = $expr;
+					$matches[] = $expr;
 				}
+			}
+			if ($matches !== []) {
+				$platforms[$filter] = [
+					'match'       => $matches,
+					'subscribe'   => trim((string) $node['subscribe']) ?: null,
+					'subscribeIf' => trim((string) $node['subscribe-if']) ?: null,
+				];
 			}
 		}
 		return $this->platformsCache = $platforms;

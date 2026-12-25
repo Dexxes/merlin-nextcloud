@@ -24,6 +24,7 @@ final class ArticleSnapshot {
 		private ?string $excerpt = null,
 		private ?string $category = null,
 		private ?\DateTimeInterface $createdAt = null,
+		private ?string $siteSubscribeUrl = null,
 	) {
 	}
 
@@ -45,6 +46,10 @@ final class ArticleSnapshot {
 
 	public function getSiteIconUrl(): ?string {
 		return $this->siteIconUrl;
+	}
+
+	public function getSiteSubscribeUrl(): ?string {
+		return $this->siteSubscribeUrl;
 	}
 
 	public function getContent(): ?string {
