@@ -410,18 +410,10 @@
 					</div>
 				</header>
 
-				<!-- Titel, die die VÖBB über Genios führt: Suche im Browser (genios.js). -->
-				<div v-if="geniosUrl" class="article-genios">
-					<NcButton
-						type="secondary"
-						:href="geniosUrl"
-						target="_blank"
-						rel="noopener noreferrer">
-						<template #icon>
-							<OpenInNew :size="18" />
-						</template>
-						{{ t('merlin', 'Search on Genios') }}
-					</NcButton>
+				<!-- Titel, die Genios führt: Suche bei der eigenen Bibliothek (genios.js). -->
+				<!-- Mit Paywall-Hinweis steht der Button im Kasten weiter unten. -->
+				<div v-if="geniosLinks.length && !hasPaywallNotice" class="article-genios">
+					<GeniosButton :links="geniosLinks" />
 				</div>
 
 				<div class="article-body" :class="{ 'has-native-media': mediaState.playable }">
@@ -445,12 +437,15 @@
 						 Analog zu PaywallWarningBanner in ArticleReaderView (iOS). -->
 					<NcNoteCard v-else-if="article.requiresLoginDomain" type="warning" class="article-paywall-notice">
 						<p>{{ t('merlin', 'This article may be behind a paywall on {domain}. The text below might be incomplete — store your subscription login for this site to let Merlin fetch the full article.', { domain: article.requiresLoginDomain }) }}</p>
-						<NcButton type="primary" @click="$emit('open-settings')">
-							<template #icon>
-								<Lock :size="18" />
-							</template>
-							{{ t('merlin', 'Manage subscriptions') }}
-						</NcButton>
+						<div class="article-paywall-notice-actions">
+							<NcButton type="primary" @click="$emit('open-settings')">
+								<template #icon>
+									<Lock :size="18" />
+								</template>
+								{{ t('merlin', 'Manage subscriptions') }}
+							</NcButton>
+							<GeniosButton :links="geniosLinks" />
+						</div>
 					</NcNoteCard>
 
 					<!-- isPaywalled ohne requiresLoginDomain: Bezahlartikel erkannt, aber die
@@ -460,6 +455,7 @@
 					<NcNoteCard v-else-if="article.isPaywalled" type="warning" class="article-paywall-notice">
 						<p>{{ t('merlin', 'This article is behind a paywall and could not be fetched in full.') }}</p>
 						<div class="article-paywall-notice-actions">
+							<GeniosButton :links="geniosLinks" />
 							<NcButton
 								v-if="article.paywallSubscribeUrl"
 								type="primary"
@@ -604,7 +600,8 @@ import CommentTextOutline from 'vue-material-design-icons/CommentTextOutline.vue
 import MediaPlayer from './MediaPlayer.vue'
 import { createPositionSync } from '../media-position.js'
 import { hideBrokenSupportBoxIcons, insertSupportBox } from '../support-box'
-import { geniosSearchUrl } from '../genios'
+import { geniosSearchUrl, selectedGeniosLibraries } from '../genios'
+import GeniosButton from './GeniosButton.vue'
 import { appendAuthorBoxes, authorBoxEntries, hideBrokenAuthorPhotos } from '../author-box'
 import { mountInlineMedia, unmountInlineMedia } from '../inline-media'
 import { splitHeroContent } from '../hero-content'
@@ -637,6 +634,7 @@ export default {
 	name: 'ArticleReader',
 
 	components: {
+		GeniosButton,
 		NcButton,
 		NcNoteCard,
 		ArrowLeft,
@@ -768,11 +766,21 @@ export default {
 			return appUrl(`/api/articles/${this.article.id}/pdf`)
 		},
 
-		...mapState(['settings', 'tags', 'loginCapableDomains', 'activeLoginDomains']),
+		...mapState(['settings', 'tags', 'loginCapableDomains', 'activeLoginDomains', 'geniosLibraries']),
 
-		geniosUrl() {
-			if (!this.activeLoginDomains || this.article.isProcessing || this.article.fileId) return null
-			return geniosSearchUrl(this.article, this.activeLoginDomains)
+		hasPaywallNotice() {
+			return !this.article.unsupportedSiteDomain && !!(this.article.requiresLoginDomain || this.article.isPaywalled)
+		},
+
+		// Ein Such-Link je Genios-Adresse der angehakten Bibliotheken.
+		geniosLinks() {
+			if (!this.activeLoginDomains || this.article.isProcessing || this.article.fileId) return []
+			const links = []
+			for (const library of selectedGeniosLibraries(this.settings?.geniosLibraries, this.geniosLibraries)) {
+				const url = geniosSearchUrl(this.article, this.activeLoginDomains, library.host)
+				if (url && !links.some(link => link.url === url)) links.push({ name: library.name, url })
+			}
+			return links
 		},
 
 		isArchivedFromStore() {
@@ -1870,6 +1878,25 @@ article {
 .article-paywall-notice :deep(button),
 .article-paywall-notice :deep(a) {
 	margin-top: 8px;
+}
+
+/* Hinweiskästen im dunklen Reader: die Farben von NcNoteCard und NcButton
+   folgen dem Theme der App, nicht dem des Readers, daher hier überschrieben. */
+.article-reader.dark-mode :deep(.notecard) {
+	--color-main-text: #e8e0d0;
+	--color-primary-element-light: #3a3326;
+	--color-primary-element-light-hover: #4a4130;
+	--color-primary-element-light-text: #f2ead9;
+	background-color: #241d0f !important;
+	color: var(--color-main-text) !important;
+}
+
+.article-reader.dark-mode :deep(.notecard__icon) {
+	color: #e0b04a;
+}
+
+.article-reader :deep(.notecard a.button-vue) {
+	color: var(--color-primary-element-light-text) !important;
 }
 
 .article-genios {

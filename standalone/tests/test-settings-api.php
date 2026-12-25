@@ -199,6 +199,15 @@ try {
 	[$status, $result] = $http('GET', '/api/report-backend/ping?url=' . rawurlencode('http://127.0.0.1:9/'), null, $bea);
 	check($status === 200 && in_array($result['status'] ?? null, ['error', 'auth', 'ok'], true), 'Ping liefert einen Status', json_encode($result));
 
+	echo "Genios\n";
+	[$status, $result] = $http('GET', '/api/genios-libraries', null, $bea);
+	$hosts = array_column($result['libraries'] ?? [], 'host', 'id');
+	check($status === 200 && ($hosts['bib-voebb/berlin-voebb'] ?? '') === 'bib-voebb.genios.de'
+		&& preg_grep('/^[a-z0-9-]+\.genios\.de$/', $hosts, PREG_GREP_INVERT) === [], 'Bibliotheksliste');
+	$http('PUT', '/api/settings', ['geniosLibraries' => '["bib-voebb/berlin-voebb"]', 'geniosAsked' => true], $bea);
+	[$status, $settings] = $http('GET', '/api/settings', null, $bea);
+	check(($settings['geniosLibraries'] ?? '') === '["bib-voebb/berlin-voebb"]' && ($settings['geniosAsked'] ?? null) === true, 'Auswahl gespeichert');
+
 	[$status, $caps] = $http('GET', '/api/capabilities');
 	$missing = array_diff(['retention', 'contentFilters', 'siteCredentials', 'reportBackend', 'pocketApi', 'comments', 'shares'], $caps['features'] ?? []);
 	check($status === 200 && $missing === [] && in_array('pwa', $caps['features'], true) && in_array('files', $caps['features'], true), 'capabilities melden die Funktionen', implode(', ', $missing));

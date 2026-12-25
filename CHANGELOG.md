@@ -7,6 +7,9 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Added
+- Content filter for articles from the GENIOS eBib (`*.genios.de`), saved with the
+  browser extension or app: headline, author, date and paragraphs instead of one
+  typewriter block, without the result list around it.
 - Web player: before playback starts, a "Resume at …" label shows where audio
   or video continues, as in the iOS app.
 - The playback position of an article's audio or video (including YouTube) is
@@ -15,13 +18,17 @@ All notable changes to Merlin are documented here. Format based on
   `mediaPosition` and `mediaUpdatedAt`. Videos in the middle of an article are
   not tracked.
 - "Search on Genios" button in the reader for paywalled newspapers and magazines that
-  Berlin's public libraries (VÖBB) offer through GENIOS. It opens the search in
-  the browser with the author and the publication week; you sign in with your own
-  library card. Not shown for sites where your own subscription login works.
+  public libraries offer through GENIOS. It appears once you tick a library you
+  have a card for (in the settings, or in the one-time dialog) and opens that
+  library's search in the browser with the author and the publication week; you
+  sign in yourself. Not shown for sites where your own subscription login works.
+  On paywalled articles the button sits in the paywall notice. New endpoint
+  `GET /api/genios-libraries` and settings `geniosLibraries` / `geniosAsked`.
 
 ### Fixed
-- ARD Mediathek season pages (e.g. `/serie/charite/staffel-5/…/5`) now play
-  video and list every episode of the season.
+- ARD Mediathek season pages now play video and list every episode of the season.
+- Notices in the reader (paywall, unsupported site) are dark in the reader's
+  dark mode.
 - steady.page posts no longer contain the screen-reader text "(Öffnet in neuem
   Fenster)" after every link, the sponsor ad or the membership button (new
   content filter).

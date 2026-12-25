@@ -491,6 +491,20 @@
 				</div>
 			</section>
 
+			<!-- ── Library card (Genios) ──────────────────────── -->
+			<section v-if="geniosLibraries.length" class="section">
+				<header class="section__head">
+					<span class="section__icon"><CardAccountDetailsOutline :size="18" /></span>
+					<div>
+						<h2 class="section__title">{{ t('merlin', 'Library card (Genios)') }}</h2>
+						<p class="section__desc">{{ t('merlin', 'With the Genios database, libraries give access to press articles that are otherwise restricted by a paywall.') }}</p>
+					</div>
+				</header>
+				<GeniosLibraryPicker
+					:selected="geniosSelectedIds"
+					@change="saveGeniosLibraries" />
+			</section>
+
 			<!-- ── About ───────────────────────────────────────── -->
 			<section class="section">
 				<header class="section__head">
@@ -583,6 +597,9 @@ import {
 	listSiteCredentials,
 	saveSiteCredential,
 } from '../api/siteCredentials.js'
+import CardAccountDetailsOutline from 'vue-material-design-icons/CardAccountDetailsOutline.vue'
+import GeniosLibraryPicker from './GeniosLibraryPicker.vue'
+import { selectedGeniosLibraries } from '../genios.js'
 
 // Kleine, abhängigkeitsfreie Hex<->HSL-Konvertierung, nur für clampAccentLightness()
 // unten gebraucht (Kontrastproblem: sehr helle Akzentfarben verschlucken das
@@ -662,7 +679,8 @@ export default {
 	components: {
 		BookOpen, Clock, ViewGrid, ArchiveClockOutline, Refresh, Check,
 		Inbox, Star, AlertCircleOutline, TagOutline, Close,
-		InformationOutline, LockOutline, SettingsPreview
+		InformationOutline, LockOutline, SettingsPreview,
+		CardAccountDetailsOutline, GeniosLibraryPicker
 	},
 
 	data() {
@@ -732,7 +750,7 @@ export default {
 	},
 
 	computed: {
-		...mapState(['settings', 'tags']),
+		...mapState(['settings', 'tags', 'geniosLibraries']),
 
 		tagRows() {
 			return flattenTree(this.tags)
@@ -796,6 +814,10 @@ export default {
 			return LICENCE_LABELS[raw] || raw
 		},
 
+		geniosSelectedIds() {
+			return selectedGeniosLibraries(this.localSettings.geniosLibraries, this.geniosLibraries).map(l => l.id)
+		},
+
 		/** Verbundene Domains zuerst, Rest alphabetisch (siehe credentials/availableDomains). */
 		paywallDomains() {
 			const byDomain = new Map(this.credentials.map(c => [c.domain, c]))
@@ -838,7 +860,7 @@ export default {
 	},
 
 	methods: {
-		...mapActions(['updateSettings', 'fetchTags', 'fetchLoginCapableDomains']),
+		...mapActions(['updateSettings', 'fetchTags', 'fetchLoginCapableDomains', 'saveGeniosLibraries']),
 
 		// Verhindert nahezu weiße/sehr helle Akzentfarben: Der schwebende Dock im Reader
 		// hat einen weißen/hellen Icon-Vordergrund bei dunklen Akzenten, aber bei sehr
@@ -1016,7 +1038,9 @@ export default {
 		},
 
 		resetAll() {
-			this.localSettings = { ...DEFAULTS }
+			// Der Bibliotheksausweis ist keine Leseeinstellung und bleibt.
+			const { geniosLibraries, geniosAsked } = this.localSettings
+			this.localSettings = { ...DEFAULTS, geniosLibraries, geniosAsked }
 			this.saveSettings()
 		},
 

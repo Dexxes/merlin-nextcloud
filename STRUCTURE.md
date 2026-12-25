@@ -344,6 +344,7 @@ nextcloud/
 core/                          # Composer-Paket merlin/core, Namespace Merlin\Core\
 ├── composer.json
 ├── resources/
+│   ├── genios-libraries.json         # Bibliotheken mit GENIOS eBib (id, name, host), GET /api/genios-libraries
 │   └── url-shorteners.json           # bekannte Shortener/Tracker, vor dem Abruf aufgelöst
 ├── src/
 │   ├── ContentFilter/
@@ -355,6 +356,7 @@ core/                          # Composer-Paket merlin/core, Namespace Merlin\Co
 │   │   └── ContentFilterTrace.php        # Trefferzähler für den Testlauf
 │   ├── Extraction/
 │   │   ├── ContentExtractorService.php   # Abruf, Readability, Content-Filter, Metadaten, Bilder, Paywall
+│   │   ├── GeniosLayout.php              # GENIOS-eBib-Seite auf den Artikel reduzieren (<pre> → Absätze)
 │   │   ├── UnsupportedSiteException.php
 │   │   ├── Http/SsrfSafeResolver.php     # SSRF-Schutz (Trait), auch für PDF-Proxy und Support-Box
 │   │   ├── Media/                        # Audio/Video, siehe Abschnitt "Medien-Provider" unten
@@ -749,7 +751,7 @@ frontend/src/
 ├── personal-main.js         # Einstiegspunkt persönliche Einstellungen
 ├── support-box.js / .css    # Support-Infobox (Abo-/Spendenlink, Seiten-Icon als eigene Spalte über die volle Boxhöhe) zur Lesezeit zwischen zwei Absätze setzen (data-hl-exclude); hideBrokenSupportBoxIcons() entfernt nicht ladbare Icons nach dem Rendern
 ├── inline-media.js / .css  # Legt auf jede figure.merlin-inline-media (Video mitten im Text) einen MediaPlayer (data-hl-exclude), idempotent nach jedem Rendern
-├── genios.js                # Such-Link „Bei Genios suchen“ (VÖBB-Zugang): Domainliste, Autor oder Überschriftwörter, Zeitraum; Gegenstück in merlin-ios, Test: frontend/tools/test-genios.mjs
+├── genios.js                # Such-Link „Bei Genios suchen“ (Zugang der angehakten Bibliothek): Domainliste, Autor oder Überschriftwörter, Zeitraum; Gegenstück in merlin-ios, Test: frontend/tools/test-genios.mjs
 ├── highlight-engine.js      # Framework-unabhängige Logik zum Setzen/Wiederfinden von Textmarkierungen im DOM
 ├── pdf-highlights.js        # Markierungen in PDFs: Seite + normierte Rechtecke aus der Auswahl im Text-Layer, Zeichnen in .merlin-pdf-hl-layer
 ├── comment-session.js       # Kommentar-Zustand + SSE-Verbindung
@@ -783,6 +785,9 @@ frontend/src/
     ├── MediaPlayer.vue            # Audio-/Video-Player (HLS, Datei, Embed), siehe "Medien-Provider"
     ├── PdfViewer.vue              # Eingebettete PDF-Vorschau (pdf.js, lazy) für PDF-Artikel; lädt über den PdfProxyService-Endpunkt; Text-Layer + Markierungs-Ebene je Seite
     ├── PdfCard.vue                # Fallback-Karte „PDF öffnen“, wenn die Vorschau nicht lädt
+    ├── GeniosButton.vue          # „Bei Genios suchen“, bei mehreren Bibliotheken als Menü
+    ├── GeniosLibraryPicker.vue   # Bibliotheken zum Anhaken (Einstellungen und Dialog)
+    ├── GeniosLibraryDialog.vue   # einmalige Frage nach dem Bibliotheksausweis
     ├── Settings.vue
     ├── SettingsPreview.vue
     ├── admin/               # Content-Filter-Verwaltung (instanzweit)
