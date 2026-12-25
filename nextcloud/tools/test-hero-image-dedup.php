@@ -695,6 +695,17 @@ $checkFigcaption(
 	null
 );
 
+// kontextwochenzeitung.de: TYPO3-Renditions mit Dateiname statt Asset-ID.
+if ($imagesMatchForDedup->invoke(
+	$service,
+	'https://www.kontextwochenzeitung.de/fileadmin/_processed_/0/4/csm_GKN_Scatti_Celeri-20240519-WA0043_116316e878.jpg',
+	'https://www.kontextwochenzeitung.de/fileadmin/_processed_/0/4/csm_GKN_Scatti_Celeri-20240519-WA0043_d82b9fe93c.jpg'
+)) {
+	$passed++;
+} else {
+	$failures[] = 'TYPO3-Renditions mit Dateiname gelten als gleiches Bild (kontextwochenzeitung.de)';
+}
+
 echo "\n" . str_repeat('─', 72) . "\n";
 if ($failures === []) {
 	echo "\033[32mAlle " . $passed . " Prüfungen bestanden.\033[0m\n";

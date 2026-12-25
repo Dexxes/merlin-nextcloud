@@ -590,7 +590,7 @@ class ContentExtractorService {
 			// converts the surviving placeholders back once Readability is done.
 			// Newsletter-Layouts vorher zu einem Artikel zusammensetzen, sonst
 			// behielte Readability nur eine ihrer Tabellen (siehe EmailLayout).
-			$readabilityInput = $this->protectHorizontalRules((new ArchiveTodayLayout())->flatten((new EmailLayout())->flatten($rawHtml), $url));
+			$readabilityInput = $this->protectHorizontalRules((new ArchiveTodayLayout())->flatten((new Typo3Layout())->flatten((new EmailLayout())->flatten($rawHtml)), $url));
 
 			// Normalise quote structures before Readability:
 			//   1. Domain-specific <quotes> rules from the content-filter XML
@@ -2010,8 +2010,10 @@ class ContentExtractorService {
 			// Basis-Asset-ID, z. B. "csm_585333926_c7e56823e5.jpg" (og:image) vs.
 			// "csm_585333926_caaa07ccb1.jpg" (Content-<figure>) - beide Renditions
 			// derselben Aufnahme. Den Hash entfernen, damit beide auf dieselbe
-			// Basis-ID normalisieren.
-			$url = preg_replace('/(csm_\d+)_[0-9a-f]{6,}(\.\w+)$/i', '$1$2', $url) ?? $url;
+			// Basis-ID normalisieren. Statt der Asset-ID kann dort auch der
+			// Dateiname stehen (kontextwochenzeitung.de,
+			// "csm_GKN_Scatti_Celeri-…_d82b9fe93c.jpg").
+			$url = preg_replace('#(csm_[^/]+)_[0-9a-f]{10}(\.\w+)$#i', '$1$2', $url) ?? $url;
 
 			// taz.de-Bildserver: Pfadschema "/picture/<artikel-id>/<breite>/<dateiname>.<ext>"
 			// liefert je nach Einbettung unterschiedliche Renditions UND unterschiedliche

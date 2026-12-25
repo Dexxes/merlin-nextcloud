@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<domain name="kontextwochenzeitung.de">
+
+  <pre-filter>
+    <remove class="pleaseleft" />
+    <remove class="news-related" />
+    <remove class="socials-label" />
+  </pre-filter>
+
+  <images>
+    <caption container-xpath="//figure[contains(@class,'mediaelement')]" caption-xpath=".//figcaption" />
+    <caption container-xpath="//figure[@class='image']" caption-xpath=".//figcaption" />
+  </images>
+
+  <metadata>
+    <image xpath="//meta[@property='og:image']/@content" />
+  </metadata>
+
+</domain>
