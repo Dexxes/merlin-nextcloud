@@ -44,6 +44,9 @@ class InlineMediaService {
 	/** Klasse der Figure im Content. */
 	public const FIGURE_CLASS = 'merlin-inline-media';
 
+	/** Zusatzklasse einer Figure mit Audio statt Video. */
+	public const AUDIO_CLASS = 'merlin-inline-media--audio';
+
 	/** Klasse des Quellen-Markers in der Figure. */
 	public const SOURCE_CLASS = 'merlin-inline-media-source';
 
@@ -124,8 +127,12 @@ class InlineMediaService {
 				}
 
 				$poster = null;
-				if (trim((string) ($rule['type'] ?? '')) === 'green-video') {
+				$title = '';
+				$type  = trim((string) ($rule['type'] ?? ''));
+				if ($type === 'green-video') {
 					[$result, $poster] = $this->resolveGreenVideo($container, trim((string) ($rule['license-key'] ?? '')), $allowedHosts);
+				} elseif ($type === 'ard-sounds') {
+					[$result, $poster, $title] = $this->resolveArdSounds($container, $allowedHosts);
 				} else {
 					$result = $this->resolveArdPlayer($container, $xpath, $articleUrl, $allowedHosts);
 				}
@@ -137,7 +144,7 @@ class InlineMediaService {
 				$caption      = $captionNodes instanceof \DOMNodeList ? $this->captionText($captionNodes) : '';
 
 				$ref    = count($media);
-				$figure = $this->buildFigure($dom, $ref, $poster ?? $this->posterImage($container, $xpath, $articleUrl), $caption);
+				$figure = $this->buildFigure($dom, $ref, $result->kind, $poster ?? $this->posterImage($container, $xpath, $articleUrl), $caption !== '' ? $caption : $title);
 				$container->parentNode->replaceChild($figure, $container);
 				$media[$ref] = $result;
 
@@ -395,6 +402,66 @@ class InlineMediaService {
 	}
 
 	/**
+	 * ARD Sounds (vormals ARD Audiothek), eingebettet z. B. bei ard.de: die
+	 * Adresse des Einbettungs-Players (…/embed/episode/urn:ard:episode:…) steht
+	 * in einem Attribut des Containers (ard.de: data-v als JSON, sonst
+	 * iframe src). Die öffentliche Audiothek-API liefert dazu Audiodatei, Titel
+	 * und das quadratische Cover, das der Player zeigt.
+	 *
+	 * @param list<string> $allowedHosts Hosts der Audiodatei
+	 * @return array{0: MediaResult|null, 1: array{src: string, alt: string}|null, 2: string}
+	 */
+	private function resolveArdSounds(\DOMElement $container, array $allowedHosts): array {
+		$urn = null;
+		foreach ([$container, ...iterator_to_array($container->getElementsByTagName('*'))] as $element) {
+			foreach ($element->attributes as $attribute) {
+				if (preg_match('#ardsounds\.de/embed/episode/(urn:ard:[a-z-]+:[a-f0-9]+)#', $attribute->value, $m) === 1) {
+					$urn = $m[1];
+					break 2;
+				}
+			}
+		}
+		if ($urn === null || $allowedHosts === []) {
+			return [null, null, ''];
+		}
+
+		try {
+			$data = $this->http->getJson('https://api.ardaudiothek.de/items/' . $urn);
+		} catch (\Throwable $e) {
+			$this->logger->info('InlineMediaService: ARD-Sounds-Folge nicht ladbar', ['urn' => $urn, 'exception' => $e]);
+			return [null, null, ''];
+		}
+
+		$item = is_array($data['data']['item'] ?? null) ? $data['data']['item'] : [];
+		$url  = null;
+		foreach (is_array($item['audios'] ?? null) ? $item['audios'] : [] as $audio) {
+			if (is_string($audio['url'] ?? null) && VariantHelper::isHttpsUrlOnDomain($audio['url'], $allowedHosts)) {
+				$url = $audio['url'];
+				break;
+			}
+		}
+		if ($url === null) {
+			return [null, null, ''];
+		}
+
+		$title  = is_string($item['title'] ?? null) ? trim($item['title']) : '';
+		$poster = null;
+		foreach (['url1X1', 'url'] as $key) {
+			$image = $item['image'][$key] ?? null;
+			if (is_string($image)) {
+				$image = str_replace('{width}', '800', $image);
+				if (VariantHelper::isHttpsUrlOnDomain($image, ['ardmediathek.de', 'ardaudiothek.de'])) {
+					$poster = ['src' => $image, 'alt' => $title];
+					break;
+				}
+			}
+		}
+
+		$delivery = VariantHelper::looksLikeHlsUrl($url) ? MediaResult::DELIVERY_HLS : MediaResult::DELIVERY_FILE;
+		return [MediaResult::single(MediaResult::KIND_AUDIO, $delivery, $url), $poster, $title];
+	}
+
+	/**
 	 * Erstes echtes Bild im Container (data:-Platzhalter der Player-Overlays
 	 * übersprungen).
 	 *
@@ -422,9 +489,11 @@ class InlineMediaService {
 	/**
 	 * @param array{src: string, alt: string}|null $poster
 	 */
-	private function buildFigure(\DOMDocument $dom, int $ref, ?array $poster, string $caption): \DOMElement {
+	private function buildFigure(\DOMDocument $dom, int $ref, string $kind, ?array $poster, string $caption): \DOMElement {
 		$figure = $dom->createElement('figure');
-		$figure->setAttribute('class', self::FIGURE_CLASS . ' ' . self::SURVIVAL_CLASS . ' ' . self::REF_CLASS_PREFIX . $ref);
+		$figure->setAttribute('class', self::FIGURE_CLASS . ' ' . self::SURVIVAL_CLASS . ' ' . self::REF_CLASS_PREFIX . $ref
+			// Audio zeigt sein Cover weiter, die Reader erkennen es daran.
+			. ($kind === MediaResult::KIND_AUDIO ? ' ' . self::AUDIO_CLASS : ''));
 		if ($poster !== null) {
 			$img = $dom->createElement('img');
 			$img->setAttribute('src', $poster['src']);

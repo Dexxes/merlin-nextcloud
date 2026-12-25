@@ -7,6 +7,11 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Added
+- ARD Sounds players embedded in ard.de articles are replaced by Merlin's own
+  player, with the episode cover as poster and the episode title as caption.
+- Every player in the middle of an article remembers its own playback position,
+  synced across devices: `PUT …/media-position` accepts `media` (the file's
+  URL), articles carry `inlineMediaPositions`. Needs the database migration.
 - Content filter for articles from the GENIOS eBib (`*.genios.de`), saved with the
   browser extension or app: headline, author, date and paragraphs instead of one
   typewriter block, without the result list around it.
@@ -15,8 +20,7 @@ All notable changes to Merlin are documented here. Format based on
 - The playback position of an article's audio or video (including YouTube) is
   remembered and synced across devices. It follows the "save reading progress"
   setting. New endpoint `PUT /api/articles/{id}/media-position`; articles carry
-  `mediaPosition` and `mediaUpdatedAt`. Videos in the middle of an article are
-  not tracked.
+  `mediaPosition` and `mediaUpdatedAt`.
 - "Search on Genios" button in the reader for paywalled newspapers and magazines that
   public libraries offer through GENIOS. It appears once you tick a library you
   have a card for (in the settings, or in the one-time dialog) and opens that

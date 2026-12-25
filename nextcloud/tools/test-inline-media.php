@@ -251,6 +251,37 @@ namespace {
 	$ok(!str_contains($content, 'merlin-hero-image'), 'b) kein zusätzliches Hero-Bild mit demselben Standbild');
 	$ok(($b['imageUrl'] ?? $b['image'] ?? null) !== null, 'b) Vorschaubild für die Artikelliste bleibt gesetzt', var_export(array_keys($b), true));
 
+	// ══════════════════════════════════════════════════════════════════════════
+	echo "\n\033[1m4. ARD-Sounds-Player (ard.de)\033[0m\n";
+
+	$urn   = 'urn:ard:episode:858d45174ce31184';
+	$api   = 'https://api.ardaudiothek.de/items/' . $urn;
+	$mp3   = 'https://ndr-podcast.ard-mcdn.de/progressive/2026/1102/AU-20261102-1730-3100.mp3';
+	$cover = 'https://api.ardmediathek.de/image-service/images/urn:ard:image:c5b4ff6cfc61064f?w={width}';
+	$item  = ['data' => ['item' => [
+		'title'  => 'Der Hype ist real (1/5)',
+		'audios' => [['url' => $mp3]],
+		'image'  => ['url1X1' => $cover],
+	]]];
+	$embed = '<div class="columns"><div class="v-instance" data-v="' . htmlspecialchars(json_encode([
+		'embed_url' => 'https://www.ardsounds.de/embed/episode/' . $urn,
+	], JSON_UNESCAPED_SLASHES), ENT_QUOTES) . '" data-v-type="Embed"></div></div>';
+
+	$ardConfig = (new BundleOnlyRepository())->getMerged('ard.de');
+	$ardHttp   = new StubHttpClient([$api => $item]);
+	$ard       = (new InlineMediaService($ardHttp, new NullLogger()));
+	$found     = $ard->replace($page('https://www.ard.de/og.jpg', $paragraph(1) . $embed . $paragraph(2)), 'https://www.ard.de/kultur/x.html', $ardConfig);
+	$audio     = $found['media'][0] ?? null;
+	$ok($ardHttp->requested === [$api], 'Folge bei der Audiothek-API erfragt', var_export($ardHttp->requested, true));
+	$ok($audio?->kind === MediaResult::KIND_AUDIO && $audio->defaultUrl() === $mp3, 'mp3 als Audioquelle');
+	$ok(str_contains($found['html'], 'merlin-inline-media--audio'), 'Figure ist als Audio markiert');
+	$ok(str_contains($found['html'], str_replace('{width}', '800', $cover)), 'quadratisches Cover als Poster');
+	$ok(str_contains($found['html'], '<figcaption>Der Hype ist real (1/5)</figcaption>'), 'Folgentitel als Bildunterschrift');
+
+	$bad = ['data' => ['item' => ['audios' => [['url' => 'https://evil.example/a.mp3']]]]];
+	$res = (new InlineMediaService(new StubHttpClient([$api => $bad]), new NullLogger()))->replace($page('https://www.ard.de/og.jpg', $embed), 'https://www.ard.de/x.html', $ardConfig);
+	$ok($res['media'] === [], 'Audiodatei von fremdem Host wird nicht übernommen');
+
 	echo "\n" . str_repeat('─', 72) . "\n";
 	$total = $passed + count($failures);
 	if ($failures === []) {

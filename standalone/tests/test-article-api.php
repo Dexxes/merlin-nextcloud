@@ -197,6 +197,11 @@ try {
 	check(($media['mediaPosition'] ?? null) === 75.5 && ($media['mediaUpdatedAt'] ?? null) === 1767225600000, 'PUT …/media-position', json_encode($media));
 	[, $stale] = $http('PUT', "/api/articles/{$textId}/media-position", ['position' => 5, 'updatedAt' => 1767225500000], $admin);
 	check(($stale['mediaPosition'] ?? null) === 75.5, 'PUT …/media-position: älterer Stand wird verworfen', json_encode($stale));
+	$episode = 'https://ndr-podcast.ard-mcdn.de/progressive/folge1.mp3';
+	[, $inline] = $http('PUT', "/api/articles/{$textId}/media-position", ['media' => $episode, 'position' => 12, 'updatedAt' => 1767225600000], $admin);
+	check(($inline['inlineMediaPositions'][$episode]['position'] ?? null) == 12 && ($inline['mediaPosition'] ?? null) === 75.5, 'PUT …/media-position: Player im Text, Aufmacher unberührt', json_encode($inline));
+	[, $older] = $http('PUT', "/api/articles/{$textId}/media-position", ['media' => $episode, 'position' => 3, 'updatedAt' => 1767225500000], $admin);
+	check(($older['inlineMediaPositions'][$episode]['position'] ?? null) == 12, 'PUT …/media-position: älterer Stand je Player wird verworfen', json_encode($older));
 	[, $renamed] = $http('PUT', "/api/articles/{$textId}", ['title' => 'Umbenannt', 'isRead' => false], $admin);
 	check(($renamed['title'] ?? null) === 'Umbenannt' && ($renamed['isRead'] ?? null) === false && ($renamed['scrollProgress'] ?? null) === 1, 'PUT /api/articles/{id}', json_encode($renamed));
 	[, $favorites] = $http('GET', '/api/articles?isFavorite=true', null, $admin);

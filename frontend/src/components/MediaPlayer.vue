@@ -89,7 +89,7 @@
 			<!-- Großer Play-Knopf über dem Bild, solange pausiert (bei Audio
 				mit Cover nur zum Fortsetzen an der gemerkten Stelle). -->
 			<button
-				v-if="paused && (kind === 'video' || (posterUrl && resumeFrom))"
+				v-if="paused && (kind === 'video' || (posterUrl && (resumeFrom || alwaysShowPlay)))"
 				type="button"
 				class="media-stage-bigplay"
 				:title="t('merlin', 'Play')"
@@ -247,6 +247,12 @@ export default {
 		// Player sitzt an der Stelle des Hero-Bilds (Reader): volle
 		// Artikelbreite statt der 720px-Begrenzung.
 		hero: {
+			type: Boolean,
+			default: false,
+		},
+		// Großer Play-Knopf auch bei noch nicht gehörtem Audio mit Cover: mitten
+		// im Text sähe der Player sonst wie ein bloßes Bild aus.
+		alwaysShowPlay: {
 			type: Boolean,
 			default: false,
 		},

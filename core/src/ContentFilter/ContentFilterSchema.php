@@ -62,7 +62,7 @@ final class ContentFilterSchema {
 	 * Erlaubte Werte für <media><inline type="…"> (Videos mitten im
 	 * Artikeltext, siehe Media\InlineMediaService).
 	 */
-	public const MEDIA_INLINE_TYPES = ['ard-player', 'green-video'];
+	public const MEDIA_INLINE_TYPES = ['ard-player', 'ard-sounds', 'green-video'];
 
 	/**
 	 * Erlaubte Werte für <metadata><author-image|author-bio from="…">: wo der
