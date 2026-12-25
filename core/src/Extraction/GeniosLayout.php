@@ -8,8 +8,9 @@ namespace Merlin\Core\Extraction;
  * Artikel aus der GENIOS eBib (bib-<bibliothek>.genios.de): Der Text steht in
  * <div id="content"> als Folge von <pre>-Blöcken (gray = Quelle und Datum,
  * boldLarge = Überschrift, bold = Vorspann, italic = Autor, text = Fließtext
- * mit Leerzeilen zwischen den Absätzen). Drumherum liegen Trefferliste und
- * Inhaltsverzeichnis des Hefts.
+ * mit Leerzeilen zwischen den Absätzen; im Fließtext teils <div class="doc-box">
+ * als Infokasten und <div class="doc-image"> als Bildunterschrift ohne Bild).
+ * Drumherum liegen Trefferliste und Inhaltsverzeichnis des Hefts.
  *
  * Readability machte daraus einen Block in Schreibmaschinenschrift samt
  * fremden Überschriften. Deshalb wird die Seite vor allem anderen durch ein
@@ -53,14 +54,18 @@ class GeniosLayout {
 			if ($text === '') {
 				continue;
 			}
-			if ($class === 'gray' && $source === '') {
-				// „WELTplus vom 24.12.2026, 15:13:00 / Plus“
-				$source = trim((string) preg_split('/\s+vom\s+|\s*\/\s*/u', $text)[0]);
-				$published = $this->date($text);
+			if ($class === 'gray') {
+				// „WELTplus vom 24.12.2026, 15:13:00 / Plus“. Spätere graue Blöcke
+				// sind Bildunterschriften zu Bildern, die Genios nicht mitliefert.
+				if ($source === '') {
+					$source = trim((string) preg_split('/\s+vom\s+|\s*\/\s*/u', $text)[0]);
+					$published = $this->date($text);
+				}
 			} elseif ($class === 'boldLarge' && $headline === '') {
 				$headline = $this->line($text);
-				// Was bis hierhin Fließtext war, ist die Dachzeile.
-				$kicker = $this->line(strip_tags(implode(' ', $body)));
+				// Was bis hierhin Fließtext war, ist die Dachzeile. Davor steht
+				// teils das Ressort („Wissenschaft/Mensch“).
+				$kicker = $this->line(html_entity_decode(strip_tags((string) end($body)), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 				$body   = [];
 			} elseif ($class === 'italic' && $author === '') {
 				$author = $this->line($text);
@@ -68,7 +73,7 @@ class GeniosLayout {
 				if ($class === 'bold' && $lead === '') {
 					$lead = $this->line($text);
 				}
-				array_push($body, ...$this->paragraphs($pre));
+				array_push($body, ...$this->blocks($pre));
 			}
 		}
 		if ($headline === '' || $body === []) {
@@ -95,26 +100,45 @@ class GeniosLayout {
 		];
 	}
 
-	/** @return list<string> Die Absätze eines <pre>-Blocks als HTML. */
-	private function paragraphs(\DOMElement $pre): array {
-		$raw = '';
-		foreach ($pre->childNodes as $node) {
-			// Nur Fettdruck bleibt, er trägt die Zwischenüberschriften.
+	/** @return list<string> Absätze, Zwischenüberschriften und Infokästen eines <pre>-Blocks. */
+	private function blocks(\DOMElement $element, bool $inBox = false): array {
+		$blocks = [];
+		$raw    = '';
+		foreach ($element->childNodes as $node) {
+			$class = $node instanceof \DOMElement ? $node->getAttribute('class') : '';
+			if ($class === 'doc-image') {
+				continue;
+			}
+			if ($class === 'doc-box') {
+				array_push($blocks, ...$this->paragraphs($raw, $inBox));
+				$blocks[] = '<div class="merlin-infobox">' . implode("\n", $this->blocks($node, true)) . '</div>';
+				$raw = '';
+				continue;
+			}
+			// Nur Fettdruck bleibt; hervorgehobene Suchbegriffe (<em>) sind bloßer Text.
 			$raw .= $node->nodeName === 'b'
 				? "\x01" . $node->textContent . "\x02"
 				: $node->textContent;
 		}
+		array_push($blocks, ...$this->paragraphs($raw, $inBox));
+		return $blocks;
+	}
 
+	/** @return list<string> */
+	private function paragraphs(string $raw, bool $inBox): array {
 		$paragraphs = [];
 		// Manche Zeitungen trennen Absätze nur durch einen Zeilenumbruch.
 		foreach (preg_split('/\R+/u', $raw) ?: [] as $part) {
-			$part = trim($part);
+			// „Elektromobilität .“: Lücke, die ein entfernter Link hinterlässt.
+			$part = trim((string) preg_replace('/(?<=\p{L}) (?=[.,](\s|$))/u', '', $part));
 			if ($part === '' || preg_match(self::PROMO, $part) === 1) {
 				continue;
 			}
-			// Ganz fett: Zwischenüberschrift.
-			if (preg_match('/^\x01([^\x01\x02]+)\x02$/u', $part, $match) === 1) {
-				$paragraphs[] = '<h2>' . $this->escape($this->line($match[1])) . '</h2>';
+			// Zwischenüberschrift: ganz fett oder eine kurze Zeile ohne Satzzeichen am Ende.
+			$bold = preg_match('/^\x01([^\x01\x02]+)\x02$/u', $part, $match) === 1;
+			$short = mb_strlen($part) <= 70 && preg_match('/[.!?:;,…"“”»«)\x01\x02–-]$/u', $part) !== 1;
+			if (!$inBox && ($bold || $short)) {
+				$paragraphs[] = '<h2>' . $this->escape($this->line($bold ? $match[1] : $part)) . '</h2>';
 				continue;
 			}
 			// Ohne Leerzeichen angehängter fetter Schluss: die Autorenzeile („… NameName<b>berichtet …</b>“).
