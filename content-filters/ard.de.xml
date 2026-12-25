@@ -7,6 +7,17 @@
 -->
 <domain name="ard.de">
 
+  <pre-filter>
+    <!-- Kopf: Label, Dachzeile, Überschrift und „Stand:“ zeigt der Reader
+         selbst; der Vorspann (article-head__shorttext) bleibt. -->
+    <remove xpath="//div[contains(@class,'article-head__title')]" />
+    <!-- Sprungmarke am Ende. -->
+    <remove xpath="//h3[normalize-space()='Zurück zur Übersicht']" />
+    <!-- Credits-Kasten: als Infokasten, ohne das Senderlogo. -->
+    <remove xpath="//div[contains(@class,'infobox__image')]" />
+    <infobox xpath="//div[div[contains(@class,'infobox')]]" />
+  </pre-filter>
+
   <media>
     <inline type="ard-sounds"
             container-xpath="//div[@data-v-type='Embed'][contains(@data-v,'ardsounds.de/embed/episode/')]"
