@@ -15,6 +15,9 @@ All notable changes to Merlin are documented here. Format based on
 - WordPress sites are recognised the same way. Captions of the classic editor
   stay with their image, and Jetpack share bars, related posts and subscribe
   boxes are removed.
+- Medium, beehiiv and Ghost publications on their own domain are recognised
+  too. New filter for Ghost: signup boxes, subscribe and share buttons and the
+  player controls are removed.
 - ARD Sounds players embedded in ard.de articles are replaced by Merlin's own
   player, with the episode cover as poster and the episode title as caption.
 - Every player in the middle of an article remembers its own playback position,
@@ -38,6 +41,7 @@ All notable changes to Merlin are documented here. Format based on
   `GET /api/genios-libraries` and settings `geniosLibraries` / `geniosAsked`.
 
 ### Fixed
+- beehiiv: the filter removed the whole article text on current pages.
 - ARD Mediathek season pages now play video and list every episode of the season.
 - Notices in the reader (paywall, unsupported site) are dark in the reader's
   dark mode.

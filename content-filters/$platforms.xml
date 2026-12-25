@@ -25,3 +25,17 @@
 	<match xpath="//link[@rel='https://api.w.org/']" />
 	<match xpath="//link[@rel='stylesheet'][contains(@href,'/wp-content/themes/')]" />
 </platform>
+
+<platform filter="_.medium.com">
+	<!-- App-Verweis, den jede Medium-Seite trägt. -->
+	<match xpath="//meta[@property='al:android:package'][@content='com.medium.reader']" />
+</platform>
+
+<platform filter="_.beehiiv.com">
+	<!-- Artikelgerüst von beehiiv samt Bildern von media.beehiiv.com. -->
+	<match xpath="//*[@id='content-blocks'][//img[contains(@src,'media.beehiiv.com')] or //meta[contains(@content,'media.beehiiv.com')]]" />
+</platform>
+
+<platform filter="_.ghost.io">
+	<match xpath="//meta[@name='generator'][starts-with(@content,'Ghost ')]" />
+</platform>

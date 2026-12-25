@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * Testharness für die Erkennung von Plattformen unter eigener Domain
- * (content-filters/$platforms.xml) samt Substack- und WordPress-Filter.
+ * (content-filters/$platforms.xml) samt Substack-, WordPress-, Medium-, beehiiv- und Ghost-Filter.
  *
  * Aufruf: php core/tests/test-platforms.php
  *
@@ -160,6 +160,27 @@ namespace Merlin\SubstackTest {
 	$check(count($repo()->getMerged('_.wordpress.com')->images->caption) === 1, 'Regel für Bildunterschriften vorhanden');
 	[$out] = $run('blog.example', $wp('<link rel="stylesheet" href="/style.css">'));
 	$check(str_contains($out, 'Teilen-Leiste'), 'ohne WordPress-Merkmal greift der Filter nicht');
+
+	echo "Medium\n";
+	$pre = static fn (string $head, string $body): string => $run('blog.example', "<html><head>$head</head><body><article>$body<p>Absatz</p></article></body></html>")[0];
+	$out = $pre('<meta property="al:android:package" content="com.medium.reader">', '<h2>Related</h2>');
+	$check(!str_contains($out, 'Related') && str_contains($out, 'Absatz'), 'erkannt am App-Verweis');
+
+	echo "beehiiv\n";
+	$out = $pre('', '<div id="content-blocks"><div class="_1gqvddm0"><p>Haupttext</p></div><img src="https://media.beehiiv.com/a.png"></div>');
+	$check(str_contains($out, 'Haupttext'), 'Artikeltext im Abschnitts-Kasten bleibt');
+	$check(array_key_exists('_.beehiiv.com', $repo()->getPlatforms()), 'Plattform eingetragen');
+
+	echo "Ghost\n";
+	$out = $pre('<meta name="generator" content="Ghost 6.84">',
+		'<div class="kg-card kg-signup-card">Anmelden</div>'
+		. '<div class="kg-card kg-button-card"><a href="#/portal/signup">Abo-Knopf</a></div>'
+		. '<div class="kg-card kg-button-card"><a href="https://spenden.example">Spenden</a></div>'
+		. '<div class="kg-audio-player-container"><div class="kg-audio-player"><span>0:00</span></div></div>');
+	foreach (['Anmelden', 'Abo-Knopf', '0:00'] as $drop) {
+		$check(!str_contains($out, $drop), "entfernt: $drop");
+	}
+	$check(str_contains($out, 'Spenden') && str_contains($out, 'Absatz'), 'eigene Knöpfe und Text bleiben');
 
 	if ($failures > 0) {
 		echo "\n{$failures} Prüfung(en) fehlgeschlagen.\n";

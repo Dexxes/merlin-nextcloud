@@ -429,7 +429,7 @@ core/                          # Composer-Paket merlin/core, Namespace Merlin\Co
 │                                     # Throttler (ThrottledException → 429)
 └── tests/                            # Testharnesses (pures PHP, ohne Composer; autoload.php lädt Merlin\Core\)
     ├── test-content-filter-merge.php
-    ├── test-platforms.php             # Plattformen unter eigener Domain (Substack, WordPress)
+    ├── test-platforms.php             # Plattformen unter eigener Domain (Substack, WordPress, Medium, beehiiv, Ghost)
     ├── test-support-box.php           # SupportBoxService (URL-Auswahl, Login-Ausblendung, Share, Seiten-Icon)
     ├── test-pdf-proxy.php             # PdfProxyService (lokaler Quellserver: Range, Redirect, Nicht-PDF, Größe, SSRF)
     ├── test-ssrf-guard.php            # SsrfSafeResolver (private/reservierte Bereiche, IPv4 in IPv6, CGNAT)
