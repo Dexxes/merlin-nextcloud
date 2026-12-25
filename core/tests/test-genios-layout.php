@@ -43,6 +43,28 @@ foreach (['Trefferliste', 'Bildtext', 'Ressort', 'Klicken Sie', 'Mehr erfahren',
 $check((new GeniosLayout())->convert($page, 'https://example.org/a') === null, 'andere Domain bleibt');
 $check((new GeniosLayout())->convert('<html><body><p>Anmeldung</p></body></html>', 'https://bib-voebb.genios.de/a') === null, 'Seite ohne Artikel bleibt');
 
+// Aufzählung im <pre>: Der Text dahinter darf nicht verloren gehen.
+$heise = '<html><body><div id="content"><pre class="gray">Heise Online, heise online vom 23.12.2026 / Meinung</pre><pre class="text">Journal</pre>'
+	. '<pre class="boldLarge">Überschrift</pre>'
+	. "<pre class=\"text\">Davor.\nWeiterlesen nach der Anzeige\n<div class=\"sub-header h-3\">Zum Thema</div>\n<ul>\n<li><em class=\"hlt1\">Erster</em> Punkt\n</li><li>Zweiter Punkt\n</li></ul>\nDahinter.\n"
+	. "<div class=\"sub-header h-2\">Empfohlener redaktioneller Inhalt</div>\n\nPreisvergleich jetzt laden\nMehr dazu in unserer\nDatenschutzerklärung.\nNach dem Fremdinhalt.\n"
+	. '<div class="sub-header h-3">Lesen Sie auch</div><div class="doc-image"><img src="/x" alt=""><div class="doc-image-text"></div></div><div class="sub-header h-3">Anderer Artikel</div>heise+ exklusiv</pre>'
+	. '<pre class="italic">Erika Muster</pre></div></body></html>';
+$out = (new GeniosLayout())->convert($heise, 'https://bib-voebb.genios.de/document/y')['html'] ?? '';
+foreach (['<title>Überschrift</title>', '<p>Davor.</p>', '<h2>Zum Thema</h2>', '<ul><li>Erster Punkt</li><li>Zweiter Punkt</li></ul>', '<p>Dahinter.</p>', '<p>Nach dem Fremdinhalt.</p>', 'content="Erika Muster"'] as $keep) {
+	$check(str_contains($out, $keep), "enthält: {$keep}");
+}
+foreach (['Weiterlesen', 'Preisvergleich', 'Lesen Sie auch', 'Anderer Artikel', 'exklusiv'] as $drop) {
+	$check(!str_contains($out, $drop), "entfernt: {$drop}");
+}
+
+// Doppelt gelieferte Seite: die Wiederholung fällt weg, ein einzelner gleicher Absatz bleibt.
+$twice = "Eins.\nZwei.\nDrei.\n";
+$repeated = '<html><body><div id="content"><pre class="boldLarge">Titel</pre><pre class="text">' . $twice . $twice . "Vier.\nEins.\n" . '</pre></div></body></html>';
+$out = (new GeniosLayout())->convert($repeated, 'https://bib-voebb.genios.de/document/z')['html'] ?? '';
+$check(substr_count($out, '<h2>Eins.</h2>') + substr_count($out, '<p>Eins.</p>') === 2, 'Wiederholung entfernt, einzelner Absatz bleibt');
+$check(substr_count($out, 'Drei.') === 1 && str_contains($out, 'Vier.'), 'Text um die Wiederholung bleibt');
+
 if ($failures > 0) {
 	echo "\n{$failures} Prüfung(en) fehlgeschlagen.\n";
 	exit(1);
