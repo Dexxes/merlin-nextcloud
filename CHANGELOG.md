@@ -7,6 +7,11 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Added
+- Substack publications on their own domain are recognised from the page itself
+  (`content-filters/$platforms.xml`) and get the Substack filter, on top of the
+  domain's own rules. The filter now removes subscribe boxes and subscribe and
+  share buttons, takes the subtitle as teaser and adds photo and bio of every
+  author.
 - ARD Sounds players embedded in ard.de articles are replaced by Merlin's own
   player, with the episode cover as poster and the episode title as caption.
 - Every player in the middle of an article remembers its own playback position,

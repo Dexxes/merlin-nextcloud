@@ -1,0 +1,150 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Testharness für die Erkennung von Plattformen unter eigener Domain
+ * (content-filters/$platforms.xml) und den Substack-Filter.
+ *
+ * Aufruf: php core/tests/test-substack-platform.php
+ *
+ * Ohne Composer: echtes ContentFilterRepository mit den Bundle-Filtern aus
+ * content-filters/, die DB-Ablage ist ein In-Memory-Stub.
+ */
+
+namespace Psr\Log {
+	if (!interface_exists(LoggerInterface::class)) {
+		interface LoggerInterface {
+			public function emergency(string|\Stringable $message, array $context = []): void;
+			public function alert(string|\Stringable $message, array $context = []): void;
+			public function critical(string|\Stringable $message, array $context = []): void;
+			public function error(string|\Stringable $message, array $context = []): void;
+			public function warning(string|\Stringable $message, array $context = []): void;
+			public function notice(string|\Stringable $message, array $context = []): void;
+			public function info(string|\Stringable $message, array $context = []): void;
+			public function debug(string|\Stringable $message, array $context = []): void;
+			public function log($level, string|\Stringable $message, array $context = []): void;
+		}
+	}
+}
+
+namespace Merlin\SubstackTest {
+	require_once __DIR__ . '/autoload.php';
+
+	use Merlin\Core\ContentFilter\ContentFilterMerger;
+	use Merlin\Core\ContentFilter\ContentFilterRepository;
+	use Merlin\Core\Extraction\ContentExtractorService;
+	use Merlin\Core\Port\ContentFilterStore;
+	use Psr\Log\LoggerInterface;
+
+	final class Logger implements LoggerInterface {
+		public function emergency(string|\Stringable $message, array $context = []): void {}
+		public function alert(string|\Stringable $message, array $context = []): void {}
+		public function critical(string|\Stringable $message, array $context = []): void {}
+		public function error(string|\Stringable $message, array $context = []): void {}
+		public function warning(string|\Stringable $message, array $context = []): void {}
+		public function notice(string|\Stringable $message, array $context = []): void {}
+		public function info(string|\Stringable $message, array $context = []): void {}
+		public function debug(string|\Stringable $message, array $context = []): void {}
+		public function log($level, string|\Stringable $message, array $context = []): void {}
+	}
+
+	/** Eigene Filter je "scope|domain". */
+	final class Store implements ContentFilterStore {
+		/** @var array<string,string> */
+		public array $xml = [];
+		public function readXml(string $scope, string $userId, string $domain): ?string { return $this->xml["$scope|$domain"] ?? null; }
+		public function findId(string $scope, string $userId, string $domain): ?int { return null; }
+		public function insert(string $scope, string $userId, string $domain, string $xml, \DateTime $now, string $updatedBy): void {}
+		public function update(int $id, string $xml, \DateTime $now, string $updatedBy): void {}
+		public function delete(string $scope, string $userId, string $domain): void {}
+		public function deleteAllForUser(string $scope, string $userId): void {}
+		public function listDomains(string $scope, ?string $userId = null, bool $sorted = false): array { return []; }
+		public function countByDomain(string $scope): array { return []; }
+	}
+
+	$failures = 0;
+	$check = static function (bool $ok, string $label) use (&$failures): void {
+		echo ($ok ? '  ok   ' : '  FAIL ') . $label . "\n";
+		if (!$ok) {
+			$failures++;
+		}
+	};
+
+	$logger = new Logger();
+	$store  = new Store();
+	$repo   = static fn (): ContentFilterRepository => new ContentFilterRepository(
+		$store, $logger, new ContentFilterMerger($logger), [__DIR__ . '/../../content-filters']
+	);
+
+	$ld = json_encode(['@type' => 'NewsArticle', 'author' => [
+		['@type' => 'Person', 'name' => 'Anna Alpha', 'url' => 'https://substack.com/@anna',
+			'description' => 'Bio von Anna', 'image' => ['contentUrl' => 'https://substackcdn.com/anna.jpg']],
+		['@type' => 'Person', 'name' => 'Ben Beta', 'url' => 'https://substack.com/@ben',
+			'description' => 'Bio von Ben', 'image' => ['contentUrl' => 'https://substackcdn.com/ben.jpg']],
+	]]);
+	$button = static fn (string $href, string $text): string =>
+		'<p class="button-wrapper"><a class="button primary" href="' . $href . '"><span>' . $text . '</span></a></p>';
+	$page = static fn (string $cdn): string => '<html><head><link rel="preconnect" href="' . $cdn . '">'
+		. '<meta name="author" content="Anna Alpha"><meta property="og:description" content="SEO-Text">'
+		. '<script type="application/ld+json">' . $ld . '</script></head><body><article>'
+		. '<div class="post-header"><h1>Titel</h1><h3 class="subtitle subtitle-x">Der Untertitel</h3></div>'
+		. '<div class="available-content"><div class="body markup"><p><span>In weiten Teilen Deutschlands</span></p>'
+		. '<div class="subscription-widget-wrap"><div class="subscription-widget"><p>Abo-Kasten</p></div></div>'
+		. $button('https://eigene.example/p/x?utm_source=substack&amp;action=share', 'Teilen-Knopf')
+		. $button('https://eigene.example/subscribe?', 'Abo-Knopf')
+		. $button('https://eigene.example/subscribe', 'Abo-Knopf zwei')
+		. '<div class="captioned-button-wrap"><div class="preamble">Danke fürs Lesen</div>'
+		. $button('https://eigene.example/subscribe?', 'Abonnieren') . '</div>'
+		. $button('https://spenden.example/unterstuetzen', 'Spenden')
+		. '<div class="teaser">Eigener Block</div><p>Letzter Absatz</p></div></div></article></body></html>';
+
+	$run = static function (string $domain, string $html) use ($repo, $logger): array {
+		$class     = new \ReflectionClass(ContentExtractorService::class);
+		$extractor = $class->newInstanceWithoutConstructor();
+		$class->getProperty('contentFilters')->setValue($extractor, $repo());
+		$class->getProperty('logger')->setValue($extractor, $logger);
+		$class->getMethod('detectPlatform')->invoke($extractor, $html, $domain);
+		return [
+			(string) $class->getMethod('applyPreFilters')->invoke($extractor, $html, $domain),
+			$class->getMethod('extractDomainMetadata')->invoke($extractor, $html, $domain, null, "https://$domain/p/x"),
+		];
+	};
+
+	$substack = $page('https://substackcdn.com');
+	foreach (['eigene.example', 'anna.substack.com'] as $domain) {
+		echo "$domain\n";
+		[$out, $meta] = $run($domain, $substack);
+		foreach (['In weiten Teilen Deutschlands', 'Spenden', 'Eigener Block', 'Letzter Absatz'] as $keep) {
+			$check(str_contains($out, $keep), "bleibt: $keep");
+		}
+		foreach (['Abo-Kasten', 'Teilen-Knopf', 'Abo-Knopf', 'Danke fürs Lesen'] as $drop) {
+			$check(!str_contains($out, $drop), "entfernt: $drop");
+		}
+		$check(($meta['excerpt'] ?? null) === 'Der Untertitel', 'Teaser ist der Untertitel');
+		$check(array_column($meta['authors'] ?? [], 'bio') === ['Bio von Anna', 'Bio von Ben'], 'Bio je Person');
+		$check(array_column($meta['authors'] ?? [], 'image') === ['https://substackcdn.com/anna.jpg', 'https://substackcdn.com/ben.jpg'], 'Foto je Person');
+	}
+
+	echo "Seite ohne Substack-Assets\n";
+	[$out] = $run('fremd.example', $page('https://cdn.example'));
+	$check(str_contains($out, 'Abo-Kasten'), 'Substack-Filter greift nicht');
+
+	echo "Eigener Filter der Domain ergänzt den Substack-Filter\n";
+	$store->xml['admin|eigene.example'] = '<domain name="eigene.example"><pre-filter><remove class="teaser"/></pre-filter>'
+		. '<metadata><excerpt xpath="//h1"/></metadata></domain>';
+	[$out, $meta] = $run('eigene.example', $substack);
+	$check(!str_contains($out, 'Eigener Block') && !str_contains($out, 'Abo-Kasten'), 'Regeln beider Filter greifen');
+	$check(($meta['excerpt'] ?? null) === 'Titel', 'eigene Metadaten-Regel hat Vorrang');
+
+	echo "Admin-Anpassung des Substack-Filters gilt auch unter eigener Domain\n";
+	$store->xml = ['admin|_.substack.com' => '<domain name="*.substack.com"><pre-filter><remove class="teaser"/></pre-filter></domain>'];
+	[$out] = $run('eigene.example', $substack);
+	$check(!str_contains($out, 'Eigener Block'), 'Admin-Regel greift');
+
+	if ($failures > 0) {
+		echo "\n{$failures} Prüfung(en) fehlgeschlagen.\n";
+		exit(1);
+	}
+	echo "\nAlle Prüfungen bestanden.\n";
+}

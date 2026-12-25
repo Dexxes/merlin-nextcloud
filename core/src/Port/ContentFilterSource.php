@@ -39,6 +39,14 @@ interface ContentFilterSource {
 	public function getCaptionCreditPrefixes(): array;
 
 	/**
+	 * Plattformen mit eigenen Domains aus $platforms.xml: Filter-Schlüssel =>
+	 * Erkennungs-XPaths.
+	 *
+	 * @return array<string,list<string>>
+	 */
+	public function getPlatforms(): array;
+
+	/**
 	 * Rohes Bundle-XML einer Domain (nur die mitgelieferte Datei, ohne
 	 * Admin- und User-Ebene) oder null.
 	 */

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+	Plattformen, die Publikationen unter eigener Domain betreiben (siehe
+	ContentFilterRepository::getPlatforms()). Erkannt wird am Seiteninhalt:
+	Trifft ein <match>-XPath auf das HTML, gilt der Filter aus filter="…"
+	zusätzlich zum Filter der Domain (dessen Regeln haben Vorrang), samt
+	Admin- und Nutzer-Anpassungen des Plattform-Filters.
+
+	Weitere Plattform: eigenen <platform>-Block mit filter="_.<domain>" und
+	mindestens einem <match xpath="…"/> ergänzen. Der XPath sollte nur auf
+	Artikelseiten der Plattform treffen, nicht schon auf Seiten, die von dort
+	etwas einbetten.
+-->
+
+<platform filter="_.substack.com">
+	<!-- Artikelgerüst von Substack samt Assets von substackcdn.com; steht so
+	     auch im HTML, das Erweiterung oder App mitschicken. -->
+	<match xpath="//div[contains(@class,'available-content')][//link[contains(@href,'substackcdn.com')] or //script[contains(@src,'substackcdn.com')]]" />
+</platform>

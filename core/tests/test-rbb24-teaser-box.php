@@ -26,6 +26,7 @@ $filters = new class implements ContentFilterSource {
 	public function isUnsupportedDomain(string $urlDomain): bool {
 		return false;
 	}
+	public function getPlatforms(): array { return []; }
 	public function getCaptionCreditPrefixes(): array {
 		return [];
 	}

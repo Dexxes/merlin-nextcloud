@@ -30,6 +30,7 @@ namespace Merlin\SupportBoxTest {
 			return $this->config;
 		}
 		public function isUnsupportedDomain(string $urlDomain): bool { return false; }
+		public function getPlatforms(): array { return []; }
 		public function getCaptionCreditPrefixes(): array { return []; }
 		public function readBundle(string $domain): ?string { return null; }
 		public function listFilters(): array { return []; }
