@@ -14,14 +14,16 @@ use Merlin\Core\Port\ReminderStore;
  *
  * GET /api/reminders, PUT und DELETE /api/articles/{id}/reminder.
  * `remindAt` und `updatedAt` sind Unix-Sekunden.
+ * Eine Erinnerung gilt eine Stunde über ihren Termin hinaus, danach ist sie
+ * weg. „Ignorieren“ auf einem Gerät ist ein DELETE mit `remindAt`.
  */
 final class ReminderApi {
 	/**
-	 * So lange liefert die Liste vergangene Erinnerungen noch mit. Ein Gerät,
-	 * dessen Mitteilung verspätet kommt (ungefährer Alarm, Akkusparen), darf
-	 * sie beim Abgleich nicht als gelöscht ansehen und abbestellen.
+	 * Lebensdauer einer Erinnerung nach ihrem Termin. Ältere liefert die Liste
+	 * nicht mehr, Geräte ziehen ihre Mitteilung dann zurück. Die Clients
+	 * rechnen mit derselben Stunde.
 	 */
-	private const KEEP_PAST = 7 * 86400;
+	private const LIFETIME = 3600;
 
 	/** Spielraum für falsch gehende Uhren beim Anlegen. */
 	private const CLOCK_SKEW = 300;
@@ -37,7 +39,7 @@ final class ReminderApi {
 
 	public function index(ApiRequest $request): ApiResult {
 		$userId = $request->userId();
-		$since = time() - self::KEEP_PAST;
+		$since = time() - self::LIFETIME;
 		$this->reminders->deleteBefore($userId, $since);
 		return ApiResult::json(['reminders' => $this->reminders->findSince($userId, $since)]);
 	}
@@ -57,9 +59,18 @@ final class ReminderApi {
 		return ApiResult::json(['articleId' => $articleId, 'remindAt' => (int) $remindAt, 'updatedAt' => $now]);
 	}
 
-	/** Auch ohne vorhandene Erinnerung erfolgreich, damit Geräte das Löschen nachholen können. */
+	/**
+	 * Auch ohne vorhandene Erinnerung erfolgreich, damit Geräte das Löschen
+	 * nachholen können. Mit `remindAt` wird nur die Erinnerung mit genau diesem
+	 * Termin gelöscht: eine alte Mitteilung trifft so keine neu gesetzte.
+	 */
 	public function destroy(ApiRequest $request): ApiResult {
-		$this->reminders->delete($request->userId(), (int) $request->int('id', 0));
+		$remindAt = $request->param('remindAt');
+		$this->reminders->delete(
+			$request->userId(),
+			(int) $request->int('id', 0),
+			is_numeric($remindAt) ? (int) $remindAt : null,
+		);
 		return ApiResult::json(['success' => true]);
 	}
 

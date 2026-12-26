@@ -20,7 +20,8 @@ interface ReminderStore {
 	/** Legt die Erinnerung des Artikels an oder ersetzt sie. */
 	public function put(string $userId, int $articleId, int $remindAt, int $now): void;
 
-	public function delete(string $userId, int $articleId): void;
+	/** Mit $remindAt nur, wenn der Termin noch dieser ist. */
+	public function delete(string $userId, int $articleId, ?int $remindAt = null): void;
 
 	public function deleteBefore(string $userId, int $before): void;
 }

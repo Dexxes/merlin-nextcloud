@@ -13,6 +13,8 @@ export async function setReminder(articleId, remindAt) {
 	return data
 }
 
-export async function deleteReminder(articleId) {
-	await http.delete(appUrl(`/api/articles/${articleId}/reminder`))
+/** Mit `remindAt` nur, wenn der Termin noch dieser ist („Ignorieren“). */
+export async function deleteReminder(articleId, remindAt) {
+	const query = remindAt ? `?remindAt=${remindAt}` : ''
+	await http.delete(appUrl(`/api/articles/${articleId}/reminder${query}`))
 }
