@@ -30,6 +30,9 @@ services:
       # MERLIN_SMTP_USER: merlin@example.org
       # MERLIN_SMTP_PASSWORD: …
       # MERLIN_PHP_WORKERS: 16
+      # Einladungspasswörter aus standalone/.env (Vorlage .env.example): wenn
+      # gesetzt, Registrierung nur damit. Braucht den Mailversand oben.
+      MERLIN_INVITE_PASSWORDS: ${MERLIN_INVITE_PASSWORDS:-}
       # Speicherkontingent je Konto für Merlin Dateien (0 = unbegrenzt)
       MERLIN_USER_QUOTA: 100M
       # Hinter einem Reverse-Proxy dessen Adresse(n), z. B. das Docker-Netz:

@@ -16,12 +16,18 @@ use Merlin\Standalone\Mail\MailerInterface;
  * bekannte Adresse bekommt statt des Links einen Hinweis; eine noch
  * unbestätigte Registrierung wird durch die neue ersetzt.
  *
- * Offen ist die Registrierung nur, wenn der Admin sie freigibt UND ein
- * Mailversand eingerichtet ist (isOpen()).
+ * Offen ist die Registrierung nur mit eingerichtetem Mailversand (isOpen()):
+ * - mit Einladungspasswörtern (invite_passwords, im Docker-Image
+ *   MERLIN_INVITE_PASSWORDS) ausschließlich für Leute, die eines davon
+ *   angeben; die Freigabe in der Verwaltung spielt dann keine Rolle,
+ * - ohne sie, wenn der Admin die offene Registrierung freigibt.
  */
 final class RegistrationService {
     /** Gültigkeit des Bestätigungslinks. */
     public const TTL_SECONDS = 86400;
+
+    /** Kürzere Einladungspasswörter werden nie angenommen. */
+    public const MIN_INVITE_LENGTH = 8;
 
     public function __construct(
         private readonly UserRepository $users,
@@ -30,12 +36,29 @@ final class RegistrationService {
         private readonly MailerInterface $mailer,
         private readonly string $baseUrl,
         private readonly ServerSettings $settings,
+        /** @var list<string> */
+        private readonly array $invitePasswords = [],
     ) {
     }
 
-    /** Freigegeben (Verwaltung) und Mailversand eingerichtet? */
+    /** Mailversand eingerichtet und Einladungen aktiv oder freigegeben (Verwaltung)? */
     public function isOpen(): bool {
-        return $this->mailer->isAvailable() && $this->settings->getBool(ServerSettings::ALLOW_SELF_REGISTRATION);
+        return $this->mailer->isAvailable()
+            && ($this->requiresInvite() || $this->settings->getBool(ServerSettings::ALLOW_SELF_REGISTRATION));
+    }
+
+    /** Registrierung nur mit Einladungspasswort? */
+    public function requiresInvite(): bool {
+        return $this->invitePasswords !== [];
+    }
+
+    public function isValidInvite(string $password): bool {
+        $valid = false;
+        foreach ($this->invitePasswords as $invite) {
+            // Immer alle vergleichen: die Antwortzeit verrät nicht, welches passt.
+            $valid = hash_equals($invite, $password) || $valid;
+        }
+        return $valid && strlen($password) >= self::MIN_INVITE_LENGTH;
     }
 
     public function mailAvailable(): bool {

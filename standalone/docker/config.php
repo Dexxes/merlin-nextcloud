@@ -31,6 +31,8 @@ return [
 			'password_file' => $env('MERLIN_SMTP_PASSWORD_FILE', '/data/smtp-password'),
 		],
 	],
+	// Der Entrypoint legt MERLIN_INVITE_PASSWORDS in dieser Datei ab.
+	'invite_passwords' => (string) @file_get_contents('/data/invite-passwords'),
 	// Ohne MERLIN_SECRET erzeugt der Container beim ersten Start /data/secret.
 	'secret' => $env('MERLIN_SECRET') ?: trim((string) @file_get_contents('/data/secret')),
 	// Der Container ruft bin/merlin cron stündlich selbst auf.

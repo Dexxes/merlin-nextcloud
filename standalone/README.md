@@ -66,6 +66,17 @@ bei `tls` 465), `MERLIN_SMTP_ENCRYPTION` (`starttls`, `tls` oder `none`),
 Docker-Secret). Ohne `MERLIN_SMTP_HOST` gibt es keinen Mailversand: die
 offene Registrierung lässt sich dann nicht freigeben, und „Passwort
 vergessen“ verweist an den Admin.
+
+Einladungspasswörter: `MERLIN_INVITE_PASSWORDS` (durch Komma getrennt, jedes
+mindestens 8 Zeichen), mit Compose in `standalone/.env` (Vorlage
+`.env.example`). Ist die Variable gesetzt, kann sich nur registrieren, wer
+eines davon angibt, unabhängig vom Häkchen in der Verwaltung. Die
+Bestätigungsmail ist auch dann Pflicht, ohne SMTP bleibt die Registrierung
+gesperrt. Ein Passwort gilt beliebig oft, bis es entfernt und der Container neu
+erstellt wird (`docker compose up -d`). Beim Start landen die Passwörter in
+`/data/invite-passwords`; mit eigener `/data/config.php` gilt stattdessen
+`invite_passwords` dort.
+
 HTTPS übernimmt ein Reverse-Proxy davor. `docker/smoke-test.sh <url> <admin>
 <passwort>` prüft einen laufenden Container.
 

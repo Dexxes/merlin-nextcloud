@@ -124,6 +124,44 @@ try {
 	check($status === 200 && str_contains($body, 'class="success"') && ($mail['to'] ?? null) === ['RCPT TO:<carl@example.org>']
 		&& str_contains((string) base64_decode(str_replace("\r\n", '', $mbody)), '/register/confirm?token='), 'Bestätigungsmail per SMTP', json_encode($mail));
 
+	echo "Einladungspasswörter\n";
+	$inviteLog = $scratch . '/invite-mails.log';
+	$invite = $servers[] = new TestServer('merlin-invite', [
+		'mail' => ['transport' => 'none', 'file' => $inviteLog],
+		'invite_passwords' => 'sommerfest-2026, zweite-einladung,kurz',
+	]);
+	$invite->cli('migrate');
+	$invite->cli('create-admin --username=admin --email=admin@example.org --password=geheim123');
+	$invite->start();
+	$count = static fn (): int => (int) $invite->pdo()->query('SELECT COUNT(*) FROM users')->fetchColumn();
+	$form = static fn (?string $password): array => ['username' => 'ina', 'email' => 'ina@example.org', 'password' => 'passwort1']
+		+ ($password === null ? [] : ['invite_password' => $password]);
+	[$status, , $body] = $invite->http('GET', '/register');
+	check($status === 200 && str_contains($body, 'name="invite_password"'), 'ohne Häkchen offen, Formular fragt das Einladungspasswort ab', (string) $status);
+	[, , $body] = $invite->http('GET', '/login');
+	check(str_contains($body, '/register"'), 'Login-Seite verlinkt die Registrierung');
+	foreach (['ohne' => null, 'falsches' => 'sommerfest-2025', 'zu kurzes' => 'kurz'] as $label => $password) {
+		[$status, , $body] = $invite->http('POST', '/register', null, [], $form($password));
+		check($status === 200 && str_contains($body, 'class="error"') && $count() === 1, "{$label} Einladungspasswort: kein Konto");
+	}
+	$admin = $invite->tokenFor('admin', 'geheim123');
+	$invite->http('PUT', '/admin/settings', ['allowSelfRegistration' => true], $admin);
+	$invite->http('POST', '/register', null, [], $form(null));
+	check($count() === 1, 'auch mit Häkchen nicht ohne Einladungspasswort');
+	[$status, , $body] = $invite->http('POST', '/register', null, [], $form('zweite-einladung'));
+	check($status === 200 && str_contains($body, 'class="success"') && $count() === 2, 'gültiges Einladungspasswort: Konto angelegt', $body);
+	check((int) $invite->pdo()->query("SELECT is_active FROM users WHERE username = 'ina'")->fetchColumn() === 0, 'bis zur Bestätigung inaktiv');
+	$mail = (array) json_decode((string) strtok((string) file_get_contents($inviteLog), "\n"), true);
+	preg_match('#/register/confirm\?token=[0-9a-f]+#', (string) ($mail['body'] ?? ''), $m);
+	$invite->http('GET', $m[0] ?? '/register/confirm');
+	check((int) $invite->pdo()->query("SELECT is_active FROM users WHERE username = 'ina'")->fetchColumn() === 1, 'Bestätigungslink aktiviert');
+
+	$nomail = $servers[] = new TestServer('merlin-invite-nomail', ['mail' => ['transport' => 'none'], 'invite_passwords' => ['sommerfest-2026']]);
+	$nomail->cli('migrate');
+	$nomail->start();
+	[$status, , , $headers] = $nomail->http('POST', '/register', null, [], $form('sommerfest-2026'));
+	check($status === 303 && str_ends_with($headers['location'] ?? '', '/login'), 'ohne Mailversand auch mit Einladung gesperrt');
+
 	echo "Ohne Mailversand\n";
 	$off = $servers[] = new TestServer('merlin-nomail', ['mail' => ['transport' => 'none']]);
 	$off->cli('migrate');

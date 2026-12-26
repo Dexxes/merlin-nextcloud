@@ -12,6 +12,10 @@ All notable changes to Merlin are documented here. Format based on
   from the browser instead of being fetched again.
 
 ### Added
+- [standalone] Invitation passwords (`invite_passwords`, Docker:
+  `MERLIN_INVITE_PASSWORDS`, e.g. from `standalone/.env`): when set, only people
+  who know one of them can register, whether or not open self-registration is
+  allowed. The email confirmation link stays mandatory.
 - Unsupported sites are reported while adding: `GET /api/unsupported-sites`
   lists the domains of `content-filters/$unsupported.xml`, and clients no
   longer send an add request for them unless they send the page's HTML.
