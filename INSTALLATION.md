@@ -87,7 +87,11 @@ docker run -d --name merlin -p 8080:8080 -v merlin-data:/data \
   ghcr.io/dexxes/merlin-standalone:latest
 ```
 
-or with [`standalone/docker-compose.yml`](standalone/docker-compose.yml). The
+or with [`standalone/docker-compose.yml`](standalone/docker-compose.yml): copy
+`standalone/.env.example` to `standalone/.env`, enter the admin password and the
+SMTP account there, then run
+`docker compose -f standalone/docker-compose.yml up -d`. The Compose file
+publishes the port on `127.0.0.1` only. The
 image (amd64 and arm64) contains nginx and PHP-FPM; database, log, uploaded
 files (`/data/files`) and the instance secret live in the `/data` volume. Migrations run on every start, the
 admin account is created on the first start, and the daily cleanup runs inside

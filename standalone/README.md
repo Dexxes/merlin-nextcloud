@@ -43,7 +43,18 @@ docker run -d -p 8080:8080 -v merlin-data:/data \
   -e MERLIN_ADMIN_PASSWORD=… merlin-standalone
 ```
 
-Oder mit `standalone/docker-compose.yml`. Variablen: `MERLIN_BASE_URL`
+Oder mit Compose:
+
+```sh
+cp standalone/.env.example standalone/.env    # Passwörter und SMTP eintragen
+docker compose -f standalone/docker-compose.yml up -d
+```
+
+Passwörter und SMTP-Zugang stehen in `standalone/.env`, alles andere in der
+Compose-Datei. Der Port ist dort an `127.0.0.1:8080` gebunden, also nur vom
+Rechner selbst bzw. über einen Reverse-Proxy erreichbar.
+
+Variablen: `MERLIN_BASE_URL`
 (öffentliche Adresse, Pflicht hinter einem Reverse-Proxy), `MERLIN_BASE_PATH`,
 `MERLIN_MAIL_FROM`, `MERLIN_MAIL_FROM_NAME`, `MERLIN_SECRET` (sonst erzeugt
 der Container `/data/secret`), `MERLIN_LOG_LEVEL`, `MERLIN_PHP_WORKERS`
