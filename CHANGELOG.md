@@ -45,12 +45,12 @@ All notable changes to Merlin are documented here. Format based on
   remembered and synced across devices. It follows the "save reading progress"
   setting. New endpoint `PUT /api/articles/{id}/media-position`; articles carry
   `mediaPosition` and `mediaUpdatedAt`.
-- "Search on Genios" button in the reader for paywalled newspapers and magazines that
-  public libraries offer through GENIOS. It appears once you tick a library you
+- "Search on Genios" button on articles that are behind a paywall, for newspapers
+  and magazines that public libraries offer through GENIOS. It appears once you tick a library you
   have a card for (in the settings, or in the one-time dialog) and opens that
   library's search in the browser with the author and the publication week; you
   sign in yourself. Not shown for sites where your own subscription login works.
-  On paywalled articles the button sits in the paywall notice. New endpoint
+  The button sits in the paywall notice. New endpoint
   `GET /api/genios-libraries` and settings `geniosLibraries` / `geniosAsked`.
 
 ### Fixed

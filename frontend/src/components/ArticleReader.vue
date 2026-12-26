@@ -418,12 +418,6 @@
 					</div>
 				</header>
 
-				<!-- Titel, die Genios führt: Suche bei der eigenen Bibliothek (genios.js). -->
-				<!-- Mit Paywall-Hinweis steht der Button im Kasten weiter unten. -->
-				<div v-if="geniosLinks.length && !hasPaywallNotice" class="article-genios">
-					<GeniosButton :links="geniosLinks" />
-				</div>
-
 				<div class="article-body" :class="{ 'has-native-media': mediaState.playable }">
 					<!-- unsupportedSiteDomain: Merlin hat den Fetch abgelehnt (siehe
 						 UnsupportedSiteException server-seitig) statt einen leeren/
@@ -790,9 +784,10 @@ export default {
 			return !this.article.unsupportedSiteDomain && !!(this.article.requiresLoginDomain || this.article.isPaywalled)
 		},
 
-		// Ein Such-Link je Genios-Adresse der angehakten Bibliotheken.
+		// Ein Such-Link je Genios-Adresse der angehakten Bibliotheken (genios.js),
+		// nur für Artikel hinter einer Paywall: der Button steht in deren Hinweis.
 		geniosLinks() {
-			if (!this.activeLoginDomains || this.article.isProcessing || this.article.fileId) return []
+			if (!this.hasPaywallNotice || !this.activeLoginDomains || this.article.isProcessing || this.article.fileId) return []
 			const links = []
 			for (const library of selectedGeniosLibraries(this.settings?.geniosLibraries, this.geniosLibraries)) {
 				const url = geniosSearchUrl(this.article, this.activeLoginDomains, library.host)
@@ -1925,12 +1920,6 @@ article {
 
 .article-reader :deep(.notecard a.button-vue) {
 	color: var(--color-primary-element-light-text) !important;
-}
-
-.article-genios {
-	display: flex;
-	justify-content: flex-start;
-	margin: 0 0 16px;
 }
 
 .article-paywall-notice-actions {
