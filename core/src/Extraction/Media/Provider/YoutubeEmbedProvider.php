@@ -15,6 +15,10 @@ use Merlin\Core\Extraction\Media\MediaSourceProviderInterface;
  * funktioniert auch für Artikel, die vor Einführung der <media>-Sektion
  * gespeichert wurden.
  *
+ * Mit xpath-Attribut steht die Video-URL stattdessen im Seiten-HTML (z. B.
+ * der Player im Artikelkopf bei heise.de). Das wirkt nur beim Speichern, und
+ * es zählen ausschließlich YouTube-Adressen.
+ *
  * Unterstützte Formen: youtube.com/watch?v=ID, youtu.be/ID,
  * youtube.com/shorts/ID, /live/ID, /embed/ID; optionaler Startzeitpunkt
  * über t=/start= (Sekunden oder "1h2m3s").
@@ -31,18 +35,47 @@ class YoutubeEmbedProvider implements MediaSourceProviderInterface {
 	}
 
 	public function resolve(MediaContext $context): ?MediaResult {
-		$id = $this->extractVideoId($context->articleUrl);
+		$sourceUrl = $context->attribute('xpath') === null ? $context->articleUrl : $this->urlFromHtml($context);
+		$id = $sourceUrl === null ? null : $this->extractVideoId($sourceUrl);
 		if ($id === null) {
 			return null;
 		}
 
 		$embedUrl = 'https://www.youtube-nocookie.com/embed/' . rawurlencode($id);
-		$start = $this->extractStartSeconds($context->articleUrl);
+		$start = $this->extractStartSeconds($sourceUrl);
 		if ($start > 0) {
 			$embedUrl .= '?start=' . $start;
 		}
 
 		return MediaResult::single(MediaResult::KIND_VIDEO, MediaResult::DELIVERY_EMBED, $embedUrl, 'YouTube');
+	}
+
+	/** Erste YouTube-Adresse, die der xpath der Quelle im Seiten-HTML trifft. */
+	private function urlFromHtml(MediaContext $context): ?string {
+		if ($context->rawHtml === null) {
+			return null;
+		}
+
+		$prev = libxml_use_internal_errors(true);
+		$dom  = new \DOMDocument();
+		$dom->loadHTML('<?xml version="1.0" encoding="UTF-8"?>' . $context->rawHtml, LIBXML_NOERROR | LIBXML_NOWARNING);
+		libxml_clear_errors();
+		libxml_use_internal_errors($prev);
+
+		$nodes = @(new \DOMXPath($dom))->query((string) $context->attribute('xpath'));
+		if ($nodes === false) {
+			return null;
+		}
+
+		foreach ($nodes as $node) {
+			$url  = trim((string) $node->nodeValue);
+			$host = strtolower((string) parse_url($url, PHP_URL_HOST));
+			if (preg_match('/(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be)$/', $host) === 1) {
+				return $url;
+			}
+		}
+
+		return null;
 	}
 
 	private function extractVideoId(string $url): ?string {

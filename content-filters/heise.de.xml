@@ -39,9 +39,13 @@
     />
   </images>
 
-  <!-- Podcast-Folgen (z. B. KI-Update): der Player im Artikelkopf ist ein
-       Podigee-Embed, das erst nach Zustimmung lädt. -->
+  <!-- Folgen mit Video (z. B. c't uplink): YouTube-Player im Artikelkopf.
+       Er hat Vorrang vor dem Podigee-Audio derselben Folge.
+       Podcast-Folgen (z. B. KI-Update): Podigee-Embed, das erst nach
+       Zustimmung lädt. -->
   <media>
+    <source type="youtube-embed" kind="video"
+            xpath="//header[contains(@class,'a-article-header')]//a-iframe[@name='Youtube']/@src" />
     <source type="podigee" kind="audio"
             xpath="//div[contains(@class,'a-article-header__podcast-teaser')]//a-iframe/@src" />
   </media>

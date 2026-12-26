@@ -24,7 +24,7 @@ $http = new class extends MediaHttpClient {
 	}
 };
 
-$source = simplexml_load_file(__DIR__ . '/../../content-filters/heise.de.xml')->media->source[0];
+$source = simplexml_load_file(__DIR__ . '/../../content-filters/heise.de.xml')->xpath('//media/source[@type="podigee"]')[0];
 $html = '<html><body><div class="a-article-header__podcast-teaser"><a-opt-in type="Podigee"><noscript><div>'
 	. '<a-iframe src="https://player.podigee-cdn.net/podcast-player/podigee-podcast-player.html?configuration=%20https%3A%2F%2Fkiupdate.podigee.io%2F702/embed?context=external"></a-iframe>'
 	. '</div></noscript></a-opt-in></div></body></html>';
