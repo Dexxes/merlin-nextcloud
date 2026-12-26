@@ -31,6 +31,13 @@ class TtsStreamService {
 	];
 
 	/**
+	 * Sprechtempo der Stimmen in Zeichen je Sekunde, inklusive Satzpausen.
+	 * Gemessen mit Piper (thorsten/lessac medium) etwa 18; etwas darunter,
+	 * weil der Daemon Zahlen und Daten noch ausschreibt.
+	 */
+	private const CHARS_PER_SECOND = 16;
+
+	/**
 	 * Extrahiert Text aus dem Artikel, spricht ihn per Piper-Daemon und streamt
 	 * das Ergebnis direkt als MP3 an den Client. Beendet den PHP-Prozess selbst
 	 * per exit() – siehe Ablaufkommentar unten. Läuft daher NIE normal zurück.
@@ -119,6 +126,9 @@ class TtsStreamService {
 
 		// ── 5. Response-Header ────────────────────────────────────────────────
 		header('Content-Type: audio/mpeg');
+		// Geschätzte Länge in Sekunden: Der Stream selbst nennt keine, die Apps
+		// zeigen diesen Wert an, bis die MP3 vollständig geladen ist.
+		header('X-Merlin-Audio-Duration: ' . max(1, (int) round(mb_strlen($plaintext) / self::CHARS_PER_SECOND)));
 		header('Cache-Control: no-cache, no-store');
 		// X-Accel-Buffering: Deaktiviert Nginx-Proxy-Puffern (Synology Reverse Proxy).
 		// Für Apache mod_proxy_fcgi greift dieser Header NICHT – dort muss in der

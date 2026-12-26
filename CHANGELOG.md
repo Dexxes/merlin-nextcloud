@@ -54,6 +54,8 @@ All notable changes to Merlin are documented here. Format based on
   `GET /api/genios-libraries` and settings `geniosLibraries` / `geniosAsked`.
 
 ### Fixed
+- The read-aloud stream sends an estimated audio length
+  (`X-Merlin-Audio-Duration`, seconds, from the text length).
 - Umlauts in saved emails no longer turn into "Ã¼": HTML sent along by
   clients is read as UTF-8, even if it still declares another charset (Outlook
   mails declare windows-1252).
