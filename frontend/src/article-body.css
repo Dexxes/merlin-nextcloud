@@ -9,6 +9,9 @@
 .article-body {
 	font-size: inherit;
 	line-height: inherit;
+	/* Lange Zeichenketten ohne Leerzeichen (ausgeschriebene URLs) umbrechen,
+	   statt aus der Spalte zu laufen. */
+	overflow-wrap: break-word;
 }
 
 /* Der Medien-Marker samt "Zum Video"/"Zum Audio"-Fallback-Link (siehe
@@ -282,6 +285,9 @@
 .article-body :deep(a) {
 	color: #0082c9;
 	text-decoration: none;
+	/* anywhere statt break-word: greift auch in Flex-Boxen und Tabellenzellen,
+	   deren Mindestbreite sich sonst nach der ganzen URL richtet. */
+	overflow-wrap: anywhere;
 }
 
 .article-body :deep(a:hover) {

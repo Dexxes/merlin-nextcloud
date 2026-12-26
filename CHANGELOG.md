@@ -54,7 +54,9 @@ All notable changes to Merlin are documented here. Format based on
   `GET /api/genios-libraries` and settings `geniosLibraries` / `geniosAsked`.
 
 ### Fixed
-- Umlauts in saved emails no longer turn into "Ã¼": HTML sent along by
+-- Long links and other text without spaces wrap in the reader and on share
+  pages instead of running out of the visible area.
+ Umlauts in saved emails no longer turn into "Ã¼": HTML sent along by
   clients is read as UTF-8, even if it still declares another charset (Outlook
   mails declare windows-1252).
 - heise.de: the YouTube video in the article header (e.g. c't uplink) is recognised and
