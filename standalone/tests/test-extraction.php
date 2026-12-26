@@ -125,6 +125,21 @@ $paren = $extractor->extractFromHtml(
 )['content'];
 check(str_contains($paren, '<cite>Grafik: Datenfreunde/mitkontext</cite>'), 'Quelle ohne überzählige Klammer', $paren);
 
+// Gemeldet: falsch kodierte Umlaute in gespeicherten Mails. Das HTML kommt als
+// UTF-8 an, Outlook nennt darin aber weiter windows-1252.
+$umlauts = '<p>' . str_repeat('Über die Grüße aus Köln freut sich die Bürgerin sehr, schrieb sie außerdem. ', 4) . '</p>';
+foreach ([
+	'Outlook-Mail (http-equiv)' => '<meta http-equiv="Content-Type" content="text/html; charset=Windows-1252">',
+	'<meta charset="iso-8859-1">' => '<meta charset="iso-8859-1">',
+	'Nur-Text-Mail ohne Angabe' => '',
+] as $label => $meta) {
+	$mail = $extractor->extractFromHtml(
+		'mail://message/1%40example.org',
+		'<html><head>' . $meta . '<title>Grüße</title></head><body>' . str_repeat($umlauts, 3) . '</body></html>'
+	)['content'];
+	check(str_contains($mail, 'Über die Grüße aus Köln') && !str_contains($mail, 'Ã'), 'Umlaute bleiben heil: ' . $label, $mail);
+}
+
 // ---------------------------------------------------------------------------
 $live = in_array('--live', $argv, true);
 $urls = array_fill_keys(array_values(array_filter(array_slice($argv, 1), static fn (string $a) => !str_starts_with($a, '--'))), 'any');

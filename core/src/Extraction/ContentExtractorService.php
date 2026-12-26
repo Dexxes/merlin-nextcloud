@@ -289,6 +289,15 @@ class ContentExtractorService {
 				return $this->buildPdfResult($url);
 			}
 
+			// Mitgeschicktes HTML ist Text aus dem DOM oder aus Thunderbird und
+			// kommt als UTF-8 an. Eine <meta charset>-Angabe darin beschreibt nur
+			// die ursprünglichen Bytes: Outlook-Mails melden windows-1252, eine
+			// erneute Umwandlung macht aus "ü" ein "Ã¼".
+			if (mb_check_encoding($html, 'UTF-8'))
+			{
+				return $this->processHtml($url, $this->declareUtf8($html), 'utf-8');
+			}
+
 			return $this->processHtml($url, $html);
 		}
 		catch (ParseException $e) 
@@ -348,24 +357,9 @@ class ContentExtractorService {
 			if ($converted !== false && $converted !== '') {
 				$rawHtml = $converted;
 
-				// Nach der Konvertierung ist die ursprüngliche Encoding-Deklaration
-				// falsch – DOMDocument oder nachgelagerte Parser würden sonst wieder
-				// das alte Encoding annehmen und die nun korrekt kodierten Bytes
-				// fehlinterpretieren. Deshalb charset-Angaben aus beiden Meta-Formen
-				// auf "utf-8" umschreiben.
-				//
-				// Form 1: <meta http-equiv="Content-Type" content="…; charset=iso-8859-1">
-				$rawHtml = preg_replace(
-					'/(;\s*charset=)[^\s;"\'>\\/]+/i',
-					'${1}utf-8',
-					$rawHtml
-				) ?? $rawHtml;
-				// Form 2: <meta charset="iso-8859-1"> (HTML5-Kurzform)
-				$rawHtml = preg_replace(
-					'/(<meta[^>]+charset=["\']?)[^\s;"\'>\\/]+/i',
-					'${1}utf-8',
-					$rawHtml
-				) ?? $rawHtml;
+				// Sonst würden DOMDocument und nachgelagerte Parser wieder das
+				// alte Encoding annehmen.
+				$rawHtml = $this->declareUtf8($rawHtml);
 
 				$this->logger->info('ContentExtractor: converted HTML encoding', [
 					'from' => $detectedEncoding,
@@ -2672,6 +2666,16 @@ class ContentExtractorService {
 		}
 
 		return null;
+	}
+
+	/** Schreibt die charset-Angaben der <meta>-Tags auf utf-8 um. */
+	private function declareUtf8(string $html): string
+	{
+		return preg_replace_callback(
+			'/<meta\b[^>]*>/i',
+			static fn (array $m): string => preg_replace('/(charset=["\']?)[^\s;"\'>\\/]+/i', '${1}utf-8', $m[0]) ?? $m[0],
+			$html
+		) ?? $html;
 	}
 
 	// ──────────────────────────────────────────────────────────────────────────
