@@ -68,6 +68,9 @@ All notable changes to Merlin are documented here. Format based on
   `GET /api/genios-libraries` and settings `geniosLibraries` / `geniosAsked`.
 
 ### Fixed
+- Long links and other text without spaces wrap in the reader and on share
+  pages instead of running out of the visible area.
+ Umlauts in saved emails no longer turn into "Ã¼": HTML sent along by
 - Read aloud no longer speaks the "Zum Video" / "Zum Audio" fallback link of
   an article's media.
 - The read-aloud stream sends an estimated audio length
