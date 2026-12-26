@@ -88,6 +88,8 @@ All notable changes to Merlin are documented here. Format based on
   the dark theme.
 
 ### Changed
+- Card view: preview images fade in softly once loaded instead of popping up.
+- New articles slide into the list after a refresh instead of just appearing.
 - The web app's reminder dialog starts "Pick date and time" with the current
   date and time.
 - `npm ci` in `frontend/` no longer warns about the deprecated `axios-retry`

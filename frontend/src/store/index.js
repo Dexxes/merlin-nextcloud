@@ -157,7 +157,8 @@ export default createStore({
 		},
 
 		async addArticle({ commit, dispatch }, url) {
-			commit('SET_LOADING', true)
+			// Ohne SET_LOADING: der Dialog zeigt selbst den Fortschritt, und die
+			// Liste bleibt stehen, damit die neue Karte hineingleiten kann.
 			try {
 				const article = await articlesAPI.createArticle(url)
 				commit('ADD_ARTICLE', article)
@@ -168,8 +169,6 @@ export default createStore({
 			} catch (error) {
 				console.error('Failed to add article:', error)
 				throw error
-			} finally {
-				commit('SET_LOADING', false)
 			}
 		},
 
