@@ -7,6 +7,9 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Added
+- Read aloud from a chosen place: the TTS endpoint accepts `from` (article
+  text starting there) and `pos` (rough position, 0 to 1). The apps use it for
+  "Read from here" on a selected word.
 - Reminders can be dismissed: `DELETE /api/articles/{id}/reminder?remindAt=…`
   removes exactly that reminder for all devices. Due reminders stay on the
   "Reminders" page for one hour with "Open" and "Dismiss"; after that hour the
@@ -54,6 +57,8 @@ All notable changes to Merlin are documented here. Format based on
   `GET /api/genios-libraries` and settings `geniosLibraries` / `geniosAsked`.
 
 ### Fixed
+- The read-aloud stream sends an estimated audio length
+  (`X-Merlin-Audio-Duration`, seconds, from the text length).
 - Umlauts in saved emails no longer turn into "Ã¼": HTML sent along by
   clients is read as UTF-8, even if it still declares another charset (Outlook
   mails declare windows-1252).
