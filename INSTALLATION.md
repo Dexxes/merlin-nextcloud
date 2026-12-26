@@ -134,7 +134,7 @@ In Docker that is the container itself: run the container with
 
 ## TTS read-aloud feature (optional)
 
-The audio read-aloud feature (used by iOS/iPad via `PiperAudioService.swift`) requires the TTS daemon from [Dexxes/merlin-tts](https://github.com/Dexxes/merlin-tts). It runs as a Docker container **on the same host as the Nextcloud server** and is not part of the App Store package, so it has to be set up separately.
+The audio read-aloud feature (used by the web app and by iOS/iPad) requires the TTS daemon from [Dexxes/merlin-tts](https://github.com/Dexxes/merlin-tts). It runs as a Docker container **on the same host as the Nextcloud server** and is not part of the App Store package, so it has to be set up separately.
 
 ```
 iOS → GET /index.php/apps/merlin/api/articles/{id}/tts?lang=de
