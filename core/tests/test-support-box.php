@@ -29,6 +29,7 @@ namespace Merlin\SupportBoxTest {
 		public function getMerged(string $domain, ?string $userId = null): ?\SimpleXMLElement {
 			return $this->config;
 		}
+		public function getUnsupportedDomains(): array { return []; }
 		public function isUnsupportedDomain(string $urlDomain): bool { return false; }
 		public function getPlatforms(): array { return []; }
 		public function getCaptionCreditPrefixes(): array { return []; }

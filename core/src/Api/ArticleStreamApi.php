@@ -34,7 +34,10 @@ final class ArticleStreamApi {
 	) {
 	}
 
-	/** GET /api/articles/{id}/tts: lang (de, en, es, fr, it), speaker. */
+	/**
+	 * GET /api/articles/{id}/tts: lang (de, en, es, fr, it), speaker; für „Ab
+	 * hier vorlesen“ from (Artikeltext ab der Stelle) und pos (Lage, 0 bis 1).
+	 */
 	public function synthesize(ApiRequest $request): ApiResult {
 		$article = $this->articles->find((int) $request->int('id'), $request->userId());
 		return $article === null ? self::articleNotFound() : $this->speak($article, $request);
@@ -61,8 +64,10 @@ final class ArticleStreamApi {
 	private function speak(Article $article, ApiRequest $request): ApiResult {
 		$lang = (string) $request->string('lang', 'de');
 		$speaker = (int) $request->int('speaker', -1);
+		$from = (string) $request->string('from', '');
+		$pos = (float) $request->string('pos', '0');
 		$snapshot = $article->toSnapshot();
-		return ApiResult::passthrough(fn () => $this->tts->stream($snapshot, $lang, $speaker));
+		return ApiResult::passthrough(fn () => $this->tts->stream($snapshot, $lang, $speaker, $from, $pos));
 	}
 
 	private function servePdf(Article $article): ApiResult {

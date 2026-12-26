@@ -1365,6 +1365,11 @@ class ContentExtractorService {
 	// URL Resolution & Redirects
 	// ──────────────────────────────────────────────────────────────────────────
 
+	/** @return list<string> Domains aus $unsupported.xml (GET /api/unsupported-sites). */
+	public function unsupportedDomains(): array {
+		return $this->contentFilters->getUnsupportedDomains();
+	}
+
 	/**
 	 * Löst Redirect-Wrapper auf (siehe resolveRedirectUrl()) und prüft die
 	 * Ziel-Domain gegen content-filters/$unsupported.xml, OHNE die Zielseite
@@ -1379,11 +1384,9 @@ class ContentExtractorService {
 	 * asynchronously; no need to wait for it here") und ohne diesen Vorab-Check
 	 * immer einen Erfolg anzeigen würden, obwohl der Artikel nie Inhalt bekommt.
 	 *
-	 * ArticleController::create() (Web/iOS/Android) macht diesen Vorab-Check
-	 * bewusst NICHT: dort pollen die Clients ohnehin auf den Artikel und zeigen
-	 * unsupportedSiteDomain, sobald extract() es asynchron setzt (siehe
-	 * scheduleExtraction()) - ein zusätzlicher synchroner Fehlschlag würde dort
-	 * nur eine zweite, abweichende Fehlerbehandlung nötig machen.
+	 * ArticleApi::create() macht den Vorab-Check nur mit rejectUnsupported
+	 * (aktuelle Clients); ältere Apps bekommen weiter den Platzhalter mit
+	 * unsupportedSiteDomain.
 	 *
 	 * @throws UnsupportedSiteException
 	 */

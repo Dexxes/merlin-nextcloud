@@ -69,6 +69,7 @@ return [
 	['name' => 'article#index', 'verb' => 'GET', 'url' => '/api/articles', 'handler' => [ArticleApi::class, 'index'], 'access' => 'user'],
 	['name' => 'article#search', 'verb' => 'GET', 'url' => '/api/articles/search', 'handler' => [ArticleApi::class, 'search'], 'access' => 'user'],
 	['name' => 'article#show', 'verb' => 'GET', 'url' => '/api/articles/{id}', 'handler' => [ArticleApi::class, 'show'], 'access' => 'user'],
+	['name' => 'article#unsupportedSites', 'verb' => 'GET', 'url' => '/api/unsupported-sites', 'handler' => [ArticleApi::class, 'unsupportedSites'], 'access' => 'user'],
 	['name' => 'article#create', 'verb' => 'POST', 'url' => '/api/articles', 'handler' => [ArticleApi::class, 'create'], 'access' => 'user'],
 	['name' => 'article#update', 'verb' => 'PUT', 'url' => '/api/articles/{id}', 'handler' => [ArticleApi::class, 'update'], 'access' => 'user'],
 	['name' => 'article#destroy', 'verb' => 'DELETE', 'url' => '/api/articles/{id}', 'handler' => [ArticleApi::class, 'destroy'], 'access' => 'user'],

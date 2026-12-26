@@ -37,6 +37,12 @@
 			<Reminders
 				v-else-if="view === 'reminders'"
 				@open-article="openArticle" />
+
+			<!-- Vorlesen läuft weiter, wenn der Reader geschlossen wird -->
+			<TtsPlayer
+				:in-reader="view === 'reader'"
+				:accent="settings.accentColor || '#FF3B30'"
+				@open-article="openReadArticle" />
 		</NcAppContent>
 
 		<RetentionNoticeDialog
@@ -83,6 +89,7 @@ import Settings from './components/Settings.vue'
 import Reminders from './components/Reminders.vue'
 import RetentionNoticeDialog from './components/RetentionNoticeDialog.vue'
 import Sidebar from './components/Sidebar.vue'
+import TtsPlayer from './components/TtsPlayer.vue'
 
 export default {
 	name: 'MerlinApp',
@@ -99,6 +106,7 @@ export default {
 		RetentionNoticeDialog,
 		GeniosLibraryDialog,
 		MerlinSidebar: Sidebar,
+		TtsPlayer,
 	},
 
 	data() {
@@ -255,6 +263,17 @@ export default {
 			// instead of leaving the Nextcloud app entirely.
 			history.pushState({ readerView: true, articleId: article.id }, '')
 			this._readerHistoryPushed = true
+		},
+
+		// Tipp auf den Titel im Vorlese-Player.
+		openReadArticle(article) {
+			if (this.view === 'reader' && this.currentArticle?.id === article.id) return
+			const stored = this.articles.find(a => a.id === article.id) || article
+			if (this.view === 'reader') {
+				this.SET_CURRENT_ARTICLE(stored)
+			} else {
+				this.openArticle(stored)
+			}
 		},
 
 		closeReader() {

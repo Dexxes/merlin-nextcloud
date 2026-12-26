@@ -52,6 +52,13 @@ class ArticleController extends CoreApiController {
 		return $this->respond($this->api->show($this->apiRequest()));
 	}
 
+	/** GET /api/unsupported-sites */
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	public function unsupportedSites(): Response {
+		return $this->respond($this->api->unsupportedSites($this->apiRequest()));
+	}
+
 	/** POST /api/articles */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]

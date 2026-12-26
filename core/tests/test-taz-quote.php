@@ -23,6 +23,7 @@ $filters = new class implements ContentFilterSource {
 	public function normalizeUrlDomain(string $url): string {
 		return 'taz.de';
 	}
+	public function getUnsupportedDomains(): array { return []; }
 	public function isUnsupportedDomain(string $urlDomain): bool {
 		return false;
 	}
