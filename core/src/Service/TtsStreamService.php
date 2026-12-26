@@ -42,7 +42,7 @@ class TtsStreamService {
 	 * das Ergebnis direkt als MP3 an den Client. Beendet den PHP-Prozess selbst
 	 * per exit() – siehe Ablaufkommentar unten. Läuft daher NIE normal zurück.
 	 */
-	public function stream(ArticleSnapshot $article, string $lang = 'de', int $speaker = -1): void {
+	public function stream(ArticleSnapshot $article, string $lang = 'de', int $speaker = -1, string $from = '', float $pos = 0.0): void {
 		// Deutsches Modell hat nur einen brauchbaren Sprecher (Index 7) –
 		// unabhängig davon, was der Aufrufer übergeben hat.
 		if (strtolower(substr($lang, 0, 2)) === 'de') {
@@ -57,7 +57,7 @@ class TtsStreamService {
 
 		// ── 2. HTML → Plaintext ───────────────────────────────────────────────
 		$html      = $article->getContent() ?? $article->getExcerpt() ?? '';
-		$plaintext = $this->extractPlainText($article->getTitle() ?? '', $html, $lang);
+		$plaintext = $this->extractPlainText($article->getTitle() ?? '', $html, $lang, $from, $pos);
 
 		if (empty($plaintext)) {
 			http_response_code(422);
@@ -222,7 +222,7 @@ class TtsStreamService {
 		return $html;
 	}
 
-	private function extractPlainText(string $title, string $html, string $lang = 'de'): string {
+	private function extractPlainText(string $title, string $html, string $lang = 'de', string $from = '', float $pos = 0.0): string {
 		// Platzhalter für Block-Grenzen – eindeutig genug, dass er nicht im
 		// Fließtext vorkommt; wird nach strip_tags durch ein Komma ersetzt.
 		// Komma → Piper erzeugt eine kurze Atempause (~0,1 s) statt der
@@ -268,6 +268,12 @@ class TtsStreamService {
 
 		$text = trim($text);
 
+		// „Ab hier vorlesen“: vor dem Auflösen der Abkürzungen kürzen, der
+		// Client schickt den Text, wie er im Artikel steht.
+		if ($from !== '') {
+			$text = $this->cutFrom($text, $from, $pos);
+		}
+
 		// ── Deutsche Abkürzungen auflösen ─────────────────────────────────────
 		if ($lang === 'de') {
 			$text = $this->expandGermanAbbreviations($text);
@@ -277,6 +283,55 @@ class TtsStreamService {
 		$text = (self::START_TEXT[$lang] ?? self::START_TEXT['de']) . $text;
 
 		return $text;
+	}
+
+	/**
+	 * Schneidet alles vor der gewählten Stelle ab. $from ist der Artikeltext ab
+	 * dieser Stelle (Anfang reicht), $pos ihre ungefähre Lage (0 bis 1).
+	 * Verglichen werden nur Buchstaben und Ziffern: Leerraum, Satzzeichen und
+	 * die eingefügten Pausen unterscheiden sich zwischen Reader und Vorlesetext.
+	 * Kommt die Stelle mehrfach vor, zählt die $pos am nächsten liegende.
+	 */
+	private function cutFrom(string $text, string $from, float $pos): string {
+		if (!preg_match_all('/[\p{L}\p{N}]/u', $text, $chars, PREG_OFFSET_CAPTURE)) {
+			return $text;
+		}
+		$pos = max(0.0, min(1.0, $pos));
+
+		// Normalisierter Text und je Zeichen darin die Stelle im Original (Bytes).
+		$haystack = '';
+		$offsets  = [];
+		foreach ($chars[0] as [$char, $offset]) {
+			$offsets[strlen($haystack)] = $offset;
+			$haystack .= mb_strtolower($char);
+		}
+
+		preg_match_all('/[\p{L}\p{N}]/u', mb_substr($from, 0, 200), $wanted);
+		$wanted = array_map('mb_strtolower', $wanted[0]);
+		if ($wanted === []) {
+			return $text;
+		}
+
+		// Passt das lange Stück nicht (z. B. eine Box mitten im Text, die der
+		// Vorlesetext nicht enthält), mit kürzeren Anfängen erneut suchen.
+		$target = $pos * strlen($haystack);
+		foreach ([count($wanted), 40, 20, 10] as $length) {
+			$needle = implode('', array_slice($wanted, 0, $length));
+			$best   = null;
+			for ($at = strpos($haystack, $needle); $at !== false; $at = strpos($haystack, $needle, $at + 1)) {
+				if (isset($offsets[$at]) && ($best === null || abs($at - $target) < abs($best - $target))) {
+					$best = $at;
+				}
+			}
+			if ($best !== null) {
+				return substr($text, $offsets[$best]);
+			}
+		}
+
+		// Nicht gefunden: beim Wort an der ungefähren Stelle beginnen.
+		$offset = $offsets[array_keys($offsets)[(int) ($pos * (count($offsets) - 1))]];
+		$space  = strrpos(substr($text, 0, $offset), ' ');
+		return substr($text, $space === false ? 0 : $space + 1);
 	}
 
 	/**
