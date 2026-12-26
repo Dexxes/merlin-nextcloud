@@ -6,7 +6,15 @@ All notable changes to Merlin are documented here. Format based on
 
 ## [Unreleased]
 
+### Fixed
+- `POST /api/articles` uses `title`, `html` and `author` when they are sent, so
+  pages saved by the browser extensions on the standalone server are taken
+  from the browser instead of being fetched again.
+
 ### Added
+- Unsupported sites are reported while adding: `GET /api/unsupported-sites`
+  lists the domains of `content-filters/$unsupported.xml`, and clients no
+  longer send an add request for them unless they send the page's HTML.
 - The web app reads articles aloud (Nextcloud and standalone): "Read aloud" in
   the reader menu, with a player for pause, progress and stop that stays while
   you browse the list. Uses the same merlin-tts service as the iOS app.

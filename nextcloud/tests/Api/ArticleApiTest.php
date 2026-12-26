@@ -135,6 +135,17 @@ class ArticleApiTest extends ApiTestCase {
 		$this->assertSame('unsupported_site', $rejected['error']);
 		$this->assertSame('t3n.de', $rejected['domain']);
 
+		$list = self::expect(200, self::api('GET', '/api/unsupported-sites', null, $user));
+		$this->assertContains('t3n.de', $list['domains']);
+		self::expect(401, self::api('GET', '/api/unsupported-sites'));
+
+		// With the page's HTML nothing is fetched, so the domain is accepted.
+		self::expect(202, self::api('POST', '/api/articles', [
+			'url'               => 'https://t3n.de/news/merlin-ci-html/',
+			'html'              => '<html><head><title>CI</title></head><body><p>Text</p></body></html>',
+			'rejectUnsupported' => true,
+		], $user));
+
 		$extension = self::expect(422, self::api('POST', '/api/v1/add', ['url' => 'https://t3n.de/news/merlin-ci-test/'], $user));
 		$this->assertSame('unsupported_site', $extension['error']);
 	}

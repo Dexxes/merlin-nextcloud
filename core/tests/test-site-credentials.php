@@ -67,6 +67,7 @@ namespace Merlin\SiteCredentialTest {
 	final class Filters implements ContentFilterSource {
 		public function normalizeUrlDomain(string $url): string { return ''; }
 		public function getMerged(string $domain, ?string $userId = null): ?\SimpleXMLElement { return null; }
+		public function getUnsupportedDomains(): array { return []; }
 		public function isUnsupportedDomain(string $urlDomain): bool { return false; }
 		public function getPlatforms(): array { return []; }
 		public function getCaptionCreditPrefixes(): array { return []; }
