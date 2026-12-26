@@ -54,6 +54,9 @@ All notable changes to Merlin are documented here. Format based on
   `GET /api/genios-libraries` and settings `geniosLibraries` / `geniosAsked`.
 
 ### Fixed
+- heise.de: the YouTube video in the article header (e.g. c't uplink) is recognised and
+  played on the lead image.
+- morgenpost.de: "Lesen Sie auch" boxes are removed from the article text.
 - ndr.de: the lists of further videos below a programme page no longer end up
   in the article text.
 - beehiiv: the filter removed the whole article text on current pages.
