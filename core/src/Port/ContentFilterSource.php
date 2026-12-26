@@ -24,6 +24,9 @@ interface ContentFilterSource {
 	 */
 	public function normalizeUrlDomain(string $url): string;
 
+	/** @return list<string> */
+	public function getUnsupportedDomains(): array;
+
 	/**
 	 * Ob $urlDomain (oder eine Elterndomain über einen Wildcard-Eintrag) in
 	 * $unsupported.xml steht.

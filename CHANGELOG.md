@@ -6,7 +6,15 @@ All notable changes to Merlin are documented here. Format based on
 
 ## [Unreleased]
 
+### Fixed
+- `POST /api/articles` uses `title`, `html` and `author` when they are sent, so
+  pages saved by the browser extensions on the standalone server are taken
+  from the browser instead of being fetched again.
+
 ### Added
+- Unsupported sites are reported while adding: `GET /api/unsupported-sites`
+  lists the domains of `content-filters/$unsupported.xml`, and clients no
+  longer send an add request for them unless they send the page's HTML.
 - Reminders can be dismissed: `DELETE /api/articles/{id}/reminder?remindAt=…`
   removes exactly that reminder for all devices. Due reminders stay on the
   "Reminders" page for one hour with "Open" and "Dismiss"; after that hour the

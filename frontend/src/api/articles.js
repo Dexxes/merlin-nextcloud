@@ -1,4 +1,5 @@
 import { appUrl, http } from '../platform/index.js'
+import { matchUnsupportedDomain } from './unsupportedSites.js'
 
 export async function getCounts() {
 	const url = appUrl('/api/articles/counts')
@@ -49,14 +50,31 @@ export async function resolveMedia(id) {
 	return response.data
 }
 
+// Domains aus content-filters/$unsupported.xml. Für sie geht gar keine
+// Hinzufügen-Anfrage raus. Scheitert der Abruf, prüft der Server.
+async function unsupportedDomain(articleUrl) {
+	try {
+		const { data } = await http.get(appUrl('/api/unsupported-sites'))
+		return matchUnsupportedDomain(articleUrl, data.domains)
+	} catch {
+		return null
+	}
+}
+
 export async function createArticle(articleUrl, tagIds = []) {
+	const domain = await unsupportedDomain(articleUrl)
+	if (domain) {
+		// Gleiche Form wie die Server-Antwort HTTP 422.
+		const error = new Error('unsupported_site')
+		error.response = { status: 422, data: { error: 'unsupported_site', domain } }
+		throw error
+	}
 	const url = appUrl('/api/articles')
 	const response = await http.post(url, {
 		url: articleUrl,
 		tagIds,
-		// Domains aus content-filters/$unsupported.xml sofort mit HTTP 422
-		// ablehnen (siehe ArticleController::create()), damit der Dialog eine
-		// verständliche Meldung zeigen kann statt eines leeren Artikels.
+		// Fängt, was die Liste hier nicht sieht (z. B. Kurzlinks): der Server
+		// antwortet dann mit HTTP 422 statt einen leeren Artikel anzulegen.
 		rejectUnsupported: true,
 	})
 	return response.data
