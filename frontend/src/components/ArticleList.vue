@@ -35,7 +35,10 @@
 
 		<NcLoadingIcon v-else-if="loading" :size="64" />
 
-		<div v-else class="articles-grid">
+		<!-- Neue Karten (Hintergrund-Aktualisierung, Hinzufügen) schieben sich
+		     ein, die übrigen rücken nach. Beim Laden einer anderen Ansicht wird
+		     das Raster neu aufgebaut und bewegt sich nicht. -->
+		<TransitionGroup v-else tag="div" name="card" class="articles-grid">
 			<ArticleCard
 				v-for="article in articles"
 				:key="article.id"
@@ -46,7 +49,7 @@
 				@archive="toggleArchive(article.id)"
 				@favorite="toggleFavorite(article.id)"
 				@delete="deleteArticle(article.id)" />
-		</div>
+		</TransitionGroup>
 	</div>
 </template>
 
@@ -246,6 +249,19 @@ export default {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
 	gap: 20px;
+}
+
+.articles-grid > .card-enter-active {
+	transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.articles-grid > .card-enter-from {
+	opacity: 0;
+	transform: translateY(-24px);
+}
+
+.articles-grid > .card-move {
+	transition: transform 0.4s ease;
 }
 
 @media (max-width: 768px) {

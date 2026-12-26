@@ -10,6 +10,9 @@ All notable changes to Merlin are documented here. Format based on
 - The web app reads articles aloud (Nextcloud and standalone): "Read aloud" in
   the reader menu, with a player for pause, progress and stop that stays while
   you browse the list. Uses the same merlin-tts service as the iOS app.
+- Read aloud from a chosen place: the TTS endpoint accepts `from` (article
+  text starting there) and `pos` (rough position, 0 to 1). The apps use it for
+  "Read from here" on a selected word.
 - Reminders can be dismissed: `DELETE /api/articles/{id}/reminder?remindAt=…`
   removes exactly that reminder for all devices. Due reminders stay on the
   "Reminders" page for one hour with "Open" and "Dismiss"; after that hour the
@@ -57,6 +60,8 @@ All notable changes to Merlin are documented here. Format based on
   `GET /api/genios-libraries` and settings `geniosLibraries` / `geniosAsked`.
 
 ### Fixed
+- The read-aloud stream sends an estimated audio length
+  (`X-Merlin-Audio-Duration`, seconds, from the text length).
 - Umlauts in saved emails no longer turn into "Ã¼": HTML sent along by
   clients is read as UTF-8, even if it still declares another charset (Outlook
   mails declare windows-1252).
@@ -91,6 +96,8 @@ All notable changes to Merlin are documented here. Format based on
   the dark theme.
 
 ### Changed
+- Card view: preview images fade in softly once loaded instead of popping up.
+- New articles slide into the list after a refresh instead of just appearing.
 - The web app's reminder dialog starts "Pick date and time" with the current
   date and time.
 - `npm ci` in `frontend/` no longer warns about the deprecated `axios-retry`
