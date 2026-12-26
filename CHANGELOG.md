@@ -82,6 +82,8 @@ All notable changes to Merlin are documented here. Format based on
   the dark theme.
 
 ### Changed
+- The web app's reminder dialog starts "Pick date and time" with the current
+  date and time.
 - `npm ci` in `frontend/` no longer warns about the deprecated `axios-retry`
   and `node-domexception`: both are replaced by local stubs
   (`frontend/stubs`), neither is part of the built web interface.
