@@ -43,11 +43,14 @@ final class SqlReminderStore implements ReminderStore {
 		}
 	}
 
-	public function delete(string $userId, int $articleId): void {
-		$this->db->execute(
-			'DELETE FROM *PREFIX*merlin_reminders WHERE user_id = :user_id AND article_id = :article_id',
-			['user_id' => $userId, 'article_id' => $articleId],
-		);
+	public function delete(string $userId, int $articleId, ?int $remindAt = null): void {
+		$sql = 'DELETE FROM *PREFIX*merlin_reminders WHERE user_id = :user_id AND article_id = :article_id';
+		$params = ['user_id' => $userId, 'article_id' => $articleId];
+		if ($remindAt !== null) {
+			$sql .= ' AND remind_at = :remind_at';
+			$params['remind_at'] = $remindAt;
+		}
+		$this->db->execute($sql, $params);
 	}
 
 	public function deleteBefore(string $userId, int $before): void {

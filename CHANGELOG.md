@@ -7,6 +7,10 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Added
+- Reminders can be dismissed: `DELETE /api/articles/{id}/reminder?remindAt=…`
+  removes exactly that reminder for all devices. Due reminders stay on the
+  "Reminders" page for one hour with "Open" and "Dismiss"; after that hour the
+  server no longer lists them.
 - Article reminders are stored on the server and shared by all devices:
   `GET /api/reminders`, `PUT` and `DELETE /api/articles/{id}/reminder`,
   capability `reminders`. The web app sets and removes them, lists them on a

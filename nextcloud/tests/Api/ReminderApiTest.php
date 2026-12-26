@@ -19,6 +19,13 @@ class ReminderApiTest extends ApiTestCase {
 		$this->assertSame($at, $list[0]['remindAt']);
 		$this->assertSame('Mit Erinnerung', $list[0]['title']);
 
+		// Ignorieren aus einer alten Mitteilung trifft die neu gesetzte Erinnerung nicht.
+		self::expect(200, self::api('DELETE', "/api/articles/{$id}/reminder?remindAt=" . ($at - 60), null, $owner));
+		$this->assertCount(1, self::expect(200, self::api('GET', '/api/reminders', null, $owner))['reminders']);
+		self::expect(200, self::api('DELETE', "/api/articles/{$id}/reminder?remindAt={$at}", null, $owner));
+		$this->assertSame([], self::expect(200, self::api('GET', '/api/reminders', null, $owner))['reminders']);
+		self::expect(200, self::api('PUT', "/api/articles/{$id}/reminder", ['remindAt' => $at], $owner));
+
 		self::expect(200, self::api('DELETE', "/api/articles/{$id}/reminder", null, $owner));
 		$this->assertSame([], self::expect(200, self::api('GET', '/api/reminders', null, $owner))['reminders']);
 
