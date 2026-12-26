@@ -157,6 +157,8 @@ try {
 	[$status, $rejected] = $http('POST', '/api/articles', ['url' => 'https://t3n.de/news/merlin-test/', 'rejectUnsupported' => true], $admin);
 	check($status === 422 && ($rejected['error'] ?? null) === 'unsupported_site' && ($rejected['domain'] ?? null) === 't3n.de',
 		'rejectUnsupported: 422 unsupported_site', json_encode($rejected));
+	[$status, $unsupported] = $http('GET', '/api/unsupported-sites', null, $admin);
+	check($status === 200 && in_array('t3n.de', $unsupported['domains'] ?? [], true), 'GET /api/unsupported-sites', json_encode($unsupported));
 	[$status] = $http('POST', '/api/articles', [], $admin);
 	check($status === 400, 'ohne url: 400');
 

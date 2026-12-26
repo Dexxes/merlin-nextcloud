@@ -127,8 +127,19 @@ final class ArticleApi {
 	}
 
 	/**
-	 * POST /api/articles: url, optional tagIds und rejectUnsupported. Speichert
-	 * sofort einen Platzhalter (202) und holt den Inhalt nach der Antwort.
+	 * GET /api/unsupported-sites: die Domains aus $unsupported.xml. Clients
+	 * prüfen damit schon beim Hinzufügen und schicken für sie gar keine
+	 * Hinzufügen-Anfrage (außer mit mitgeschicktem HTML).
+	 */
+	public function unsupportedSites(ApiRequest $request): ApiResult {
+		return ApiResult::json(['domains' => $this->extractor->unsupportedDomains()]);
+	}
+
+	/**
+	 * POST /api/articles: url, optional tagIds, rejectUnsupported sowie title,
+	 * html, author (Browser-Erweiterungen). Speichert sofort einen Platzhalter
+	 * (202) und holt den Inhalt nach der Antwort; mit html wird die
+	 * mitgeschickte Seite verwendet statt sie abzurufen.
 	 */
 	public function create(ApiRequest $request): ApiResult {
 		if (!$request->hasUser()) {
@@ -139,11 +150,15 @@ final class ArticleApi {
 		if ($url === null || $url === '') {
 			return ApiResult::error('Bad request', 400);
 		}
+		$title = $request->string('title');
+		$html = $request->string('html');
+		$author = $request->string('author');
 
-		// Opt-in-Vorabprüfung gegen $unsupported.xml (Web-Client), damit der
-		// Dialog gleich eine Fehlermeldung zeigen kann. Ohne den Parameter
-		// (iOS, Android) bleibt es beim Platzhalter mit unsupportedSiteDomain.
-		if ($request->bool('rejectUnsupported', false)) {
+		// Opt-in-Vorabprüfung gegen $unsupported.xml damit der
+		// Client gleich eine Fehlermeldung zeigen kann. Ohne den Parameter
+		// (ältere Apps) bleibt es beim Platzhalter mit unsupportedSiteDomain.
+		// Mit html wird nichts abgerufen, die Domain ist dann egal.
+		if ($html === null && $request->bool('rejectUnsupported', false)) {
 			try {
 				$this->extractor->assertUrlIsSupported($url);
 			} catch (UnsupportedSiteException $e) {
@@ -166,10 +181,10 @@ final class ArticleApi {
 			$article = new Article();
 			$article->setUserId($userId);
 			$article->setUrl($url);
-			$article->setTitle($host ?: $url);
+			$article->setTitle($title ?? ($host ?: $url));
 			$article->setContent('');
 			$article->setExcerpt('');
-			$article->setAuthor('');
+			$article->setAuthor($author ?? '');
 			$article->setSiteName($host);
 			$article->setImageUrl('');
 			$article->setReadingTime(0);
@@ -192,7 +207,7 @@ final class ArticleApi {
 				}
 			}
 
-			$this->extraction->schedule((int) $article->getId(), $url, $userId);
+			$this->extraction->schedule((int) $article->getId(), $url, $userId, $html, $title, $author);
 
 			return ApiResult::json($this->present($article, true, []), 202);
 		} catch (\Throwable $e) {
