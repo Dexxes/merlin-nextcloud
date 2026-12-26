@@ -6,6 +6,13 @@ All notable changes to Merlin are documented here. Format based on
 
 ## [Unreleased]
 
+### Changed
+- [standalone] `docker-compose.yml`: passwords and SMTP settings come from
+  `standalone/.env` (template `.env.example`), mail variables are no longer
+  commented out, and the port is published on `127.0.0.1` only. Existing
+  setups that use the new file need a `.env` and, without a reverse proxy on the
+  same host, their own port mapping.
+
 ### Fixed
 - `POST /api/articles` uses `title`, `html` and `author` when they are sent, so
   pages saved by the browser extensions on the standalone server are taken

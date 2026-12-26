@@ -61,10 +61,10 @@ as_www php bin/merlin migrate
 
 if [ -n "${MERLIN_ADMIN_USER:-}" ] && [ ! -f /data/.admin-created ]; then
 	if [ -z "${MERLIN_ADMIN_EMAIL:-}" ] || [ -z "${MERLIN_ADMIN_PASSWORD:-}" ]; then
-		echo "merlin: MERLIN_ADMIN_USER braucht MERLIN_ADMIN_EMAIL und MERLIN_ADMIN_PASSWORD" >&2
+		echo "merlin: MERLIN_ADMIN_USER braucht MERLIN_ADMIN_EMAIL und MERLIN_ADMIN_PASSWORD (mit Compose in standalone/.env)" >&2
 		exit 1
 	fi
-	# Das Beispielpasswort aus docker-compose.yml nie für ein echtes Konto.
+	# Ein Beispielpasswort nie für ein echtes Konto.
 	if [ "$MERLIN_ADMIN_PASSWORD" = "bitte-aendern" ] || [ "${#MERLIN_ADMIN_PASSWORD}" -lt 8 ]; then
 		echo "merlin: MERLIN_ADMIN_PASSWORD ist das Beispielpasswort oder kürzer als 8 Zeichen, bitte ändern" >&2
 		exit 1

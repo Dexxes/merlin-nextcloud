@@ -1,11 +1,15 @@
 # Merlin Standalone mit Docker Compose (Produktions-Image).
 #
+#   cp standalone/.env.example standalone/.env    # Passwörter und SMTP eintragen
 #   docker compose -f standalone/docker-compose.yml up -d
 #
 # Ohne Build aus dem Checkout: `build:` entfernen, dann kommt das Image von
-# ghcr.io. Vor dem Start MERLIN_BASE_URL und das Admin-Passwort anpassen;
-# der Admin wird nur beim ersten Start angelegt. Hinter einem Reverse-Proxy
-# mit HTTPS den Port nur lokal freigeben (127.0.0.1:8080:8080).
+# ghcr.io. Vor dem Start MERLIN_BASE_URL anpassen; der Admin wird nur beim
+# ersten Start angelegt. Passwörter und SMTP-Zugang stehen in .env neben dieser
+# Datei, nicht hier.
+#
+# Der Port ist nur auf dem Rechner selbst erreichbar (127.0.0.1); von außen
+# führt ein Reverse-Proxy mit HTTPS dorthin.
 services:
   merlin:
     image: ghcr.io/dexxes/merlin-standalone:latest
@@ -14,25 +18,26 @@ services:
       dockerfile: standalone/Dockerfile
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - merlin-data:/data
     environment:
       MERLIN_BASE_URL: http://localhost:8080
       MERLIN_ADMIN_USER: admin
       MERLIN_ADMIN_EMAIL: admin@example.org
-      MERLIN_ADMIN_PASSWORD: bitte-aendern
-      # MERLIN_MAIL_FROM: merlin@example.org
-      # Mailversand (Passwort-Reset, Bestätigung offener Registrierungen):
-      # MERLIN_SMTP_HOST: smtp.example.org
-      # MERLIN_SMTP_PORT: 587
-      # MERLIN_SMTP_ENCRYPTION: starttls
-      # MERLIN_SMTP_USER: merlin@example.org
-      # MERLIN_SMTP_PASSWORD: …
-      # MERLIN_PHP_WORKERS: 16
-      # Einladungspasswörter aus standalone/.env (Vorlage .env.example): wenn
-      # gesetzt, Registrierung nur damit. Braucht den Mailversand oben.
+      MERLIN_ADMIN_PASSWORD: ${MERLIN_ADMIN_PASSWORD:-}
+      # Mailversand (Passwort-Reset, Bestätigung offener Registrierungen).
+      # Werte aus .env; ohne MERLIN_SMTP_HOST wird nichts verschickt.
+      MERLIN_MAIL_FROM: ${MERLIN_MAIL_FROM:-}
+      MERLIN_SMTP_HOST: ${MERLIN_SMTP_HOST:-}
+      MERLIN_SMTP_PORT: ${MERLIN_SMTP_PORT:-587}
+      MERLIN_SMTP_ENCRYPTION: ${MERLIN_SMTP_ENCRYPTION:-starttls}
+      MERLIN_SMTP_USER: ${MERLIN_SMTP_USER:-}
+      MERLIN_SMTP_PASSWORD: ${MERLIN_SMTP_PASSWORD:-}
+      # Einladungspasswörter aus .env: wenn gesetzt, Registrierung nur damit.
+      # Braucht den Mailversand.
       MERLIN_INVITE_PASSWORDS: ${MERLIN_INVITE_PASSWORDS:-}
+      # MERLIN_PHP_WORKERS: 16
       # Speicherkontingent je Konto für Merlin Dateien (0 = unbegrenzt)
       MERLIN_USER_QUOTA: 100M
       # Hinter einem Reverse-Proxy dessen Adresse(n), z. B. das Docker-Netz:
