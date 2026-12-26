@@ -7,6 +7,9 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Added
+- Read aloud from a chosen place: the TTS endpoint accepts `from` (article
+  text starting there) and `pos` (rough position, 0 to 1). The apps use it for
+  "Read from here" on a selected word.
 - Reminders can be dismissed: `DELETE /api/articles/{id}/reminder?remindAt=…`
   removes exactly that reminder for all devices. Due reminders stay on the
   "Reminders" page for one hour with "Open" and "Dismiss"; after that hour the
