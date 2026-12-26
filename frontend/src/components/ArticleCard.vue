@@ -29,9 +29,14 @@
 
 		<div class="article-image">
 			<img
+				ref="heroImage"
 				:src="article.imageUrl || noImgPath"
 				:alt="article.title"
-				:class="{ 'article-image__logo--black': /\/(tiktok|x)-preview\.png/.test(article.imageUrl) }"
+				:class="{
+					'article-image__logo--black': /\/(tiktok|x)-preview\.png/.test(article.imageUrl),
+					'article-image__img--pending': !imageLoaded,
+				}"
+				@load="imageLoaded = true"
 				@error="onImageError">
 			<!-- Archiv-Plakette: in gemischten Listen (Schlagworte, Favoriten)
 			     sieht man so auf einen Blick, was schon archiviert ist. Bewusst
@@ -356,6 +361,8 @@ export default {
 	data() {
 		return {
 			noImgPath: imageUrl('no-img.png'),
+			// Solange das Bild lädt, ist es durchsichtig und blendet dann ein.
+			imageLoaded: false,
 			menu: {
 				visible: false,
 				x: 0,
@@ -384,6 +391,9 @@ export default {
 			if (e.detail?.articleId === this.article.id) this.reloadReadProgress()
 		})
 		this.reloadReadProgress()
+		// Schon zwischengespeicherte Bilder sofort zeigen, sonst blinkt die
+		// Liste bei jedem erneuten Öffnen.
+		if (this.$refs.heroImage?.complete) this.imageLoaded = true
 	},
 
 	beforeUnmount() {
@@ -419,6 +429,13 @@ export default {
 		// (gleiche Schwellenwerte wie ArticleCardView.swift in der iOS-App)
 		showReadProgress() {
 			return this.readProgress > 0.01 && this.readProgress < 0.99
+		},
+	},
+
+	watch: {
+		// Neues Bild (z. B. nach der Verarbeitung des Artikels) blendet wieder ein.
+		'article.imageUrl'() {
+			this.imageLoaded = false
 		},
 	},
 
@@ -557,6 +574,7 @@ export default {
 		},
 
 		onImageError(event) {
+			this.imageLoaded = false
 			// Replace broken image with the local no-img placeholder; prevent retry loop.
 			event.target.onerror = null
 			event.target.src = imageUrl('no-img.png')
@@ -729,6 +747,13 @@ export default {
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
+	transition: opacity 0.4s ease;
+}
+
+/* Drei Klassen, damit auch die Archiv-Abblendung das ladende Bild nicht
+   sichtbar macht. */
+.article-card .article-image img.article-image__img--pending {
+	opacity: 0;
 }
 
 /* Die Logos von TikTok und X sind schwarz auf transparent und werden im dunklen
