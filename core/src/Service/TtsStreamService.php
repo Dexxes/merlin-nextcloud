@@ -222,12 +222,27 @@ class TtsStreamService {
 		return $html;
 	}
 
+	/**
+	 * Entfernt die Fallback-Links der Medien ("Zum Video"/"Zum Audio", Aufmacher
+	 * wie Inline-Medien, siehe MediaResolverService und InlineMediaService).
+	 * Die Reader blenden sie aus bzw. ersetzen sie durch den Player, sie
+	 * gehören nicht zum Text des Artikels.
+	 */
+	private function entferneMedienLinks(string $html): string {
+		return (string) preg_replace(
+			'#<a\b[^>]*\bmerlin-(?:media|inline-media|video)-fallback-link\b[^>]*>.*?</a>#is',
+			'',
+			$html,
+		);
+	}
+
 	private function extractPlainText(string $title, string $html, string $lang = 'de', string $from = '', float $pos = 0.0): string {
 		// Platzhalter für Block-Grenzen – eindeutig genug, dass er nicht im
 		// Fließtext vorkommt; wird nach strip_tags durch ein Komma ersetzt.
 		// Komma → Piper erzeugt eine kurze Atempause (~0,1 s) statt der
 		// langen Satzpause (~0,5 s) eines Punktes.
 		$sep = " , , , ";
+		$html = $this->entferneMedienLinks($html);
 		$html = $this->entferneBildunterschriften($html);
 		// ── Überschriften mit Pausen einrahmen ────────────────────────────────
 		// Vor dem öffnenden Tag: PARA-Trenner + zwei Punkte (je ~0,3 s Pause).
