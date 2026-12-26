@@ -97,6 +97,11 @@ the container. Put a reverse proxy with HTTPS in front and set
 `client_max_body_size 0;` or a large limit). All variables are listed in
 [standalone/README.md](standalone/README.md#docker).
 
+To let only invited people sign up, set `MERLIN_INVITE_PASSWORDS`
+(comma-separated, at least 8 characters each; with Compose in `standalone/.env`,
+see `.env.example`). Registration then requires one of these passwords, an email
+address and the confirmation link, so SMTP must be configured.
+
 Updating: `docker pull` the new tag and recreate the container; the volume
 stays.
 

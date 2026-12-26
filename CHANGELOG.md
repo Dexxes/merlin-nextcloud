@@ -7,6 +7,10 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Added
+- [standalone] Invitation passwords (`invite_passwords`, Docker:
+  `MERLIN_INVITE_PASSWORDS`, e.g. from `standalone/.env`): when set, only people
+  who know one of them can register, whether or not open self-registration is
+  allowed. The email confirmation link stays mandatory.
 - Reminders can be dismissed: `DELETE /api/articles/{id}/reminder?remindAt=…`
   removes exactly that reminder for all devices. Due reminders stay on the
   "Reminders" page for one hour with "Open" and "Dismiss"; after that hour the

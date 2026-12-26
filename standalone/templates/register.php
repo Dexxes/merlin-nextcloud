@@ -16,6 +16,11 @@
     <label for="password"><?= htmlspecialchars($t->t('common.password'), ENT_QUOTES, 'UTF-8') ?></label>
     <input type="password" id="password" name="password" required minlength="8">
 
+    <?php if (!empty($inviteRequired)): ?>
+    <label for="invite_password"><?= htmlspecialchars($t->t('register.invitePassword'), ENT_QUOTES, 'UTF-8') ?></label>
+    <input type="password" id="invite_password" name="invite_password" required autocomplete="off">
+    <?php endif; ?>
+
     <button type="submit"><?= htmlspecialchars($t->t('register.submit'), ENT_QUOTES, 'UTF-8') ?></button>
 </form>
 <?php endif; ?>

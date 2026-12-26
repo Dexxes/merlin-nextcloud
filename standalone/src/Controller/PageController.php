@@ -157,7 +157,7 @@ final class PageController {
         if (!$this->registration->isOpen()) {
             return Response::redirect('/login');
         }
-        return $this->render('register', $request);
+        return $this->renderRegister($request);
     }
 
     public function register(Request $request): Response {
@@ -170,29 +170,40 @@ final class PageController {
         $password = (string) $request->input('password', '');
         $t = $this->translator($request);
 
+        // Vor allen anderen Prüfungen: ohne Einladung verrät die Seite auch
+        // nicht, welche Benutzernamen vergeben sind.
+        if ($this->registration->requiresInvite()
+            && !$this->registration->isValidInvite(trim((string) $request->input('invite_password', '')))) {
+            return $this->renderRegister($request, ['error' => $t->t('register.invalidInvite')]);
+        }
+
         $error = $this->validateNewAccount($t, $username, $email, $password);
         if ($error !== null) {
-            return $this->render('register', $request, ['error' => $error]);
+            return $this->renderRegister($request, ['error' => $error]);
         }
 
         try {
             $this->registration->register($username, $email, $password);
         } catch (\Throwable $e) {
             $this->logger->error('Registrierung: Bestätigungsmail nicht verschickt', ['exception' => $e]);
-            return $this->render('register', $request, ['error' => $t->t('register.mailFailed')]);
+            return $this->renderRegister($request, ['error' => $t->t('register.mailFailed')]);
         }
         // Gleiche Antwort für neue und schon bekannte Adressen (RegistrationService).
-        return $this->render('register', $request, ['message' => $t->t('register.checkMail')]);
+        return $this->renderRegister($request, ['message' => $t->t('register.checkMail')]);
     }
 
     /** GET /register/confirm?token=…: Link aus der Bestätigungsmail. */
     public function registerConfirm(Request $request): Response {
         $userId = $this->registration->confirm((string) $request->query('token', ''));
         if ($userId === null) {
-            return $this->render('register', $request, ['error' => $this->translator($request)->t('register.confirmInvalid'), 'confirmFailed' => true]);
+            return $this->renderRegister($request, ['error' => $this->translator($request)->t('register.confirmInvalid'), 'confirmFailed' => true]);
         }
         $this->sessions->login($userId);
         return Response::redirect(self::HOME);
+    }
+
+    private function renderRegister(Request $request, array $vars = []): Response {
+        return $this->render('register', $request, $vars + ['inviteRequired' => $this->registration->requiresInvite()]);
     }
 
     public function passwordForgotForm(Request $request): Response {
@@ -266,7 +277,10 @@ final class PageController {
             return Response::redirect('/login');
         }
 
-        return $this->render('admin_users', $request, ['mailAvailable' => $this->registration->mailAvailable()]);
+        return $this->render('admin_users', $request, [
+            'mailAvailable' => $this->registration->mailAvailable(),
+            'inviteRequired' => $this->registration->requiresInvite(),
+        ]);
     }
 
     /**

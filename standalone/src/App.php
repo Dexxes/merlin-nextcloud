@@ -161,6 +161,7 @@ final class App {
 			]),
 			\Merlin\Standalone\Auth\RegistrationService::class => $this->autowire($class, [
 				'baseUrl' => $this->config->string('base_url'),
+				'invitePasswords' => $this->config->stringList('invite_passwords'),
 			]),
 			\Merlin\Standalone\Auth\SessionService::class => $this->autowire($class, [
 				'trustedProxies' => $this->config->stringList('trusted_proxies'),

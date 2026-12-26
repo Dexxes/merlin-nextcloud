@@ -36,6 +36,25 @@ else
 		chown www-data:www-data /data/smtp-password
 		chmod 600 /data/smtp-password
 	fi
+	# Einladungspasswörter ebenso. Ohne die Variable verschwindet die Datei,
+	# damit ein aus .env entferntes Passwort nicht weiter gilt.
+	if [ -n "${MERLIN_INVITE_PASSWORDS:-}" ]; then
+		if ! printf '%s\n' "$MERLIN_INVITE_PASSWORDS" | tr ',\t\r ' '\n\n\n\n' \
+			| awk 'length > 0 && length < 8 { short = 1 } END { exit short }'; then
+			echo "merlin: jedes Passwort in MERLIN_INVITE_PASSWORDS braucht mindestens 8 Zeichen" >&2
+			exit 1
+		fi
+		if [ -z "${MERLIN_SMTP_HOST:-}" ]; then
+			echo "merlin: MERLIN_INVITE_PASSWORDS ohne MERLIN_SMTP_HOST: Registrierung bleibt gesperrt (Bestätigungsmail)" >&2
+		fi
+		umask 077
+		printf '%s\n' "$MERLIN_INVITE_PASSWORDS" > /data/invite-passwords
+		umask 022
+		chown www-data:www-data /data/invite-passwords
+		chmod 600 /data/invite-passwords
+	else
+		rm -f /data/invite-passwords
+	fi
 fi
 
 as_www php bin/merlin migrate
@@ -62,7 +81,7 @@ fi
 # und nginx weiterreichen.
 unset MERLIN_ADMIN_USER MERLIN_ADMIN_EMAIL MERLIN_ADMIN_PASSWORD
 if [ "$MERLIN_CONFIG" = /var/www/merlin/config/docker.php ]; then
-	unset MERLIN_SECRET MERLIN_SMTP_PASSWORD
+	unset MERLIN_SECRET MERLIN_SMTP_PASSWORD MERLIN_INVITE_PASSWORDS
 fi
 
 if [ "${1:-}" = "nginx" ]; then

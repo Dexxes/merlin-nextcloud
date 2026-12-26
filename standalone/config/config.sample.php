@@ -63,6 +63,12 @@ return [
 		// 'file' => '/tmp/merlin-mails.log',
 	],
 
+	// Einladungspasswörter (mindestens 8 Zeichen, ohne Leerzeichen und Komma).
+	// Ist hier etwas eingetragen, kann sich nur registrieren, wer eines davon
+	// angibt, unabhängig von der Freigabe in der Verwaltung. Die
+	// Bestätigungsmail bleibt Pflicht, also 'mail' einrichten.
+	// 'invite_passwords' => ['bitte-selbst-waehlen'],
+
 	// Gültigkeit von Passwort-Reset-Tokens in Sekunden.
 	'password_reset_ttl' => 3600,
 
