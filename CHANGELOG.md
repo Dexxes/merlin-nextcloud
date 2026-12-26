@@ -7,6 +7,9 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Added
+- The web app reads articles aloud (Nextcloud and standalone): "Read aloud" in
+  the reader menu, with a player for pause, progress and stop that stays while
+  you browse the list. Uses the same merlin-tts service as the iOS app.
 - Reminders can be dismissed: `DELETE /api/articles/{id}/reminder?remindAt=…`
   removes exactly that reminder for all devices. Due reminders stay on the
   "Reminders" page for one hour with "Open" and "Dismiss"; after that hour the

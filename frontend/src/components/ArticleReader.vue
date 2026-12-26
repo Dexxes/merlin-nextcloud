@@ -130,6 +130,10 @@
 						<FormatFontSizeIncrease :size="16" />
 						<span>{{ t('merlin', 'Adjust font size') }}</span>
 					</li>
+					<li v-if="canReadAloud" role="menuitem" @click="moreMenuOpen = false; toggleReadAloud()">
+						<VolumeHigh :size="16" />
+						<span>{{ isReadingAloud ? t('merlin', 'Stop reading aloud') : t('merlin', 'Read aloud') }}</span>
+					</li>
 					<li role="menuitem" @click="moreMenuOpen = false; reminderDialogOpen = true">
 						<BellOutline :size="16" />
 						<span>{{ t('merlin', 'Remind me') }}</span>
@@ -263,6 +267,11 @@
 					<Star v-if="isFavoriteFromStore" :size="16" class="fav-btn--active" />
 					<StarOutline v-else :size="16" />
 					<span>{{ isFavoriteFromStore ? t('merlin', 'Remove from favorites') : t('merlin', 'Add to favorites') }}</span>
+				</li>
+
+				<li v-if="canReadAloud" role="menuitem" @click="mobileMoreOpen = false; toggleReadAloud()">
+					<VolumeHigh :size="16" />
+					<span>{{ isReadingAloud ? t('merlin', 'Stop reading aloud') : t('merlin', 'Read aloud') }}</span>
 				</li>
 
 				<li role="menuitem" @click="mobileMoreOpen = false; reminderDialogOpen = true">
@@ -615,6 +624,8 @@ import { appendAuthorBoxes, authorBoxEntries, hideBrokenAuthorPhotos } from '../
 import { mountInlineMedia, unmountInlineMedia } from '../inline-media'
 import { splitHeroContent } from '../hero-content'
 import PdfViewer from './PdfViewer.vue'
+import VolumeHigh from 'vue-material-design-icons/VolumeHigh.vue'
+import { startReading, stopReading, ttsState } from '../tts-player.js'
 
 const TAG_COLORS = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899']
 
@@ -643,6 +654,7 @@ export default {
 	name: 'ArticleReader',
 
 	components: {
+		VolumeHigh,
 		GeniosButton,
 		NcButton,
 		NcNoteCard,
@@ -741,6 +753,15 @@ export default {
 	},
 
 	computed: {
+		// PDF-Artikel haben keinen Text zum Vorlesen, solange noch extrahiert wird auch nicht.
+		canReadAloud() {
+			return this.article.category !== 'PDF' && !this.article.isProcessing
+		},
+
+		isReadingAloud() {
+			return ttsState.status !== null && ttsState.article?.id === this.article.id
+		},
+
 		// Wiedergabeposition des Aufmacher-Mediums, geräteübergreifend wie die
 		// Leseposition (und wie diese per saveProgress abschaltbar).
 		mediaPositionSync() {
@@ -1073,6 +1094,11 @@ export default {
 	},
 
 	methods: {
+		toggleReadAloud() {
+			if (this.isReadingAloud) stopReading()
+			else startReading(this.article)
+		},
+
 		// Datei-Einträge aus „Merlin Dateien“: Datei und Titel umbenennen.
 		renameFile() {
 			promptRenameFile(this.$store, this.article)

@@ -34,7 +34,7 @@ Born out of frustration with Mozilla killing off Pocket.
 - **Responsive design** for desktop, tablet, and mobile
 
 ### Text-to-speech (TTS)
-Articles can be read aloud via the local [merlin-tts](https://github.com/Dexxes/merlin-tts) service (currently via the iOS/iPadOS app). The server extracts the plain text, expands German abbreviations, and streams the audio directly to the client.
+Articles can be read aloud via the local [merlin-tts](https://github.com/Dexxes/merlin-tts) service (web app and iOS/iPadOS app). The server extracts the plain text, expands German abbreviations, and streams the audio directly to the client.
 
 ### Additional features
 - **Browser extensions** for Firefox and Chrome/Edge
