@@ -19,12 +19,11 @@ import json
 import re
 import subprocess
 import sys
-import urllib.request
+import tempfile
 import xml.etree.ElementTree as ET
 
 INFO_XML = 'nextcloud/appinfo/info.xml'
 SERVER = 'https://github.com/nextcloud/server'
-RAW = 'https://raw.githubusercontent.com/nextcloud/server/{ref}/lib/versioncheck.php'
 # Oldest official nextcloud image that ships a PHP the app accepts: the 33
 # images are built on PHP 8.4. NC 33 itself is still tested on PHP 8.5 above.
 DOCKER_MIN = 34
@@ -45,10 +44,23 @@ def server_branches() -> set[str]:
     return {line.split('refs/heads/')[1] for line in out.splitlines() if 'refs/heads/' in line}
 
 
+def server_file(ref: str, path: str) -> str:
+    """One file of nextcloud/server, fetched with git: raw.githubusercontent.com
+    answers runners with HTTP 503 now and then."""
+    with tempfile.TemporaryDirectory() as repo:
+        def git(*args: str) -> str:
+            return subprocess.run(['git', '-C', repo, *args], check=True,
+                                  stdout=subprocess.PIPE, text=True, timeout=120).stdout
+        git('init', '--quiet')
+        git('remote', 'add', 'origin', SERVER)
+        # Without blobs: only the one file below is downloaded.
+        git('fetch', '--quiet', '--depth=1', '--filter=blob:none', 'origin', ref)
+        return git('show', f'FETCH_HEAD:{path}')
+
+
 def server_php_range(ref: str) -> tuple[int, int]:
     """[min, max] PHP version ids that lib/versioncheck.php of ref accepts."""
-    with urllib.request.urlopen(RAW.format(ref=ref), timeout=30) as response:
-        source = response.read().decode()
+    source = server_file(ref, 'lib/versioncheck.php')
     low = re.search(r'PHP_VERSION_ID\s*<\s*(\d+)', source)
     high = re.search(r'PHP_VERSION_ID\s*>=\s*(\d+)', source)
     if not low or not high:
