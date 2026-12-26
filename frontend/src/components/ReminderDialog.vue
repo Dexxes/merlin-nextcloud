@@ -24,10 +24,10 @@
 				class="reminder-input"
 				:aria-label="t('merlin', 'Pick date and time')">
 
-			<p v-if="isPast" class="reminder-hint" role="status">
+			<p v-if="isPast && !isPreset" class="reminder-hint" role="status">
 				{{ t('merlin', 'That time has passed') }}
 			</p>
-			<p v-else-if="isSoon" class="reminder-hint" role="status">
+			<p v-else-if="isSoon && !isPreset" class="reminder-hint" role="status">
 				{{ t('merlin', 'That is less than 30 minutes from now. Your other devices may not sync in time and then will not remind you.') }}
 			</p>
 			<p class="reminder-note">
@@ -53,6 +53,12 @@ import { showError, showSuccess } from '../platform/index.js'
 import { deleteReminder, listReminders, setReminder } from '../api/reminders'
 import { quickReminderChoices, SYNC_HINT_MS } from '../reminder-times'
 
+/** Ortszeit im Format des `datetime-local`-Felds. */
+function toInputValue(date) {
+	const pad = number => String(number).padStart(2, '0')
+	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
 export default {
 	name: 'ReminderDialog',
 
@@ -73,6 +79,8 @@ export default {
 			current: null,
 			selected: null,
 			custom: '',
+			// Die Voreinstellung von „Eigener Zeitpunkt“: der Moment des Auswählens.
+			preset: '',
 			busy: false,
 		}
 	},
@@ -101,6 +109,11 @@ export default {
 			return this.choices.find(choice => choice.id === this.selected)?.date ?? null
 		},
 
+		/** Noch die Voreinstellung: kein Hinweis, dass die Zeit vorbei ist. */
+		isPreset() {
+			return this.selected === 'custom' && this.custom === this.preset
+		},
+
 		isPast() {
 			return !!this.date && this.date <= this.now
 		},
@@ -112,7 +125,12 @@ export default {
 
 	watch: {
 		// Beim Ändern neu messen: der Dialog kann lange offen gestanden haben.
-		selected() { this.now = new Date() },
+		selected(value) {
+			this.now = new Date()
+			if (value === 'custom' && this.custom === this.preset) {
+				this.custom = this.preset = toInputValue(this.now)
+			}
+		},
 		custom() { this.now = new Date() },
 	},
 
