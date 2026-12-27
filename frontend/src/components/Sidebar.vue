@@ -4,7 +4,7 @@
 			<!-- Add article -->
 			<div class="sidebar-new-article">
 				<NcButton
-					variant="primary"
+					variant="tertiary"
 					wide
 					class="new-article-btn"
 					@click="$emit('add-article')">
@@ -15,7 +15,9 @@
 				</NcButton>
 			</div>
 
-			<!-- Media type tabs (Text/Video/Audio/Files) like the iOS app's side menu.
+			<!-- Media type tabs (Text/Video/Audio/Files) in the underline style of
+			     TabBar; only the active one shows its name, all four names don't
+			     fit beside their icons.
 			     Below them the Unread(/Unwatched/Not listened)/Favorites/Archived
 			     views of the selected type. Clicking a tab opens its first view
 			     (Unread/Unwatched/Not listened/Not opened). "Mixed"
@@ -31,14 +33,18 @@
 						class="media-tab"
 						:class="{ 'is-active': menuGroup === tab.group }"
 						:aria-selected="menuGroup === tab.group ? 'true' : 'false'"
+						:aria-label="tab.label"
+						:title="tab.label"
 						@click="selectTab(tab.group)">
-						{{ tab.label }}
+						<component :is="tab.icon" :size="20" />
+						<span v-if="menuGroup === tab.group" class="media-tab__label">{{ tab.label }}</span>
 					</button>
 				</div>
 			</li>
 			<NcAppNavigationItem
 				v-for="item in groupFilters"
 				:key="item.filter"
+				class="view-filter"
 				:name="item.label"
 				:active="currentFilter === item.filter"
 				@click="$emit('filter', item.filter)">
@@ -51,6 +57,7 @@
 			</NcAppNavigationItem>
 
 			<template v-if="tags.length">
+				<li class="sidebar-separator" aria-hidden="true" />
 				<NcAppNavigationCaption :name="t('merlin', 'Tags')" />
 
 				<!-- Tag search: only worth it once the list is long enough to collapse -->
@@ -224,6 +231,8 @@ import Plus from 'vue-material-design-icons/Plus.vue'
 import TrashCanOutline from 'vue-material-design-icons/TrashCanOutline.vue'
 import PlayCircleOutline from 'vue-material-design-icons/PlayCircleOutline.vue'
 import Headphones from 'vue-material-design-icons/Headphones.vue'
+import TextBox from 'vue-material-design-icons/TextBox.vue'
+import Video from 'vue-material-design-icons/Video.vue'
 import FolderOutline from 'vue-material-design-icons/FolderOutline.vue'
 import Cog from 'vue-material-design-icons/Cog.vue'
 import BellOutline from 'vue-material-design-icons/BellOutline.vue'
@@ -454,10 +463,10 @@ export default {
 		},
 		mediaTabs() {
 			return [
-				{ group: 'pages', label: this.t('merlin', 'Text') },
-				{ group: 'videos', label: this.t('merlin', 'Video') },
-				{ group: 'audio', label: this.t('merlin', 'Audio') },
-				{ group: 'files', label: this.t('merlin', 'Files') },
+				{ group: 'pages', label: this.t('merlin', 'Text'), icon: markRaw(TextBox) },
+				{ group: 'videos', label: this.t('merlin', 'Video'), icon: markRaw(Video) },
+				{ group: 'audio', label: this.t('merlin', 'Audio'), icon: markRaw(Headphones) },
+				{ group: 'files', label: this.t('merlin', 'Files'), icon: markRaw(FolderOutline) },
 			]
 		},
 		// Views of the selected media type, in the same order as on iOS.
@@ -527,15 +536,28 @@ export default {
    pads by --app-navigation-padding), its height and its corner radius, so
    button, tabs, views and tags line up on the same edges. */
 
+/* The button sits in the middle between the top edge and the line below it.
+   Nextcloud and standalone space the list differently, so both get the same
+   15px from the wrapper here. */
+:deep(.app-navigation__list) {
+	margin-top: 0 !important;
+	padding-top: 0 !important;
+}
+
 .sidebar-new-article {
 	box-sizing: border-box;
 	width: 100%;
-	padding-bottom: calc(var(--default-grid-baseline, 4px) * 2);
+	padding-block: 15px;
+	margin-bottom: var(--default-grid-baseline, 4px);
+	border-bottom: 1px solid var(--color-border-dark);
 	list-style: none;
 }
 
+/* Flat like the tabs below: theme colour text, no filled box. */
 .new-article-btn {
 	width: 100%;
+	height: 40px !important;
+	color: var(--color-primary-element) !important;
 }
 
 /* ── Media type tabs (Text/Video/Audio) ───────────────────────────── */
@@ -546,45 +568,99 @@ export default {
 
 .media-tabs {
 	display: flex;
-	gap: 2px;
-	padding: 2px;
-	border-radius: var(--border-radius-element, 8px);
-	background: var(--color-primary-element-light);
+	border-bottom: 1px solid var(--color-border-dark);
 }
 
 .media-tab {
+	display: flex;
 	flex: 1;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
 	min-width: 0;
-	height: calc(var(--default-clickable-area, 34px) - 4px);
-	min-height: 0;
+	height: var(--default-clickable-area, 34px);
 	margin: 0;
 	padding: 0 8px;
-	border: none;
-	border-radius: calc(var(--border-radius-element, 8px) - 2px);
+	border: 0;
+	border-bottom: 2px solid transparent;
+	border-radius: 0;
 	background: transparent;
 	font: inherit;
-	color: var(--color-primary-element-light-text);
+	font-weight: 500;
+	color: var(--color-text-maxcontrast);
 	cursor: pointer;
+}
+
+/* The active tab takes the room its name needs. */
+.media-tab.is-active {
+	flex: 0 1 auto;
+	padding: 0 14px;
+}
+
+.media-tab__label {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	transition: background var(--animation-quick, 100ms), color var(--animation-quick, 100ms);
 }
 
-.media-tab:hover {
-	background: var(--color-primary-element-light-hover);
+/* Nextcloud's button styles would otherwise add a grey box and dark border. */
+.media-tab:hover,
+.media-tab:active {
+	background: var(--color-background-hover) !important;
+}
+
+.media-tab:not(.is-active):hover,
+.media-tab:not(.is-active):active,
+.media-tab:not(.is-active):focus {
+	border-bottom-color: transparent !important;
 }
 
 .media-tab:focus-visible {
 	outline: 2px solid var(--color-primary-element);
-	outline-offset: 2px;
+	outline-offset: -2px;
 }
 
-/* Selected tab in the Nextcloud theme color, like the primary button above */
-.media-tab.is-active {
-	background: var(--color-primary-element);
-	color: var(--color-primary-element-text);
-	font-weight: bold;
+.media-tab.is-active,
+.media-tab.is-active:hover,
+.media-tab.is-active:active,
+.media-tab.is-active:focus {
+	color: var(--color-primary-element);
+	border-bottom-color: var(--color-primary-element) !important;
+}
+
+/* ── Views, tags and footer entries ───────────────────────────────── */
+.sidebar-separator {
+	list-style: none;
+	margin: calc(var(--default-grid-baseline, 4px) * 3) calc(var(--default-grid-baseline, 4px) * 2) 0;
+	border-top: 1px solid var(--color-border);
+}
+
+/* The current entry is marked like the active tab, by the theme colour alone:
+   no filled row, no bar at the side. The repeated class outranks the
+   !important rules of NcAppNavigationItem. */
+:deep(.app-navigation-entry-wrapper .app-navigation-entry.app-navigation-entry.app-navigation-entry.active) {
+	background-color: transparent !important;
+}
+
+:deep(.app-navigation-entry-wrapper .app-navigation-entry.app-navigation-entry.app-navigation-entry.active:hover) {
+	background-color: var(--color-background-hover) !important;
+}
+
+:deep(.app-navigation-entry.app-navigation-entry.active::before) {
+	display: none;
+}
+
+:deep(.app-navigation-entry.app-navigation-entry.active *) {
+	color: var(--color-primary-element) !important;
+	font-weight: 600;
+}
+
+.view-filter :deep(.app-navigation-entry:not(.active) *) {
+	color: var(--color-text-maxcontrast);
+}
+
+:deep(.counter-bubble__counter) {
+	background: transparent !important;
 }
 
 /* ── Tags ─────────────────────────────────────────────────────────── */

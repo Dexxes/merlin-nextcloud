@@ -7,6 +7,10 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Changed
+- Sidebar: the media type tabs use the underline style of the settings tabs,
+  with icons and the name on the active tab only; "Add article" is a flat
+  button; a line separates the views from the tags; the current entry is marked
+  by the theme colour instead of a filled row, and counters have no bubble.
 - The settings are grouped in tabs (reading, library, reminders, paywall, about).
 - [nextcloud] The administration settings are one page with tabs for retention,
   reporting and content filters, like on the standalone server.
