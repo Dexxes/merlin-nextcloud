@@ -37,6 +37,9 @@ return [
 	// Volle Kontingente beantwortet der Upload mit 507.
 	'user_quota' => '100M',
 
+	// Adresse des Vorlese-Dienstes merlin-tts.
+	'tts_url' => 'http://127.0.0.1:5051',
+
 	// Abmeldung nach so vielen Sekunden ohne Anfrage (Standard 8 Stunden).
 	'session_idle_timeout' => 28800,
 

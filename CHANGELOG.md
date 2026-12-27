@@ -10,6 +10,9 @@ All notable changes to Merlin are documented here. Format based on
 - `GET /api/articles/{id}/tts?download=1` streams the audio of the whole article
   for offline listening in the apps and ends with a marker, so the app can tell
   that it is complete. The server does not keep any audio.
+- [standalone] The address of the TTS daemon is configurable (`MERLIN_TTS_URL`,
+  `tts_url`); `standalone/docker-compose.tts.yml` connects the container to
+  merlin-tts.
 
 ### Fixed
 - Tagesspiegel Plus login works again (the login page moved and the CSRF header

@@ -5,7 +5,8 @@ declare(strict_types=1);
 /**
  * Vorlesen über HTTP (Core Service\TtsStreamService): normaler Stream,
  * download=1 mit Schlussmarke, abgebrochene Übertragung ohne Marke. Statt des
- * Piper-Daemons läuft support/fake-tts-daemon.php auf 127.0.0.1:5051.
+ * Piper-Daemons läuft support/fake-tts-daemon.php auf einem freien Port
+ * (Einstellung tts_url).
  *
  * Aufruf: php standalone/tests/test-tts-download.php
  */
@@ -25,19 +26,17 @@ function check(bool $ok, string $label, string $detail = ''): void {
 	}
 }
 
-$socket = @fsockopen('127.0.0.1', 5051);
-if ($socket !== false) {
-	echo "Port 5051 ist belegt (läuft ein TTS-Daemon?), Test übersprungen.\n";
-	exit(0);
-}
+$probe = stream_socket_server('tcp://127.0.0.1:0');
+$address = (string) stream_socket_get_name($probe, false);
+fclose($probe);
 
 $daemon = proc_open(
-	[PHP_BINARY, '-S', '127.0.0.1:5051', __DIR__ . '/support/fake-tts-daemon.php'],
+	[PHP_BINARY, '-S', $address, __DIR__ . '/support/fake-tts-daemon.php'],
 	[['pipe', 'r'], ['file', '/dev/null', 'w'], ['file', '/dev/null', 'w']],
 	$pipes,
 );
 
-$server = new TestServer('merlin-tts');
+$server = new TestServer('merlin-tts', ['tts_url' => "http://{$address}/"]);
 [$code, $out] = $server->cli('migrate');
 check($code === 0, 'bin/merlin migrate', $out);
 [$code, $out] = $server->cli('create-admin --username=admin --email=admin@example.org --password=geheim123');

@@ -22,6 +22,7 @@ use Merlin\Core\Service\ArticleDeletionService;
 use Merlin\Core\Service\FileEntries;
 use Merlin\Core\Service\ShutdownScheduler;
 use Merlin\Core\Service\SiteCredentialService;
+use Merlin\Core\Service\TtsStreamService;
 use Merlin\Standalone\Adapter\ConfigInstanceSecret;
 use Merlin\Standalone\Adapter\GdFilePreviews;
 use Merlin\Standalone\Adapter\LocalFileStorage;
@@ -152,6 +153,8 @@ final class App {
 			ConfigInstanceSecret::class => new ConfigInstanceSecret($this->config->string('secret')),
 			LocalFileStorage::class => new LocalFileStorage($this->connection(),
 				$this->config->string('files_path', dirname($this->config->string('db_path', $root . '/data/merlin.sqlite')) . '/files')),
+			TtsStreamService::class => new TtsStreamService(
+				rtrim($this->config->string('tts_url', 'http://127.0.0.1:5051'), '/')),
 			StandaloneUrlGenerator::class => new StandaloneUrlGenerator($this->config->string('base_url', 'http://localhost')),
 			\PDO::class => $this->connection()->pdo(),
 			MailerInterface::class => MailerFactory::create($this->config->section('mail')),

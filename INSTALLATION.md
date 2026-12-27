@@ -137,9 +137,15 @@ the PHP extension `gd` (`exif` for photo orientation). For the daily cleanup eit
 
 ### TTS in the standalone server
 
-Same [TTS daemon](#tts-read-aloud-feature-optional) as below, on `127.0.0.1:5051` of the machine that runs PHP.
-In Docker that is the container itself: run the container with
-`--network host` or leave read-aloud off.
+Same [TTS daemon](#tts-read-aloud-feature-optional) as below. Without Docker it is
+used on `127.0.0.1:5051` of the machine that runs PHP (`tts_url` in
+`config.php`). In Docker `127.0.0.1` is the merlin container itself: start
+merlin-tts first, then add `standalone/docker-compose.tts.yml`, which joins its
+network and sets `MERLIN_TTS_URL`:
+
+```bash
+docker compose -f standalone/docker-compose.yml -f standalone/docker-compose.tts.yml up -d
+```
 
 ## TTS read-aloud feature (optional)
 

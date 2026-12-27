@@ -21,8 +21,8 @@ class TtsStreamService {
 	 */
 	public const END_MARKER = 'MERLIN-AUDIO-END';
 
-	/** Piper-Daemon (nur localhost, kein Auth) */
-	private const DAEMON = 'http://127.0.0.1:5051';
+	/** merlin-tts ohne Anmeldung: nur auf dem Loopback oder in einem eigenen Docker-Netz. */
+	private const DEFAULT_DAEMON = 'http://127.0.0.1:5051';
 
 	/** Erlaubte Sprachen (müssen mit geladenen Piper-Modellen übereinstimmen) */
 	private const SUPPORTED_LANGS = ['de', 'en', 'es', 'fr', 'it'];
@@ -43,6 +43,11 @@ class TtsStreamService {
 	 * weil der Daemon Zahlen und Daten noch ausschreibt.
 	 */
 	private const CHARS_PER_SECOND = 16;
+
+	public function __construct(
+		private string $daemon = self::DEFAULT_DAEMON,
+	) {
+	}
 
 	/**
 	 * Extrahiert Text aus dem Artikel, spricht ihn per Piper-Daemon und streamt
@@ -88,7 +93,7 @@ class TtsStreamService {
 			JSON_THROW_ON_ERROR,
 		);
 
-		$ch = curl_init(self::DAEMON . '/synthesize');
+		$ch = curl_init($this->daemon . '/synthesize');
 		curl_setopt_array($ch, [
 			CURLOPT_POST           => true,
 			CURLOPT_POSTFIELDS     => $payload,
@@ -160,7 +165,7 @@ class TtsStreamService {
 		}
 
 		// ── 6. MP3-Stream vom Daemon direkt an den Client pipen ──────────────
-		$url = self::DAEMON . '/stream/' . $sessionId;
+		$url = $this->daemon . '/stream/' . $sessionId;
 		$ch  = curl_init($url);
 		curl_setopt_array($ch, [
 			CURLOPT_TIMEOUT        => 3600,  // Lange Artikel können dauern
@@ -210,7 +215,7 @@ class TtsStreamService {
 		// noch offen → explizit per DELETE freigeben, damit der Semaphore-Slot
 		// nicht erst nach SESSION_TTL (60 s) zurückgegeben wird.
 		if ($streamErrno !== 0 && $streamErrno !== 23 /* CURLE_WRITE_ERROR */) {
-			$delCh = curl_init(self::DAEMON . '/stream/' . $sessionId);
+			$delCh = curl_init($this->daemon . '/stream/' . $sessionId);
 			curl_setopt_array($delCh, [
 				CURLOPT_CUSTOMREQUEST  => 'DELETE',
 				CURLOPT_RETURNTRANSFER => true,
