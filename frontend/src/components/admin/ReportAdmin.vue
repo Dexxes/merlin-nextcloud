@@ -20,6 +20,9 @@
 				<input v-model="target" type="radio" value="developers">
 				<span>{{ t('merlin', 'Send reports to the Merlin developers') }}</span>
 			</label>
+			<p v-if="target === 'developers'" class="merlin-admin__intro">
+				{{ t('merlin', 'Sent to merlin.dexxes.de: the address of the article, the comment and a random ID of this server. Users are told this before they report.') }}
+			</p>
 			<label>
 				<input v-model="target" type="radio" value="merlin">
 				<span>{{ t('merlin', 'Handle reports myself') }}</span>

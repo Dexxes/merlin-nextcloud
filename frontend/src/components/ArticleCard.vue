@@ -263,8 +263,14 @@
 						:placeholder="t('merlin', 'What is wrong? (optional)')"
 						rows="3"
 						:disabled="reportDialog.sending" />
-					<p v-if="reportsForwarded" class="report-dialog-notice">
-						{{ t('merlin', 'Your report is anonymous. The address and your comment are sent to the Merlin developers.') }}
+					<p class="report-dialog-notice">
+						{{ reportsForwarded
+							? t('merlin', 'Goes to: the Merlin developers (merlin.dexxes.de)')
+							: t('merlin', 'Goes to: the administrator of this server') }}
+						<br>
+						{{ reportsForwarded
+							? t('merlin', 'Sent: the address of the article, your comment and a random ID of this server. Your name and account are not sent.')
+							: t('merlin', 'Stored: the address of the article and your comment. Your name and account are not stored with it.') }}
 					</p>
 					<div class="report-dialog-actions">
 						<button
@@ -420,7 +426,7 @@ export default {
 
 		// Hinweis im Melde-Dialog, wenn Meldungen als öffentliches GitHub-Issue rausgehen.
 		reportsForwarded() {
-			return !!this.$store.state.settings?.reportsForwarded
+			return this.$store.state.settings?.reportsForwarded !== false
 		},
 
 		// Akzentfarbe für den Fortschrittsbalken, wie in PreferencesStore.accentProgressColorHex (iOS)
