@@ -28,6 +28,9 @@
 
   <pre-filter>
     <remove class="article__roofline" />
+    <!-- Sendehinweis mit Datum am Artikelende ("Sendung: rbb24 Abendschau,
+         26.12.26, 19:30 Uhr", oft mit "Video: …" im selben Absatz). -->
+    <remove xpath="//div[contains(@class,'component-text')]/p[starts-with(normalize-space(.),'Sendung:')]" />
     <remove class="interaction-bar" />
     <remove class="breadcrumb swiper__wrapper" />
     <remove xpath="//*[@data-tracking-content-recirculation]" />

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Merlin Content-Filter: kuketz-blog.de
+
+  Verfügbare Sektionen:
+    <pre-filter>   – Regeln, die auf das rohe HTML VOR dem Readability-Durchlauf angewendet werden
+    <post-filter>  – Regeln, die auf den von Readability extrahierten HTML-Content angewendet werden
+    <metadata>     – XPath-Regeln zur domain-spezifischen Metadaten-Extraktion (überschreibt Readability)
+
+  Regeltypen (in pre-filter und post-filter):
+    <remove id="element-id" />           – Entfernt Elemente mit genau dieser id
+    <remove class="teilstring" />        – Entfernt Elemente, deren class diesen Teilstring enthält
+    <remove xpath="//div[@data-ad]" />   – Entfernt alle Elemente, die dem XPath entsprechen
+
+  Metadaten-Felder (in <metadata>):
+    <title    xpath="..." />   – Seitentitel
+    <author   xpath="..." />   – Autorenname
+    <excerpt  xpath="..." />   – Teaser / Zusammenfassung
+    <image    xpath="..." />   – Bild-URL (bei @content-Attributen: xpath="//meta[...]/@content")
+    <published xpath="..." />  – Veröffentlichungsdatum (ISO 8601 oder deutsches Format)
+
+  Hinweis: WordPress-Blog mit eigenem Theme. Der Text steht in div.content;
+  an dessen Ende hängen Spendenkasten, Aktualitätshinweis und Autorenkarte,
+  darunter Diskussion und "Weitere Beiträge".
+-->
+<domain name="kuketz-blog.de">
+
+  <pre-filter>
+    <!-- Kopfzeile (Autor, Datum, Lesezeit) und Schlagwörter: hat Merlin selbst. -->
+    <remove xpath="//div[contains(@class,'post-meta')]" />
+    <remove class="article-head-tags" />
+    <!-- Spendenkasten mitten im Text; die Spenden-Seite steht unten in
+         <donations>. -->
+    <remove xpath="//div[contains(concat(' ',normalize-space(@class),' '),' support-box ')]" />
+    <remove class="article-end-note" />
+    <!-- Autorenkarte: Foto und Bio gehen in die Autorenbox (<metadata> läuft
+         auf dem rohen HTML, also trotz dieser Regel). -->
+    <remove xpath="//aside[contains(@class,'author-card')]" />
+    <remove class="post-discussion" />
+    <remove class="post-related" />
+    <infobox xpath="//aside[contains(@class,'info-box')]" />
+  </pre-filter>
+
+  <post-filter>
+    <!-- Hier post-Readability-Remove-Regeln eintragen -->
+  </post-filter>
+
+  <images>
+    <caption
+      container-xpath="//div[contains(@class,'wp-caption')]"
+      caption-xpath=".//p[contains(@class,'wp-caption-text')]"
+    />
+  </images>
+
+  <metadata>
+    <author       xpath="//aside[contains(@class,'author-card')]//h2" />
+    <author-link  xpath="//nav[contains(@class,'author-card-links')]/a/@href" />
+    <author-image xpath="//aside[contains(@class,'author-card')]//img" />
+    <author-bio   xpath="//p[contains(@class,'author-card-bio')]" />
+    <published    xpath="//div[contains(@class,'meta-raster')]//time/@datetime" />
+    <donations    url="https://www.kuketz-blog.de/unterstuetzen/" />
+  </metadata>
+
+</domain>
