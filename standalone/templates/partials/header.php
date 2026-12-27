@@ -23,7 +23,7 @@ if (!function_exists('url')) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?= $e($title ?? 'Merlin') ?></title>
-<link rel="icon" href="<?= $e(url('/img/favicon.svg')) ?>">
+<link rel="icon" href="<?= $e(url('/img/app.svg')) ?>">
 <link rel="stylesheet" href="<?= $e(url('/css/merlin.css')) ?>">
 </head>
 <body class="auth">
