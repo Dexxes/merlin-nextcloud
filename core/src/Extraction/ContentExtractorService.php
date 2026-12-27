@@ -2382,7 +2382,6 @@ class ContentExtractorService {
 
 			if ($response === false) {
 				$error = curl_error($ch);
-				curl_close($ch);
 				if ($abort === 'pdf') {
 					return ['body' => '', 'httpCharset' => null, 'finalUrl' => $currentUrl, 'isPdf' => true];
 				}
@@ -2395,7 +2394,6 @@ class ContentExtractorService {
 			$headerSize  = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
 			$statusCode  = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 			$contentType = curl_getinfo($ch, CURLINFO_CONTENT_TYPE); // z. B. "text/html; charset=iso-8859-1"
-			curl_close($ch);
 
 			$rawHeaders = substr((string) $response, 0, $headerSize);
 			$body       = substr((string) $response, $headerSize);
@@ -5103,7 +5101,6 @@ class ContentExtractorService {
 	 * Namen nie angeschnitten werden.
 	 */
 	private const AUTHOR_ROLE_LABEL_PATTERN = '/^(?:interview|protokoll|gespräch)\s*:\s*/iu';
-
 
 	/**
 	 * Zerlegt eine Autorenzeile ("— von A, B und C", "By A & B"), Treffer
