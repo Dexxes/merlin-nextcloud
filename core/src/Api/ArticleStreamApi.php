@@ -37,10 +37,12 @@ final class ArticleStreamApi {
 	/**
 	 * GET /api/articles/{id}/tts: lang (de, en, es, fr, it), speaker; für „Ab
 	 * hier vorlesen“ from (Artikeltext ab der Stelle) und pos (Lage, 0 bis 1).
+	 * download=1 liefert das Audio des ganzen Artikels zum Speichern auf dem
+	 * Gerät (TtsStreamService::END_MARKER am Ende).
 	 */
 	public function synthesize(ApiRequest $request): ApiResult {
 		$article = $this->articles->find((int) $request->int('id'), $request->userId());
-		return $article === null ? self::articleNotFound() : $this->speak($article, $request);
+		return $article === null ? self::articleNotFound() : $this->speak($article, $request, (bool) $request->bool('download'));
 	}
 
 	/** GET /api/articles/{id}/pdf: PDF des Artikels (Quellserver oder Merlin Dateien). */
@@ -61,13 +63,13 @@ final class ArticleStreamApi {
 		return $article instanceof ApiResult ? $article : $this->servePdf($article);
 	}
 
-	private function speak(Article $article, ApiRequest $request): ApiResult {
+	private function speak(Article $article, ApiRequest $request, bool $download = false): ApiResult {
 		$lang = (string) $request->string('lang', 'de');
 		$speaker = (int) $request->int('speaker', -1);
 		$from = (string) $request->string('from', '');
 		$pos = (float) $request->string('pos', '0');
 		$snapshot = $article->toSnapshot();
-		return ApiResult::passthrough(fn () => $this->tts->stream($snapshot, $lang, $speaker, $from, $pos));
+		return ApiResult::passthrough(fn () => $this->tts->stream($snapshot, $lang, $speaker, $from, $pos, $download));
 	}
 
 	private function servePdf(Article $article): ApiResult {

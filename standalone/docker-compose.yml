@@ -10,6 +10,9 @@
 #
 # Der Port ist nur auf dem Rechner selbst erreichbar (127.0.0.1); von außen
 # führt ein Reverse-Proxy mit HTTPS dorthin.
+#
+# Optionales steht auskommentiert darin (Vorlesen, Content-Filter aus dem
+# Checkout): zum Einschalten die „#“ vor den Zeilen des Blocks entfernen.
 services:
   merlin:
     image: ghcr.io/dexxes/merlin-standalone:latest
@@ -21,6 +24,11 @@ services:
       - "127.0.0.1:8080:8080"
     volumes:
       - merlin-data:/data
+      # Optional: Content-Filter aus dem Checkout statt aus dem Image. Nach
+      # `git pull` gelten sie sofort, ohne Neubau und Neustart. Nur mit vollem
+      # Checkout: fehlt der Ordner, legt Docker ihn leer an und der Server hat
+      # keine mitgelieferten Filter mehr.
+      # - ../content-filters:/var/www/merlin/content-filters:ro
     environment:
       MERLIN_BASE_URL: http://localhost:8080
       MERLIN_ADMIN_USER: admin
@@ -42,6 +50,20 @@ services:
       MERLIN_USER_QUOTA: 100M
       # Hinter einem Reverse-Proxy dessen Adresse(n), z. B. das Docker-Netz:
       # MERLIN_TRUSTED_PROXIES: 172.16.0.0/12
+      # Optional: Vorlesen, zusammen mit beiden „networks“-Blöcken unten
+      # MERLIN_TTS_URL: http://merlin-tts:5051
+    # Optional: Vorlesen über merlin-tts (https://github.com/Dexxes/merlin-tts)
+    # auf demselben Rechner. merlin kommt dazu in dessen Docker-Netz;
+    # merlin-tts zuerst starten.
+    # networks:
+    #   - default
+    #   - merlin-tts
 
 volumes:
   merlin-data:
+
+# Optional: Vorlesen (siehe oben)
+# networks:
+#   merlin-tts:
+#     external: true
+#     name: merlin-tts_default

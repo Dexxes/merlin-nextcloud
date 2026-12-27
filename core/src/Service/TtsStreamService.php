@@ -14,8 +14,15 @@ use Merlin\Core\Domain\ArticleSnapshot;
  * sicherheitskritische curl-Proxy-Logik verwenden, statt sie zu duplizieren.
  */
 class TtsStreamService {
-	/** Piper-Daemon (nur localhost, kein Auth) */
-	private const DAEMON = 'http://127.0.0.1:5051';
+	/**
+	 * Schlussmarke beim Download: Die Länge steht beim Streamen noch nicht
+	 * fest, die Apps erkennen an ihr, dass das Audio vollständig ist, und
+	 * schneiden sie ab.
+	 */
+	public const END_MARKER = 'MERLIN-AUDIO-END';
+
+	/** merlin-tts ohne Anmeldung: nur auf dem Loopback oder in einem eigenen Docker-Netz. */
+	private const DEFAULT_DAEMON = 'http://127.0.0.1:5051';
 
 	/** Erlaubte Sprachen (müssen mit geladenen Piper-Modellen übereinstimmen) */
 	private const SUPPORTED_LANGS = ['de', 'en', 'es', 'fr', 'it'];
@@ -37,12 +44,23 @@ class TtsStreamService {
 	 */
 	private const CHARS_PER_SECOND = 16;
 
+	public function __construct(
+		private string $daemon = self::DEFAULT_DAEMON,
+	) {
+	}
+
 	/**
 	 * Extrahiert Text aus dem Artikel, spricht ihn per Piper-Daemon und streamt
 	 * das Ergebnis direkt als MP3 an den Client. Beendet den PHP-Prozess selbst
 	 * per exit() – siehe Ablaufkommentar unten. Läuft daher NIE normal zurück.
+	 *
+	 * $download: Audio des ganzen Artikels zum Speichern auf dem Gerät, am Ende
+	 * folgt END_MARKER. Auf dem Server wird nichts aufbewahrt.
 	 */
-	public function stream(ArticleSnapshot $article, string $lang = 'de', int $speaker = -1, string $from = '', float $pos = 0.0): void {
+	public function stream(ArticleSnapshot $article, string $lang = 'de', int $speaker = -1, string $from = '', float $pos = 0.0, bool $download = false): void {
+		if ($download) {
+			$from = '';
+		}
 		// Deutsches Modell hat nur einen brauchbaren Sprecher (Index 7) –
 		// unabhängig davon, was der Aufrufer übergeben hat.
 		if (strtolower(substr($lang, 0, 2)) === 'de') {
@@ -75,7 +93,7 @@ class TtsStreamService {
 			JSON_THROW_ON_ERROR,
 		);
 
-		$ch = curl_init(self::DAEMON . '/synthesize');
+		$ch = curl_init($this->daemon . '/synthesize');
 		curl_setopt_array($ch, [
 			CURLOPT_POST           => true,
 			CURLOPT_POSTFIELDS     => $payload,
@@ -142,9 +160,12 @@ class TtsStreamService {
 		// Accept-Ranges: none → AVPlayer weiß, dass kein Seeking möglich ist
 		// und stellt keine Range-Requests – reduziert Sekundäranfragen.
 		header('Accept-Ranges: none');
+		if ($download) {
+			header('X-Merlin-Audio-Marker: 1');
+		}
 
 		// ── 6. MP3-Stream vom Daemon direkt an den Client pipen ──────────────
-		$url = self::DAEMON . '/stream/' . $sessionId;
+		$url = $this->daemon . '/stream/' . $sessionId;
 		$ch  = curl_init($url);
 		curl_setopt_array($ch, [
 			CURLOPT_TIMEOUT        => 3600,  // Lange Artikel können dauern
@@ -181,13 +202,20 @@ class TtsStreamService {
 		curl_exec($ch);
 		$streamErrno = curl_errno($ch);
 
+		// Nur ein vollständiger Stream bekommt die Marke. Bricht der Daemon
+		// intern ab, endet die Übertragung mit einem curl-Fehler.
+		if ($download && $streamErrno === 0 && curl_getinfo($ch, CURLINFO_HTTP_CODE) === 200) {
+			echo self::END_MARKER;
+			flush();
+		}
+
 		// CURLE_WRITE_ERROR (23) = Client hat getrennt → normal, kein Cleanup nötig,
 		// da der Daemon-Prozess via TCP-Reset + CancelledError selbst aufräumt.
 		// Bei jedem anderen curl-Fehler (Timeout, DNS, etc.) ist die Daemon-Session
 		// noch offen → explizit per DELETE freigeben, damit der Semaphore-Slot
 		// nicht erst nach SESSION_TTL (60 s) zurückgegeben wird.
 		if ($streamErrno !== 0 && $streamErrno !== 23 /* CURLE_WRITE_ERROR */) {
-			$delCh = curl_init(self::DAEMON . '/stream/' . $sessionId);
+			$delCh = curl_init($this->daemon . '/stream/' . $sessionId);
 			curl_setopt_array($delCh, [
 				CURLOPT_CUSTOMREQUEST  => 'DELETE',
 				CURLOPT_RETURNTRANSFER => true,

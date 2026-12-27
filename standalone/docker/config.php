@@ -15,6 +15,8 @@ return [
 	'base_path' => $env('MERLIN_BASE_PATH', '/'),
 	// Leerzeichen- oder kommagetrennt, z. B. "172.16.0.0/12" (Docker-Netz).
 	'trusted_proxies' => $env('MERLIN_TRUSTED_PROXIES'),
+	// Adresse von merlin-tts, siehe docker-compose.yml.
+	'tts_url' => $env('MERLIN_TTS_URL', 'http://127.0.0.1:5051'),
 	'user_quota' => $env('MERLIN_USER_QUOTA', '100M'),
 	'session_idle_timeout' => (int) $env('MERLIN_SESSION_IDLE_TIMEOUT', '28800'),
 	'mail' => [
