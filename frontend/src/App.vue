@@ -1,5 +1,5 @@
 <template>
-	<NcContent app-name="merlin" :class="{ 'reader-mode': view === 'reader' }">
+	<NcContent app-name="merlin" :class="[{ 'reader-mode': view === 'reader' }, listThemeClass]">
 		<MerlinSidebar
 	         :tags="tags"
 	         :counts="counts"
@@ -141,6 +141,12 @@ export default {
 
 	computed: {
 		...mapState(['articles', 'counts', 'tags', 'currentArticle', 'loading', 'view', 'settings', 'geniosLibraries']),
+
+		// Reading mode on the card view; only standalone/theme.css styles it.
+		listThemeClass() {
+			const theme = this.settings?.theme
+			return this.view === 'list' && ['light', 'dark', 'sepia'].includes(theme) ? `reading-list--${theme}` : null
+		},
 		...mapGetters(['filteredArticles', 'excludedTagIdSet']),
 	},
 

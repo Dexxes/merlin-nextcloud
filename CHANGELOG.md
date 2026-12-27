@@ -7,6 +7,18 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Changed
+- [standalone] The Docker image no longer limits the request body size (page
+  HTML sent by the browser extensions, previously 64 MB). INSTALLATION.md
+  explains how to remove the limit in nginx, Apache, ModSecurity and PHP.
+- Sidebar: the media type tabs use the underline style of the settings tabs,
+  with icons and the name on the active tab only; "Add article" is a flat
+  button; lines separate the views from the tags and
+  the tags from the footer; the current entry is marked
+  by the theme colour instead of a filled row, and counters have no bubble. Tag
+  buttons only show on hover (always on touch screens). The same
+  spacing everywhere in the sidebar, in Nextcloud and standalone. The
+  sidebar takes the colours of the reading mode (light, dark, sepia), in
+  standalone the card view too.
 - The settings are grouped in tabs (reading, library, reminders, paywall, about).
 - [nextcloud] The administration settings are one page with tabs for retention,
   reporting and content filters, like on the standalone server.
@@ -34,6 +46,8 @@ All notable changes to Merlin are documented here. Format based on
   same host, their own port mapping.
 
 ### Fixed
+- kuketz-blog.de: new content filter with donation link, author box, image
+  captions and info boxes.
 - [standalone] Signing in no longer needs a hard reload: the service worker turned
   form posts into GET requests, so sign-in did nothing and no error message showed.
 - [standalone] Revoked API tokens no longer stay in the list on the account

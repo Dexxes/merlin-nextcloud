@@ -1,10 +1,10 @@
 <template>
-	<NcAppNavigation>
+	<NcAppNavigation :class="['merlin-sidebar', themeClass]">
 		<template #list>
 			<!-- Add article -->
 			<div class="sidebar-new-article">
 				<NcButton
-					variant="primary"
+					variant="tertiary"
 					wide
 					class="new-article-btn"
 					@click="$emit('add-article')">
@@ -15,7 +15,9 @@
 				</NcButton>
 			</div>
 
-			<!-- Media type tabs (Text/Video/Audio/Files) like the iOS app's side menu.
+			<!-- Media type tabs (Text/Video/Audio/Files) in the underline style of
+			     TabBar; only the active one shows its name, all four names don't
+			     fit beside their icons.
 			     Below them the Unread(/Unwatched/Not listened)/Favorites/Archived
 			     views of the selected type. Clicking a tab opens its first view
 			     (Unread/Unwatched/Not listened/Not opened). "Mixed"
@@ -31,14 +33,18 @@
 						class="media-tab"
 						:class="{ 'is-active': menuGroup === tab.group }"
 						:aria-selected="menuGroup === tab.group ? 'true' : 'false'"
+						:aria-label="tab.label"
+						:title="tab.label"
 						@click="selectTab(tab.group)">
-						{{ tab.label }}
+						<component :is="tab.icon" :size="20" />
+						<span v-if="menuGroup === tab.group" class="media-tab__label">{{ tab.label }}</span>
 					</button>
 				</div>
 			</li>
 			<NcAppNavigationItem
 				v-for="item in groupFilters"
 				:key="item.filter"
+				class="view-filter"
 				:name="item.label"
 				:active="currentFilter === item.filter"
 				@click="$emit('filter', item.filter)">
@@ -51,6 +57,7 @@
 			</NcAppNavigationItem>
 
 			<template v-if="tags.length">
+				<li class="sidebar-separator" aria-hidden="true" />
 				<NcAppNavigationCaption :name="t('merlin', 'Tags')" />
 
 				<!-- Tag search: only worth it once the list is long enough to collapse -->
@@ -160,6 +167,7 @@
 		<!-- Settings pinned to the bottom like in other Nextcloud apps -->
 		<template #footer>
 			<ul class="sidebar-footer">
+				<li class="sidebar-separator sidebar-separator--footer" aria-hidden="true" />
 				<NcAppNavigationItem
 					:name="t('merlin', 'Reminders')"
 					:active="view === 'reminders'"
@@ -224,6 +232,8 @@ import Plus from 'vue-material-design-icons/Plus.vue'
 import TrashCanOutline from 'vue-material-design-icons/TrashCanOutline.vue'
 import PlayCircleOutline from 'vue-material-design-icons/PlayCircleOutline.vue'
 import Headphones from 'vue-material-design-icons/Headphones.vue'
+import TextBox from 'vue-material-design-icons/TextBox.vue'
+import Video from 'vue-material-design-icons/Video.vue'
 import FolderOutline from 'vue-material-design-icons/FolderOutline.vue'
 import Cog from 'vue-material-design-icons/Cog.vue'
 import BellOutline from 'vue-material-design-icons/BellOutline.vue'
@@ -444,6 +454,12 @@ export default {
 	},
 
 	computed: {
+		// The sidebar takes the colours of the reading mode. 'auto' adds no
+		// class: it keeps the look of Nextcloud or the system.
+		themeClass() {
+			const theme = this.$store.state.settings?.theme
+			return ['light', 'dark', 'sepia'].includes(theme) ? `merlin-sidebar--${theme}` : null
+		},
 		// Above "Settings": content filters and administration.
 		manageLinks() {
 			return this.footerLinks(['contentFilters', 'admin'])
@@ -454,10 +470,10 @@ export default {
 		},
 		mediaTabs() {
 			return [
-				{ group: 'pages', label: this.t('merlin', 'Text') },
-				{ group: 'videos', label: this.t('merlin', 'Video') },
-				{ group: 'audio', label: this.t('merlin', 'Audio') },
-				{ group: 'files', label: this.t('merlin', 'Files') },
+				{ group: 'pages', label: this.t('merlin', 'Text'), icon: markRaw(TextBox) },
+				{ group: 'videos', label: this.t('merlin', 'Video'), icon: markRaw(Video) },
+				{ group: 'audio', label: this.t('merlin', 'Audio'), icon: markRaw(Headphones) },
+				{ group: 'files', label: this.t('merlin', 'Files'), icon: markRaw(FolderOutline) },
 			]
 		},
 		// Views of the selected media type, in the same order as on iOS.
@@ -523,68 +539,205 @@ export default {
 </script>
 
 <style scoped>
-/* All custom rows share the inset of NcAppNavigationItem (the list already
-   pads by --app-navigation-padding), its height and its corner radius, so
-   button, tabs, views and tags line up on the same edges. */
+/* Nextcloud's sidebar is translucent over the theme background, where its
+   opaque hover and border greys look white. Tints of the accent and the text
+   colour take on whatever lies behind, in light and dark. */
+/* The variables are set on the list and the footer, not on the sidebar
+   itself: the collapse button sits inside the sidebar but lies over the page. */
+.merlin-sidebar {
+	--merlin-sidebar-space: calc(var(--default-grid-baseline, 4px) * 2);
+	--merlin-sidebar-row: var(--default-grid-baseline, 4px);
+}
+
+/* Reading modes, the same paper and ink as the reader. --merlin-sidebar-tone
+   keeps the user's accent colour readable on each of them. */
+.merlin-sidebar--light {
+	--merlin-sidebar-paper: #ffffff;
+	--merlin-sidebar-ink: #222222;
+	--merlin-sidebar-muted: #6b6b6b;
+	--merlin-sidebar-tone: #000 15%;
+}
+
+.merlin-sidebar--dark {
+	--merlin-sidebar-paper: #000000;
+	--merlin-sidebar-ink: #e0e0e0;
+	--merlin-sidebar-muted: #a0a0a0;
+	--merlin-sidebar-tone: #fff 35%;
+}
+
+.merlin-sidebar--sepia {
+	--merlin-sidebar-paper: #f4ecd8;
+	--merlin-sidebar-ink: #5b4636;
+	--merlin-sidebar-muted: #7d6a58;
+	--merlin-sidebar-tone: #000 15%;
+}
+
+.merlin-sidebar--light,
+.merlin-sidebar--dark,
+.merlin-sidebar--sepia {
+	background: var(--merlin-sidebar-paper) !important;
+}
+
+.merlin-sidebar :deep(.app-navigation__list),
+.merlin-sidebar .sidebar-footer {
+	--merlin-sidebar-accent: var(--color-primary-element);
+	--color-background-hover: color-mix(in srgb, var(--color-primary-element) 10%, transparent);
+	--merlin-sidebar-line: color-mix(in srgb, var(--color-main-text) 15%, transparent);
+}
+
+.merlin-sidebar--light :deep(.app-navigation__list),
+.merlin-sidebar--light .sidebar-footer,
+.merlin-sidebar--dark :deep(.app-navigation__list),
+.merlin-sidebar--dark .sidebar-footer,
+.merlin-sidebar--sepia :deep(.app-navigation__list),
+.merlin-sidebar--sepia .sidebar-footer {
+	--color-main-background: var(--merlin-sidebar-paper);
+	--color-main-text: var(--merlin-sidebar-ink);
+	--color-text-maxcontrast: var(--merlin-sidebar-muted);
+	--color-border-maxcontrast: var(--merlin-sidebar-muted);
+	--merlin-sidebar-accent: color-mix(in srgb, var(--color-primary-element), var(--merlin-sidebar-tone));
+	color: var(--merlin-sidebar-ink);
+}
+
+/* On black a tint of the accent barely shows. */
+.merlin-sidebar--dark :deep(.app-navigation__list),
+.merlin-sidebar--dark .sidebar-footer {
+	--color-background-hover: color-mix(in srgb, #fff 12%, transparent);
+}
+
+/* One spacing scale for the whole sidebar, the same in Nextcloud and
+   standalone: --merlin-sidebar-space around the edges and on both sides of
+   every line, --merlin-sidebar-row between rows. Lines are as wide as the rows.
+   The margins below subtract the row gap the list adds by itself. */
+:deep(.app-navigation__list) {
+	gap: var(--merlin-sidebar-row) !important;
+	margin-block: 0 !important;
+	padding: 0 var(--merlin-sidebar-space) var(--merlin-sidebar-space) !important;
+}
 
 .sidebar-new-article {
 	box-sizing: border-box;
 	width: 100%;
-	padding-bottom: calc(var(--default-grid-baseline, 4px) * 2);
+	padding-block: var(--merlin-sidebar-space);
+	margin-bottom: calc(var(--merlin-sidebar-space) - var(--merlin-sidebar-row));
+	border-bottom: 1px solid var(--merlin-sidebar-line);
 	list-style: none;
 }
 
+/* Flat like the tabs below: theme colour text, no filled box. */
 .new-article-btn {
 	width: 100%;
+	color: var(--merlin-sidebar-accent) !important;
 }
 
 /* ── Media type tabs (Text/Video/Audio) ───────────────────────────── */
 .media-tabs-row {
 	list-style: none;
-	padding-bottom: var(--default-grid-baseline, 4px);
+	margin-bottom: calc(var(--merlin-sidebar-space) - var(--merlin-sidebar-row));
 }
 
 .media-tabs {
 	display: flex;
-	gap: 2px;
-	padding: 2px;
-	border-radius: var(--border-radius-element, 8px);
-	background: var(--color-primary-element-light);
+	border-bottom: 1px solid var(--merlin-sidebar-line);
 }
 
 .media-tab {
+	display: flex;
 	flex: 1;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
 	min-width: 0;
-	height: calc(var(--default-clickable-area, 34px) - 4px);
-	min-height: 0;
-	margin: 0;
+	height: var(--default-clickable-area, 34px);
+	/* Nextcloud's core styles give every button a margin of its own. */
+	margin: 0 !important;
 	padding: 0 8px;
-	border: none;
-	border-radius: calc(var(--border-radius-element, 8px) - 2px);
+	border: 0;
+	border-bottom: 2px solid transparent;
+	border-radius: 0;
 	background: transparent;
 	font: inherit;
-	color: var(--color-primary-element-light-text);
+	font-weight: 500;
+	color: var(--color-text-maxcontrast);
 	cursor: pointer;
+}
+
+/* The active tab takes the room its name needs. */
+.media-tab.is-active {
+	flex: 0 1 auto;
+	padding: 0 14px;
+}
+
+.media-tab__label {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	transition: background var(--animation-quick, 100ms), color var(--animation-quick, 100ms);
 }
 
-.media-tab:hover {
-	background: var(--color-primary-element-light-hover);
+/* Nextcloud's button styles would otherwise add a grey box and dark border. */
+.media-tab:hover,
+.media-tab:active {
+	background: var(--color-background-hover) !important;
+}
+
+.media-tab:not(.is-active):hover,
+.media-tab:not(.is-active):active,
+.media-tab:not(.is-active):focus {
+	border-bottom-color: transparent !important;
 }
 
 .media-tab:focus-visible {
-	outline: 2px solid var(--color-primary-element);
-	outline-offset: 2px;
+	outline: 2px solid var(--merlin-sidebar-accent);
+	outline-offset: -2px;
 }
 
-/* Selected tab in the Nextcloud theme color, like the primary button above */
-.media-tab.is-active {
-	background: var(--color-primary-element);
-	color: var(--color-primary-element-text);
-	font-weight: bold;
+.media-tab.is-active,
+.media-tab.is-active:hover,
+.media-tab.is-active:active,
+.media-tab.is-active:focus {
+	color: var(--merlin-sidebar-accent);
+	border-bottom-color: var(--merlin-sidebar-accent) !important;
+}
+
+/* ── Views, tags and footer entries ───────────────────────────────── */
+.sidebar-separator {
+	list-style: none;
+	margin-block: calc(var(--merlin-sidebar-space) - var(--merlin-sidebar-row));
+	border-top: 1px solid var(--merlin-sidebar-line);
+}
+
+/* The current entry is marked like the active tab, by the theme colour alone:
+   no filled row, no bar at the side. The repeated class outranks the
+   !important rules of NcAppNavigationItem. */
+:deep(.app-navigation-entry-wrapper .app-navigation-entry.app-navigation-entry.app-navigation-entry.active) {
+	background-color: transparent !important;
+}
+
+:deep(.app-navigation-entry-wrapper .app-navigation-entry.app-navigation-entry.app-navigation-entry.active:hover) {
+	background-color: var(--color-background-hover) !important;
+}
+
+:deep(.app-navigation-entry.app-navigation-entry.active::before) {
+	display: none;
+}
+
+:deep(.app-navigation-entry.app-navigation-entry.active *) {
+	color: var(--merlin-sidebar-accent) !important;
+	font-weight: 600;
+}
+
+/* The caption brings its own margins, the line above already spaces it. */
+:deep(.app-navigation-caption) {
+	height: var(--default-clickable-area, 34px);
+	margin: 0 !important;
+}
+
+.view-filter :deep(.app-navigation-entry:not(.active) *) {
+	color: var(--color-text-maxcontrast);
+}
+
+:deep(.counter-bubble__counter) {
+	background: transparent !important;
 }
 
 /* ── Tags ─────────────────────────────────────────────────────────── */
@@ -650,6 +803,15 @@ export default {
 	background-color: transparent !important;
 }
 
+/* Eye, trash and menu only while the row is hovered, reached by keyboard or
+   its menu is open. Touch screens can't hover, there they stay visible. */
+@media (hover: hover) {
+	.tag-row :deep(.app-navigation-entry:not(:hover):not(:has(:focus-visible)):not(:has(.app-navigation-entry__actions [aria-expanded="true"])) .app-navigation-entry__actions) {
+		opacity: 0;
+		pointer-events: none;
+	}
+}
+
 .tag-icon .tag-dot {
 	margin-inline: 1px 5px;
 }
@@ -672,6 +834,35 @@ export default {
 
 /* ── Footer ───────────────────────────────────────────────────────── */
 .sidebar-footer {
-	padding: var(--app-navigation-padding, 8px);
+	display: flex;
+	flex-direction: column;
+	gap: var(--merlin-sidebar-row);
+	margin: 0 !important;
+	padding: 0 var(--merlin-sidebar-space) var(--merlin-sidebar-space);
 }
+
+/* The footer starts with its line; below it the same room as everywhere. */
+.sidebar-separator--footer {
+	margin-block: 0 calc(var(--merlin-sidebar-space) - var(--merlin-sidebar-row));
+}
+</style>
+
+<style>
+/* Not scoped: the page beside the sidebar is not part of this component. With
+   the sidebar in the reading colours, sidebar and page are one sheet: no
+   rounded corners and no light edge between them, only a faint line. */
+.merlin-sidebar--light ~ .app-content { --merlin-edge: color-mix(in srgb, #222222 12%, #ffffff); }
+.merlin-sidebar--dark ~ .app-content { --merlin-edge: color-mix(in srgb, #e0e0e0 12%, #000000); }
+.merlin-sidebar--sepia ~ .app-content { --merlin-edge: color-mix(in srgb, #5b4636 12%, #f4ecd8); }
+
+.merlin-sidebar:is(.merlin-sidebar--light, .merlin-sidebar--dark, .merlin-sidebar--sepia):not(.app-navigation--closed) ~ .app-content {
+	border-start-start-radius: 0 !important;
+	border-end-start-radius: 0 !important;
+	border-inline-start: 1px solid var(--merlin-edge) !important;
+}
+
+/* In the reader the collapse button lies on the same paper. */
+.reader-mode .merlin-sidebar--light .app-navigation-toggle { background-color: #ffffff !important; color: #222222 !important; }
+.reader-mode .merlin-sidebar--dark .app-navigation-toggle { background-color: #000000 !important; color: #e0e0e0 !important; }
+.reader-mode .merlin-sidebar--sepia .app-navigation-toggle { background-color: #f4ecd8 !important; color: #5b4636 !important; }
 </style>
