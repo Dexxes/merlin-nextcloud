@@ -54,7 +54,7 @@ COPY --from=source /app/nextcloud/css ./nextcloud/css
 RUN cd frontend && npm run build
 
 # ---------------------------------------------------------------------------
-FROM composer:2@sha256:50ea4d33fdcde1adb0f045547295faa1548b33872e5f789dae5b02ce2fb5de93 AS vendor
+FROM composer:2@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e AS vendor
 # Same layout as the repository: nextcloud/composer.json pulls the shared core
 # (composer package merlin/core) from the path repository ../core. Mirroring
 # copies it into vendor/merlin/core instead of symlinking it.
