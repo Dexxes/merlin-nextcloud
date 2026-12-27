@@ -733,6 +733,15 @@ export default {
 	background-color: transparent !important;
 }
 
+/* Eye, trash and menu only while the row is hovered, reached by keyboard or
+   its menu is open. Touch screens can't hover, there they stay visible. */
+@media (hover: hover) {
+	.tag-row :deep(.app-navigation-entry:not(:hover):not(:has(:focus-visible)):not(:has(.app-navigation-entry__actions [aria-expanded="true"])) .app-navigation-entry__actions) {
+		opacity: 0;
+		pointer-events: none;
+	}
+}
+
 .tag-icon .tag-dot {
 	margin-inline: 1px 5px;
 }

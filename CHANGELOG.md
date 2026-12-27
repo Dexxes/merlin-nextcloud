@@ -11,7 +11,8 @@ All notable changes to Merlin are documented here. Format based on
   with icons and the name on the active tab only; "Add article" is a flat
   button; lines separate the views from the tags and
   the tags from the footer; the current entry is marked
-  by the theme colour instead of a filled row, and counters have no bubble.
+  by the theme colour instead of a filled row, and counters have no bubble. Tag
+  buttons only show on hover (always on touch screens).
 - The settings are grouped in tabs (reading, library, reminders, paywall, about).
 - [nextcloud] The administration settings are one page with tabs for retention,
   reporting and content filters, like on the standalone server.
