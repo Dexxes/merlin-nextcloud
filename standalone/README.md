@@ -88,6 +88,20 @@ erstellt wird (`docker compose up -d`). Beim Start landen die Passwörter in
 `/data/invite-passwords`; mit eigener `/data/config.php` gilt stattdessen
 `invite_passwords` dort.
 
+### Content-Filter ohne neues Image aktualisieren
+
+Das Image auf ghcr.io wird nur bei einem Release gebaut. Wer neue Filter früher
+will, hängt `content-filters/` aus dem Checkout in den Container ein:
+
+```sh
+docker compose -f standalone/docker-compose.yml -f standalone/docker-compose.filters.yml up -d
+```
+
+Danach reicht `git pull`, ohne Neubau und Neustart. Beide `-f`-Angaben gehören
+auch zu jedem späteren `up`, sonst gelten wieder die Filter aus dem Image. Der
+übrige Code im Container bleibt auf dem Stand des Images: Filter, die neue
+Funktionen des Servers brauchen, wirken erst mit einem neueren Image.
+
 HTTPS übernimmt ein Reverse-Proxy davor. `docker/smoke-test.sh <url> <admin>
 <passwort>` prüft einen laufenden Container.
 

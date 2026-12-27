@@ -52,6 +52,7 @@ use Merlin\Core\Persistence\SqlCommentGuestStore;
 use Merlin\Core\Persistence\SqlCommentStore;
 use Merlin\Core\Persistence\SqlHighlightStore;
 use Merlin\Core\Persistence\SqlReminderStore;
+use Merlin\Core\Persistence\SqlReportStore;
 use Merlin\Core\Persistence\SqlShareStore;
 use Merlin\Core\Persistence\SqlTagStore;
 use Merlin\Core\Port\AppSettings;
@@ -72,6 +73,7 @@ use Merlin\Core\Port\HighlightStore;
 use Merlin\Core\Port\InstanceSecret;
 use Merlin\Core\Port\Platform;
 use Merlin\Core\Port\ReminderStore;
+use Merlin\Core\Port\ReportStore;
 use Merlin\Core\Port\RetentionStore;
 use Merlin\Core\Port\Scheduler;
 use Merlin\Core\Port\Session;
@@ -91,7 +93,8 @@ use Merlin\Core\Service\ExportService;
 use Merlin\Core\Service\FileEntries;
 use Merlin\Core\Service\FileEntryService;
 use Merlin\Core\Service\PdfProxyService;
-use Merlin\Core\Service\ReportBackendService;
+use Merlin\Core\Service\ReportInbox;
+use Merlin\Core\Service\ReportService;
 use Merlin\Core\Service\RetentionService;
 use Merlin\Core\Service\ShareAccessService;
 use Merlin\Core\Service\ShutdownScheduler;
@@ -155,6 +158,7 @@ class Application extends App implements IBootstrap {
 		InstanceSecret::class      => NextcloudInstanceSecret::class,
 		Platform::class            => NextcloudPlatform::class,
 		ReminderStore::class       => SqlReminderStore::class,
+		ReportStore::class         => SqlReportStore::class,
 		RetentionStore::class      => NextcloudRetentionStore::class,
 		Scheduler::class           => ShutdownScheduler::class,
 		Session::class             => NextcloudSession::class,
@@ -202,7 +206,8 @@ class Application extends App implements IBootstrap {
 		TikTokPostResolverService::class,
 		ExportService::class,
 		PdfProxyService::class,
-		ReportBackendService::class,
+		ReportInbox::class,
+		ReportService::class,
 		SupportBoxService::class,
 		TtsStreamService::class,
 		RetentionService::class,
@@ -221,6 +226,7 @@ class Application extends App implements IBootstrap {
 		SqlHighlightStore::class,
 		SqlShareStore::class,
 		SqlReminderStore::class,
+		SqlReportStore::class,
 		ArticleApi::class,
 		TagApi::class,
 		CapabilitiesApi::class,
@@ -238,7 +244,6 @@ class Application extends App implements IBootstrap {
 		ContentFilterApi::class,
 		SiteCredentialApi::class,
 		ReportApi::class,
-		\Merlin\Core\Service\ReportBackendSettings::class,
 		ExtensionApi::class,
 		FileApi::class,
 		ReminderApi::class,

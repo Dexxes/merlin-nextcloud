@@ -17,7 +17,7 @@ use Psr\Log\LoggerInterface;
  *
  *   1. GET  {page}            – liefert per Set-Cookie ein frisches
  *                                XSRF-TOKEN + aboportal_session (CSRF-Priming).
- *   2. POST {ajax-endpoint}   – Content-Type: application/json, X-CSRF-TOKEN/
+ *   2. POST {ajax-endpoint}   – Content-Type: application/json,
  *                                X-XSRF-TOKEN = XSRF-TOKEN-Cookie aus Schritt 1
  *                                (Double-Submit-Cookie-CSRF), Body ist ein
  *                                generisches Form-Schema-JSON (AuthForm/
@@ -140,8 +140,10 @@ class PianoJsonFormLoginProvider implements LoginProviderInterface {
 			'Content-Type: application/json',
 			'Accept: application/json, text/plain, */*',
 			'X-Requested-With: XMLHttpRequest',
-			'X-CSRF-TOKEN: ' . $xsrfToken,
-			'X-XSRF-TOKEN: ' . $xsrfToken,
+			// Nur X-XSRF-TOKEN: Laravel entschlüsselt diesen Header selbst. Ein
+			// zusätzlicher X-CSRF-TOKEN hätte Vorrang, wird aber unverschlüsselt
+			// erwartet - mit dem Cookie-Wert antwortet der Server dann 419.
+			'X-XSRF-TOKEN: ' . rawurldecode($xsrfToken),
 			'Origin: ' . $this->originOf($config->ajaxEndpointUrl),
 			'Referer: ' . $config->page,
 		];

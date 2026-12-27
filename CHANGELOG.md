@@ -11,14 +11,37 @@ All notable changes to Merlin are documented here. Format based on
   for offline listening in the apps and ends with a marker, so the app can tell
   that it is complete. The server does not keep any audio.
 
+### Fixed
+- Tagesspiegel Plus login works again (the login page moved and the CSRF header
+  was rejected with HTTP 419).
+- [standalone] PHP warnings are no longer written into API responses. A failed
+  paywall login was reported as "Connected", or blocked by ModSecurity with 403.
+
 ### Changed
+- [standalone] The Docker image no longer limits the request body size (page
+  HTML sent by the browser extensions, previously 64 MB). INSTALLATION.md
+  explains how to remove the limit in nginx, Apache, ModSecurity and PHP.
+- Sidebar: the media type tabs use the underline style of the settings tabs,
+  with icons and the name on the active tab only; "Add article" is a flat
+  button; lines separate the views from the tags and
+  the tags from the footer; the current entry is marked
+  by the theme colour instead of a filled row, and counters have no bubble. Tag
+  buttons only show on hover (always on touch screens). The same
+  spacing everywhere in the sidebar, in Nextcloud and standalone. The
+  sidebar takes the colours of the reading mode (light, dark, sepia), in
+  standalone the card view too.
 - The settings are grouped in tabs (reading, library, reminders, paywall, about).
 - [nextcloud] The administration settings are one page with tabs for retention,
   reporting and content filters, like on the standalone server.
-- The report backend URL moved from the settings to the administration and now
-  applies to all users of the instance. An admin's previous value is taken over.
-  Credentials in the URL are only sent to admins; for other users the apps get
-  the URL without them.
+- Reports are handled by Merlin itself; the external merlin-reports backend and
+  its URL are gone. Each instance has a random ID; forwarded reports are queued
+  (at most 10 per hour), and the receiving admin can delete all reports of an
+  instance or block it. By default they go to the Merlin developers (only address
+  and comment, no account, no token); an admin can handle them locally instead,
+  in Administration → Reporting, and on merlin.dexxes.de also accept reports from
+  other instances. The report dialog says who gets the report and what is sent. A read
+  token gives scripts read-only access (`GET /api/reports`). Old reports are
+  not taken over. iOS and Android need new builds.
 - Sidebar menu at the bottom: reminders, content filters, administration
   (admins only), settings, account (standalone only), log out. The Nextcloud app
   now shows content filters, administration and log out there too.
@@ -38,6 +61,8 @@ All notable changes to Merlin are documented here. Format based on
   same host, their own port mapping.
 
 ### Fixed
+- kuketz-blog.de: new content filter with donation link, author box, image
+  captions and info boxes.
 - [standalone] Signing in no longer needs a hard reload: the service worker turned
   form posts into GET requests, so sign-in did nothing and no error message showed.
 - [standalone] Revoked API tokens no longer stay in the list on the account
@@ -47,6 +72,12 @@ All notable changes to Merlin are documented here. Format based on
   from the browser instead of being fetched again.
 
 ### Added
+- [standalone] `standalone/docker-compose.filters.yml` mounts the content
+  filters of the checkout into the container, so `git pull` updates them
+  without a new image.
+- monde-diplomatique.de: new content filter with title, author, date, lead
+  image with caption and credit, read-aloud audio and subscription link; page
+  header, player label and subscription banner are removed.
 - [standalone] Invitation passwords (`invite_passwords`, Docker:
   `MERLIN_INVITE_PASSWORDS`, e.g. from `standalone/.env`): when set, only people
   who know one of them can register, whether or not open self-registration is

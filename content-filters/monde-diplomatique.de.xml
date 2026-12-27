@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Merlin Content-Filter: monde-diplomatique.de (deutsche Ausgabe)
+
+  Shop-System ohne JSON-LD und Datums-Meta, og:image ist immer das LMd-Logo.
+  Titel, Unterzeile, Autorenzeile und Datum stehen nur im sichtbaren HTML,
+  das Aufmacherbild und die Vorlesefassung (MP3) in <section class="features">.
+
+  Die verfügbaren Sektionen und Regeltypen sind in $sample.com.xml dokumentiert.
+-->
+<domain name="monde-diplomatique.de">
+
+  <pre-filter>
+    <!-- Kopfleiste über dem Artikel (Datum, Drucken, "zurück") -->
+    <remove xpath="//header[@class='archiv']" />
+    <remove xpath="//article[@class='article']/h1[@class='Titel']" />
+    <remove xpath="//article[@class='article']/h2[@class='Unterzeile']" />
+    <remove xpath="//article[@class='article']/p[@class='Korrespondent']" />
+    <!-- Vorlese-Player samt Beschriftung, die MP3 übernimmt <media> -->
+    <remove xpath="//section[contains(@class,'audio feature')]" />
+    <remove xpath="//article[@class='article']/audio" />
+    <!-- Abo-Banner mitten im Text -->
+    <remove xpath="//a[img[@class='ads']]" />
+    <!-- "Le Monde diplomatique vom …, von …" am Artikelende -->
+    <remove xpath="//article[@class='article']/h3[span[@class='etagdin']]" />
+    <remove xpath="//img[@data-media-id]" />
+  </pre-filter>
+
+  <images>
+    <!-- Bildunterschrift und Bildquelle stehen in zwei <span> -->
+    <caption container-xpath="//section[contains(@class,'features')]//figure"
+             caption-xpath="./figcaption/span[1]"
+             credits-xpath="./figcaption/span[2]" />
+  </images>
+
+  <metadata>
+    <title     xpath="//article[@class='article']/h1[@class='Titel']" />
+    <excerpt   xpath="//article[@class='article']/h2[@class='Unterzeile']" />
+    <author    xpath="//article[@class='article']/p[@class='Korrespondent']" list="true" />
+    <published xpath="//header[@class='archiv']/span[@class='etagdin']" />
+    <image     xpath="//section[contains(@class,'features')]//figure/img/@src" />
+  </metadata>
+
+  <media>
+    <source type="xpath" kind="audio"
+            xpath="//section[contains(@class,'audio feature')]//audio/@src"
+            host-allow="dl.monde-diplomatique.de" />
+  </media>
+
+  <paywall>
+    <subscribe url="https://monde-diplomatique.de/zeitungsabo" />
+  </paywall>
+
+</domain>

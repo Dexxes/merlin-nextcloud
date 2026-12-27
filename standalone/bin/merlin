@@ -130,6 +130,7 @@ try {
 			//   0 * * * * php /pfad/zu/standalone/bin/merlin cron
 			// Gearbeitet wird höchstens einmal in 24 Stunden (--force: sofort).
 			$app = App::fromConfigFile();
+			$app->get(DailyJobs::class)->flushReports();
 			$result = $app->get(DailyJobs::class)->runIfDue(in_array('--force', $argv, true));
 			if ($result === null) {
 				fwrite(STDOUT, "Nichts fällig (letzter Lauf vor weniger als 24 Stunden).\n");

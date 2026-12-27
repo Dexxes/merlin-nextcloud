@@ -63,13 +63,11 @@ trait LoginHttpClient {
 		$response = curl_exec($ch);
 		if ($response === false) {
 			$error = curl_error($ch);
-			curl_close($ch);
 			throw new LoginFailedException('Login-Request fehlgeschlagen: ' . $error, LoginStatus::LOGIN_FLOW_BROKEN);
 		}
 
 		$status     = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
 		$headerSize = (int) curl_getinfo($ch, CURLINFO_HEADER_SIZE);
-		curl_close($ch);
 
 		$rawHeaders = substr((string) $response, 0, $headerSize);
 		$rawBody    = substr((string) $response, $headerSize);
@@ -110,7 +108,8 @@ trait LoginHttpClient {
 					$seconds = (int) substr($attr, strlen('Max-Age='));
 					$expiresAt = (new \DateTime())->modify('+' . $seconds . ' seconds');
 				} elseif (stripos($attr, 'Expires=') === 0 && $expiresAt === null) {
-					$parsed = \DateTime::createFromFormat(\DateTimeInterface::RFC7231, substr($attr, strlen('Expires=')));
+					// Format wie DateTimeInterface::RFC7231 (seit PHP 8.5 veraltet).
+					$parsed = \DateTime::createFromFormat('D, d M Y H:i:s \G\M\T', substr($attr, strlen('Expires=')), new \DateTimeZone('UTC'));
 					if ($parsed !== false) {
 						$expiresAt = $parsed;
 					}

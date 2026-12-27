@@ -1,0 +1,11 @@
+# Zusatz zu docker-compose.yml: die Content-Filter kommen aus dem Checkout statt
+# aus dem Image. Nach `git pull` gelten sie sofort, ohne Neubau und Neustart.
+#
+#   docker compose -f standalone/docker-compose.yml -f standalone/docker-compose.filters.yml up -d
+#
+# Nur mit vollem Checkout verwenden: fehlt der Ordner, legt Docker ihn leer an
+# und der Server hat keine mitgelieferten Filter mehr.
+services:
+  merlin:
+    volumes:
+      - ../content-filters:/var/www/merlin/content-filters:ro

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Merlin\Standalone\Cron;
 
 use Merlin\Core\Port\Scheduler;
+use Merlin\Core\Service\ReportService;
 use Merlin\Core\Service\RetentionService;
 use Merlin\Standalone\Adapter\LocalFileStorage;
 use Merlin\Standalone\Db\EmailConfirmationRepository;
@@ -41,6 +42,7 @@ final class DailyJobs {
 		private readonly LoggerInterface $logger,
 		private readonly LoginFlowRepository $loginFlows,
 		private readonly EmailConfirmationRepository $confirmations,
+		private readonly ReportService $reports,
 		private readonly string $mode = 'web',
 	) {
 	}
@@ -73,13 +75,19 @@ final class DailyJobs {
 		return $result;
 	}
 
-	/** Ohne System-Cron: nach der Antwort laufen lassen, wenn fällig (AppController::reader). */
+	/** Wartende Meldungen senden; anders als die Löschfrist bei jedem Lauf. */
+	public function flushReports(): void {
+		$this->reports->flush();
+	}
+
+	/** Ohne System-Cron: nach der Antwort laufen lassen (AppController::reader). */
 	public function scheduleFromWebRequest(): void {
-		if ($this->mode !== 'web' || !$this->isDue()) {
+		if ($this->mode !== 'web') {
 			return;
 		}
 		$this->scheduler->afterResponse(function (): void {
 			try {
+				$this->flushReports();
 				$this->runIfDue();
 			} catch (\Throwable $e) {
 				$this->logger->error('Tägliche Aufgaben fehlgeschlagen', ['exception' => $e]);

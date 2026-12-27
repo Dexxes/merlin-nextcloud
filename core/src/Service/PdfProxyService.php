@@ -129,7 +129,6 @@ class PdfProxyService {
 			]);
 			curl_exec($ch);
 			$errno = curl_errno($ch);
-			curl_close($ch);
 
 			if ($status >= 300 && $status < 400 && isset($headers['location'])) {
 				$current = $this->resolveLocation($headers['location'], $current);
