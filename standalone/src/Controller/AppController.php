@@ -51,10 +51,35 @@ final class AppController {
 		}
 		// Ohne System-Cron: Löschfrist hier nachholen (siehe DailyJobs).
 		$this->dailyJobs->scheduleFromWebRequest();
-		return $this->render($request, 'main', ['merlin-app'], [
+		return $this->app($request, $user);
+	}
+
+	/** Die App, geöffnet in der Ansicht „Konto“ (Profil und API-Tokens). */
+	public function account(Request $request): Response {
+		$user = $this->currentUser();
+		if ($user === null) {
+			return Response::redirect('/login?return=' . rawurlencode('/account'));
+		}
+		return $this->app($request, $user, ['initialView' => 'account']);
+	}
+
+	/**
+	 * @param array<string, mixed> $user
+	 * @param array<string, mixed> $values zusätzliche Startwerte
+	 */
+	private function app(Request $request, array $user, array $values = []): Response {
+		$basePath = rtrim(Response::getBasePath(), '/');
+		return $this->render($request, 'main', ['merlin-app'], $values + [
+			'account' => [
+				'username' => $user['username'],
+				'email' => $user['email'],
+				'isAdmin' => $user['role'] === 'admin',
+				'userAdminUrl' => $user['role'] === 'admin' ? $basePath . '/admin' : null,
+				'logoutUrl' => $basePath . PageController::logoutUrl($this->sessions),
+			],
 			'appInfo' => Version::appInfo(),
 			// PWA wie in Nextclouds PageController (Manifest-Link im Template)
-			'swUrl' => rtrim(Response::getBasePath(), '/') . '/sw.js',
+			'swUrl' => $basePath . '/sw.js',
 		], $user);
 	}
 

@@ -253,23 +253,6 @@ final class PageController {
         return Response::redirect('/login');
     }
 
-    public function account(Request $request): Response {
-        $userId = $this->sessions->currentUserId();
-        if ($userId === null) {
-            return Response::redirect('/login');
-        }
-        $user = $this->users->findById($userId);
-        if ($user === null) {
-            return Response::redirect('/login');
-        }
-
-        return $this->render('account', $request, [
-            'logoutUrl' => self::logoutUrl($this->sessions),
-            'username' => $user['username'],
-            'isAdmin' => $user['role'] === 'admin',
-        ]);
-    }
-
     public function admin(Request $request): Response {
         $userId = $this->sessions->currentUserId();
         $user = $userId === null ? null : $this->users->findById($userId);

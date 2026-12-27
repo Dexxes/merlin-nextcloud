@@ -85,7 +85,7 @@ final class Routes {
 		$router->add('POST', '/password/forgot', $pages->passwordForgot(...), [$rateLimit->for('password_forgot', 5, 900)]);
 		$router->add('GET', '/password/reset', $pages->passwordResetForm(...));
 		$router->add('POST', '/password/reset', $pages->passwordReset(...));
-		$router->add('GET', '/account', $pages->account(...));
+		$router->add('GET', '/account', $vueApp->account(...));
 		$router->add('GET', '/admin', $pages->admin(...));
 		$router->add('GET', '/lang/{code}', $pages->setLanguage(...));
 		$router->add('GET', '/img/{file}', $assets->image(...));

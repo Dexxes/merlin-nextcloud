@@ -192,7 +192,9 @@ try {
 	[$status, , , $headers] = $http('GET', $m[0] ?? '/register/confirm', null, [], null, $carlJar);
 	check($status === 303 && !str_ends_with($headers['location'] ?? '', '/login'), 'Registrierung: Bestätigungslink meldet an', json_encode($headers));
 	[$status, , $body] = $http('GET', '/account', null, [], null, $carlJar);
-	check($status === 200 && str_contains($body, 'carl'), 'Registrierung: Konto aktiv');
+	// /account ist die Vue-App: ohne Build 503 mit Hinweis (wie der Reader).
+	$appStatus = is_file(dirname(__DIR__) . '/public/app/js/merlin-main.mjs') ? 200 : 503;
+	check($status === $appStatus, 'Registrierung: Konto aktiv');
 	[$status] = $http('GET', $m[0] ?? '/register/confirm', null, [], null, $dir . '/cookies-x.txt');
 	check($status === 200, 'Registrierung: Bestätigungslink nur einmal');
 
@@ -200,7 +202,7 @@ try {
 	[$status, , $body] = $http('GET', '/logout', null, [], null, $carlJar);
 	check($status === 200 && str_contains($body, 'name="token"'), 'Logout ohne Token: Rückfrage');
 	[$status] = $http('GET', '/account', null, [], null, $carlJar);
-	check($status === 200, 'Logout ohne Token: weiter angemeldet');
+	check($status === $appStatus, 'Logout ohne Token: weiter angemeldet');
 	preg_match('#name="token" value="([0-9a-f]+)"#', $body, $lt);
 	[$status, , , $headers] = $http('POST', '/logout', null, [], ['token' => $lt[1] ?? ''], $carlJar);
 	check($status === 303 && str_ends_with($headers['location'] ?? '', '/login'), 'Logout mit Token');
@@ -212,13 +214,16 @@ try {
 	[$status, , , $headers] = $http('POST', '/login', null, [], ['username' => 'bea', 'password' => 'passwort1'], $jar);
 	check($status === 303 && str_ends_with($headers['location'] ?? '', '/'), 'Web-Login leitet zum Reader');
 	[$status, , $body] = $http('GET', '/account', null, [], null, $jar);
-	check($status === 200 && str_contains($body, 'bea'), 'Kontoseite mit Session');
+	check($status === $appStatus && ($appStatus !== 200 || (str_contains($body, '"initialView":"account"') && str_contains($body, '"username":"bea"'))), 'Kontoseite mit Session', substr($body, 0, 300));
 	[$status] = $http('POST', '/account/tokens', ['name' => 'Firefox'], [], null, $jar);
 	check($status === 403, 'Session ohne X-Requested-With: schreibende Anfrage 403 (CSRF)');
 	[$status] = $http('POST', '/api/tags', ['name' => 'csrf'], [], null, $jar);
 	check($status === 403, 'auch für die gemeinsame API');
 	[$status, $token] = $http('POST', '/account/tokens', ['name' => 'Firefox'], ['X-Requested-With' => 'XMLHttpRequest'], null, $jar);
 	check($status === 201 && strlen((string) ($token['plainText'] ?? '')) === 64, 'Token über die Session anlegen');
+	[$status] = $http('DELETE', '/account/tokens/' . ($token['id'] ?? 0), null, ['X-Requested-With' => 'XMLHttpRequest'], null, $jar);
+	[, $tokens] = $http('GET', '/account/tokens', null, [], null, $jar);
+	check($status === 204 && !in_array($token['id'] ?? 0, array_column((array) $tokens, 'id'), true), 'widerrufenes Token steht nicht mehr in der Liste', json_encode($tokens));
 
 	// Vue-App: Reader unter /, Share-Ansicht unter /s/{token}. Ohne Build
 	// (npm run build:standalone) 503 mit Hinweis.
@@ -301,20 +306,20 @@ try {
 	$oldJar = $dir . '/cookies-alt.txt';
 	$http('POST', '/login', null, [], ['username' => 'admin', 'password' => 'geheim123'], $oldJar);
 	[$status] = $http('GET', '/account', null, [], null, $oldJar);
-	check($status === 200, 'Admin-Session vor dem Reset');
+	check($status === $appStatus, 'Admin-Session vor dem Reset');
 	$resetToken = bin2hex(random_bytes(16));
 	$pdo->prepare('INSERT INTO password_reset_tokens (user_id, token_hash, created_at, expires_at) VALUES (1, ?, ?, ?)')
 		->execute([hash('sha256', $resetToken), gmdate('c'), gmdate('c', time() + 600)]);
 	[$status, , , $headers] = $http('POST', '/password/reset', null, [], ['token' => $resetToken, 'password' => 'neues-passwort-1']);
 	check($status === 303 && str_ends_with($headers['location'] ?? '', '/login'), 'Passwort zurückgesetzt');
 	[$status, , , $headers] = $http('GET', '/account', null, [], null, $oldJar);
-	check($status === 303 && str_ends_with($headers['location'] ?? '', '/login'), 'alte Session nach dem Reset abgemeldet');
+	check($status === 303 && str_ends_with($headers['location'] ?? '', '/login?return=%2Faccount'), 'alte Session nach dem Reset abgemeldet');
 	[$status] = $http('GET', '/account/tokens', null, [], null, $oldJar);
 	check($status === 401, 'alte Session: API 401');
 	$newJar = $dir . '/cookies-neu.txt';
 	$http('POST', '/login', null, [], ['username' => 'admin', 'password' => 'neues-passwort-1'], $newJar);
 	[$status] = $http('GET', '/account', null, [], null, $newJar);
-	check($status === 200, 'neue Anmeldung mit neuem Passwort');
+	check($status === $appStatus, 'neue Anmeldung mit neuem Passwort');
 
 	// Viele Fehlversuche: 429 sofort statt eines Workers, der 25 s schläft.
 	$insert = $pdo->prepare("INSERT INTO security_attempts (action, address, created_at) VALUES ('throttle:merlin_login', '127.0.0.1', ?)");

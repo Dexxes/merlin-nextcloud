@@ -14,6 +14,7 @@
 	         @toggle-tag-hidden="toggleTagExcluded"
 	         @move-tag="handleMoveTag"
 	         @open-settings="openSettings"
+	         @open-account="openAccount"
 	         @open-reminders="openReminders"
 		/>
 
@@ -33,6 +34,8 @@
 				@open-settings="openSettings" />
 
 			<Settings v-else-if="view === 'settings'" />
+
+			<Account v-else-if="view === 'account'" />
 
 			<Reminders
 				v-else-if="view === 'reminders'"
@@ -71,7 +74,7 @@
 
 <script>
 import { mapState, mapGetters, mapActions, mapMutations } from 'vuex'
-import { showError, showSuccess } from './platform/index.js'
+import { appUrl, loadState, showError, showSuccess } from './platform/index.js'
 import { acknowledgeRetentionNotice } from './api/retention.js'
 import GeniosLibraryDialog from './components/GeniosLibraryDialog.vue'
 import { selectedGeniosLibraries } from './genios.js'
@@ -86,6 +89,7 @@ import ArticleReader from './components/ArticleReader.vue'
 import AddArticleDialog from './components/AddArticleDialog.vue'
 import DeleteTagDialog from './components/DeleteTagDialog.vue'
 import Settings from './components/Settings.vue'
+import Account from './components/Account.vue'
 import Reminders from './components/Reminders.vue'
 import RetentionNoticeDialog from './components/RetentionNoticeDialog.vue'
 import Sidebar from './components/Sidebar.vue'
@@ -102,6 +106,7 @@ export default {
 		AddArticleDialog,
 		DeleteTagDialog,
 		Settings,
+		Account,
 		Reminders,
 		RetentionNoticeDialog,
 		GeniosLibraryDialog,
@@ -144,6 +149,13 @@ export default {
 			history.replaceState(null, '', window.location.pathname)
 		}
 
+		// GET /account im Standalone-Server: direkt das Konto zeigen. Die Adresse
+		// wird zu /, damit ein Neuladen nach dem Weiterklicken nicht hier landet.
+		if (loadState('initialView', null) === 'account') {
+			this.openAccount()
+			history.replaceState(null, '', appUrl('/'))
+		}
+
 		this.loadData().then(() => {
 			// defaultView aus den Settings auswerten: erst nach loadData() bekannt, da
 			// fetchSettings() asynchron ist. setFilter() ersetzt damit den hartcodierten
@@ -159,7 +171,7 @@ export default {
 			}
 			const rawDefaultView = this.settings && this.settings.defaultView
 			const defaultView = legacyDefaultViewMap[rawDefaultView] || rawDefaultView
-			if (defaultView && defaultView !== this.currentFilter) {
+			if (defaultView && defaultView !== this.currentFilter && this.view !== 'account') {
 				this.setFilter(defaultView)
 			}
 			this.openArticleFromHash()
@@ -348,6 +360,12 @@ export default {
 			this.currentFilter = null
 			this.currentTagId = null
 			this.SET_VIEW('reminders')
+		},
+
+		openAccount() {
+			this.currentFilter = null
+			this.currentTagId = null
+			this.SET_VIEW('account')
 		},
 
 		openSettings() {
