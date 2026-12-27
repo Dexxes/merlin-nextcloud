@@ -13,7 +13,9 @@ use Psr\Log\LoggerInterface;
  * ohne Token.
  */
 class ReportInbox {
-	public const URL = 'https://merlin.dexxes.de/api/reports/inbox';
+	/** Nur die Instanz unter dieser Domain kann der Briefkasten sein. */
+	public const HOST = 'merlin.dexxes.de';
+	public const URL = 'https://' . self::HOST . '/api/reports/inbox';
 	private const TIMEOUT_SECONDS = 8;
 
 	public function __construct(private LoggerInterface $logger) {

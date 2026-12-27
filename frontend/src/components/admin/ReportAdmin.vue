@@ -24,7 +24,7 @@
 				<input v-model="target" type="radio" value="merlin">
 				<span>{{ t('merlin', 'Handle reports myself') }}</span>
 			</label>
-			<label v-if="target === 'merlin'" class="merlin-report__inbox">
+			<label v-if="target === 'merlin' && saved.inboxAllowed" class="merlin-report__inbox">
 				<input v-model="inbox" type="checkbox">
 				<span>{{ t('merlin', 'Accept reports from other Merlin instances') }}</span>
 			</label>
@@ -152,7 +152,7 @@ export default {
 	name: 'ReportAdmin',
 
 	data() {
-		const saved = loadState('reportAdmin', { target: 'developers', inbox: false, blocked: [], hasReadToken: false })
+		const saved = loadState('reportAdmin', { target: 'developers', inbox: false, inboxAllowed: false, blocked: [], hasReadToken: false })
 		return {
 			saved,
 			target: saved.target,

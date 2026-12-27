@@ -226,26 +226,41 @@ try {
 	check($status === 401, 'gelöschtes Token gilt nicht mehr', (string) $status);
 
 	[, $config] = $http('GET', '/api/admin/report-settings', null, $admin);
-	check($config === ['target' => 'merlin', 'inbox' => false, 'blocked' => [], 'hasReadToken' => false], 'selbst bearbeiten', json_encode($config));
-	$instance = '11111111-2222-4333-8444-555555555555';
-	$inbox = ['instance' => $instance, 'url' => "https://{$domain}/fremd", 'comment' => 'aus einer anderen Instanz'];
-	[$status] = $http('POST', '/api/reports/inbox', $inbox, []);
-	check($status === 404, 'Briefkasten ist erst einmal zu', (string) $status);
+	check($config === ['target' => 'merlin', 'inbox' => false, 'inboxAllowed' => false, 'blocked' => [], 'hasReadToken' => false], 'selbst bearbeiten', json_encode($config));
 	[, $config] = $http('PUT', '/api/admin/report-settings', ['target' => 'merlin', 'inbox' => true], $admin);
-	[$status] = $http('POST', '/api/reports/inbox', $inbox, []);
-	[, $list] = $http('GET', '/api/admin/reports?filter=all', null, $admin);
-	check(($config['inbox'] ?? null) === true && $status === 200 && in_array($inbox['url'], array_column($list['reports'], 'url'), true), 'Briefkasten nimmt ohne Anmeldung an', "{$status}");
-	[$status] = $http('POST', '/api/reports/inbox', ['url' => "https://{$domain}/ohne"], []);
-	check($status === 400, 'ohne Kennung: 400', (string) $status);
-	[$status, $config] = $http('PUT', "/api/admin/report-instances/{$instance}", ['blocked' => true], $admin);
-	check($status === 200 && ($config['blocked'] ?? null) === [$instance], 'Instanz sperren', json_encode($config));
-	[$status, $result] = $http('DELETE', "/api/admin/report-instances/{$instance}/reports", null, $admin);
-	check($status === 200 && ($result['deleted'] ?? null) === 1, 'alle der Instanz löschen', json_encode($result));
+	[$status] = $http('POST', '/api/reports/inbox', ['instance' => '11111111-2222-4333-8444-555555555555', 'url' => "https://{$domain}/fremd"], []);
+	check(($config['inbox'] ?? null) === false && $status === 404, 'kein Briefkasten außerhalb von merlin.dexxes.de', "{$status}");
 	[, $settings] = $http('GET', '/api/settings', null, $bea);
 	check(($settings['reportsForwarded'] ?? null) === false, 'selbst bearbeiten: nichts geht raus', json_encode($settings['reportsForwarded'] ?? null));
 	[$status] = $http('DELETE', "/api/admin/reports/{$id}", null, $admin);
 	[$again] = $http('DELETE', "/api/admin/reports/{$id}", null, $admin);
 	check($status === 200 && $again === 404, 'löschen, danach 404', "{$status}/{$again}");
+
+	echo "Briefkasten (Server mit base_url merlin.dexxes.de)\n";
+	$post = new TestServer('merlin-inbox', ['base_url' => 'https://merlin.dexxes.de']);
+	$post->cli('migrate');
+	$post->cli('create-admin --username=admin --email=admin@example.org --password=geheim123');
+	$post->start();
+	try {
+		$send = $post->http(...);
+		$boss = $post->tokenFor('admin', 'geheim123');
+		$instance = '11111111-2222-4333-8444-555555555555';
+		$inbox = ['instance' => $instance, 'url' => 'https://example.org/fremd', 'comment' => 'aus einer anderen Instanz'];
+		[$status] = $send('POST', '/api/reports/inbox', $inbox, []);
+		check($status === 404, 'erst einmal zu', (string) $status);
+		[, $config] = $send('PUT', '/api/admin/report-settings', ['target' => 'merlin', 'inbox' => true], $boss);
+		[$status] = $send('POST', '/api/reports/inbox', $inbox, []);
+		[, $list] = $send('GET', '/api/admin/reports?filter=all', null, $boss);
+		check(($config['inbox'] ?? null) === true && $status === 200 && ($list['reports'][0]['instance'] ?? '') === $instance, 'nimmt ohne Anmeldung an', "{$status}");
+		[$status] = $send('POST', '/api/reports/inbox', ['url' => 'https://example.org/ohne'], []);
+		check($status === 400, 'ohne Kennung: 400', (string) $status);
+		[$status, $config] = $send('PUT', "/api/admin/report-instances/{$instance}", ['blocked' => true], $boss);
+		check($status === 200 && ($config['blocked'] ?? null) === [$instance], 'Instanz sperren', json_encode($config));
+		[$status, $result] = $send('DELETE', "/api/admin/report-instances/{$instance}/reports", null, $boss);
+		check($status === 200 && ($result['deleted'] ?? null) === 1, 'alle der Instanz löschen', json_encode($result));
+	} finally {
+		$post->stop();
+	}
 
 	echo "Genios\n";
 	[$status, $result] = $http('GET', '/api/genios-libraries', null, $bea);

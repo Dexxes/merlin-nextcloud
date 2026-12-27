@@ -14,6 +14,7 @@ require_once __DIR__ . '/fixtures/psr-log.php';
 
 use Merlin\Core\Port\AppSettings;
 use Merlin\Core\Port\ReportStore;
+use Merlin\Core\Port\UrlGenerator;
 use Merlin\Core\Service\ReportException;
 use Merlin\Core\Service\ReportInbox;
 use Merlin\Core\Service\ReportService;
@@ -74,7 +75,15 @@ $developers = new class($logger) extends ReportInbox {
 		return $this->answer;
 	}
 };
-$service = new ReportService($store, $settings, $developers);
+$urls = new class implements UrlGenerator {
+	public string $origin = 'https://cloud.example.org';
+	public function origin(): string { return $this->origin; }
+	public function absoluteImageUrl(string $file): string { return ''; }
+	public function imagePath(string $file): string { return ''; }
+	public function fileContentUrl(array $params): string { return ''; }
+	public function shareUrl(string $token): string { return ''; }
+};
+$service = new ReportService($store, $settings, $developers, $urls);
 
 $reason = static function (callable $fn): string {
 	try {
@@ -115,7 +124,7 @@ $check(count($developers->sent) === 14 && $store->rows === [], 'nach der Stunde 
 $check(count(array_unique(array_column($developers->sent, 'instance'))) === 1, 'Kennung bleibt');
 
 echo "Selbst bearbeiten\n";
-$check($service->saveConfig('merlin', false) === ['target' => 'merlin', 'inbox' => false, 'blocked' => [], 'hasReadToken' => false], 'gespeichert');
+$check($service->saveConfig('merlin', false) === ['target' => 'merlin', 'inbox' => false, 'inboxAllowed' => false, 'blocked' => [], 'hasReadToken' => false], 'gespeichert');
 $developers->sent = [];
 $service->submit('https://example.org/d', 'z');
 $check(count($store->rows) === 1 && $developers->sent === [] && !$service->forwards(), 'bleibt hier');
@@ -124,7 +133,13 @@ $check($reason(fn () => $service->saveConfig('github', false)) === 'target', 'un
 echo "Briefkasten\n";
 $store->rows = [];
 $check(!$service->saveConfig('developers', true)['inbox'], 'nicht zusammen mit Weiterleiten');
-$check($service->saveConfig('merlin', true)['inbox'], 'eingeschaltet');
+$check(!$service->saveConfig('merlin', true)['inbox'], 'auf anderer Domain nicht einschaltbar');
+$settings->values['report_inbox'] = '1';
+$check($reason(fn () => $service->receive($uuid(1), 'https://example.org/e', '')) === 'closed', 'auch mit gesetztem Schalter nicht');
+$urls->origin = 'https://merlin.dexxes.de.example.org';
+$check(!$service->saveConfig('merlin', true)['inboxAllowed'], 'keine ähnliche Domain');
+$urls->origin = 'https://merlin.dexxes.de';
+$check($service->saveConfig('merlin', true)['inbox'], 'auf merlin.dexxes.de eingeschaltet');
 $check($reason(fn () => $service->receive('', 'https://example.org/e', '')) === 'instance' && $reason(fn () => $service->receive('abc', 'https://example.org/e', '')) === 'instance', 'ohne Kennung verworfen');
 $service->receive($uuid(1), 'https://example.org/e', 'eins');
 $service->receive($uuid(1), 'https://example.org/e', 'eins');

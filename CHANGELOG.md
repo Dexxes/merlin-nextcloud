@@ -27,8 +27,8 @@ All notable changes to Merlin are documented here. Format based on
   (at most 10 per hour), and the receiving admin can delete all reports of an
   instance or block it. By default they go to the Merlin developers (only address
   and comment, no account, no token); an admin can handle them locally instead,
-  in Administration → Reporting, and then optionally accept reports from other
-  instances. The report dialog says when a report leaves the server. A read
+  in Administration → Reporting, and on merlin.dexxes.de also accept reports from
+  other instances. The report dialog says when a report leaves the server. A read
   token gives scripts read-only access (`GET /api/reports`). Old reports are
   not taken over. iOS and Android need new builds.
 - Sidebar menu at the bottom: reminders, content filters, administration

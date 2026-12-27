@@ -6,12 +6,13 @@ namespace Merlin\Core\Service;
 
 use Merlin\Core\Port\AppSettings;
 use Merlin\Core\Port\ReportStore;
+use Merlin\Core\Port\UrlGenerator;
 
 /**
  * Meldungen fehlerhaft dargestellter Artikel. Ein Admin legt für die Instanz
  * fest, ob sie an die Merlin-Entwickler gehen (Voreinstellung) oder selbst
- * bearbeitet werden. Wer selbst bearbeitet, kann zusätzlich Meldungen anderer
- * Instanzen annehmen (Briefkasten). Meldungen sind anonym: gespeichert und
+ * bearbeitet werden. Nur die Instanz unter ReportInbox::HOST kann, wenn sie selbst
+ * bearbeitet, Meldungen anderer Instanzen annehmen (Briefkasten). Meldungen sind anonym: gespeichert und
  * weitergegeben werden nur Adresse und Kommentar, dazu eine zufällige
  * Kennung der Instanz, nach der der Briefkasten löschen und sperren kann.
  * Weitergeleitet wird über eine Warteschlange (unsent), höchstens PER_HOUR
@@ -44,6 +45,7 @@ class ReportService {
 		private ReportStore $store,
 		private AppSettings $settings,
 		private ReportInbox $developers,
+		private UrlGenerator $urls,
 	) {
 	}
 
@@ -184,18 +186,19 @@ class ReportService {
 		return [
 			'target' => $this->target(),
 			'inbox' => $this->inbox(),
+			'inboxAllowed' => $this->isInboxHost(),
 			'blocked' => $this->blocked(),
 			'hasReadToken' => $this->settings->getString(self::READ_TOKEN_KEY, '') !== '',
 		];
 	}
 
-	/** Den Briefkasten gibt es nur, wenn die Instanz selbst bearbeitet. */
+	/** Den Briefkasten gibt es nur unter seiner Domain und wenn die Instanz selbst bearbeitet. */
 	public function saveConfig(string $target, bool $inbox): array {
 		if ($target !== self::TARGET_MERLIN && $target !== self::TARGET_DEVELOPERS) {
 			throw new ReportException('target');
 		}
 		$this->settings->setString(self::TARGET_KEY, $target);
-		$this->settings->setString(self::INBOX_KEY, $inbox && $target === self::TARGET_MERLIN ? '1' : '0');
+		$this->settings->setString(self::INBOX_KEY, $inbox && $target === self::TARGET_MERLIN && $this->isInboxHost() ? '1' : '0');
 		return $this->config();
 	}
 
@@ -222,7 +225,12 @@ class ReportService {
 	}
 
 	private function inbox(): bool {
-		return !$this->forwards() && $this->settings->getString(self::INBOX_KEY) === '1';
+		return $this->isInboxHost() && !$this->forwards() && $this->settings->getString(self::INBOX_KEY) === '1';
+	}
+
+	/** Die Domain aus der Serverkonfiguration (standalone base_url, in Nextcloud trusted_domains). */
+	private function isInboxHost(): bool {
+		return strtolower((string) parse_url($this->urls->origin(), PHP_URL_HOST)) === ReportInbox::HOST;
 	}
 
 	/** Sendet eine Meldung der Warteschlange und entfernt sie, wenn sie erledigt ist. */
