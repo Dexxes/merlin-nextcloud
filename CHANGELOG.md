@@ -7,6 +7,9 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Changed
+- Sidebar menu at the bottom: reminders, content filters, administration
+  (admins only), settings, account (standalone only), log out. The Nextcloud app
+  now shows content filters, administration and log out there too.
 - [standalone] New sign-in pages with the Merlin logo (sign-in, registration,
   password reset, app sign-in), light and dark, with a button to show the
   password.

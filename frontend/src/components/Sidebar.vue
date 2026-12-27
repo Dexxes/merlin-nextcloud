@@ -169,6 +169,15 @@
 					</template>
 				</NcAppNavigationItem>
 				<NcAppNavigationItem
+					v-for="link in manageLinks"
+					:key="link.id"
+					:name="link.name"
+					:href="link.href">
+					<template #icon>
+						<component :is="link.icon" :size="20" />
+					</template>
+				</NcAppNavigationItem>
+				<NcAppNavigationItem
 					:name="t('merlin', 'Settings')"
 					:active="view === 'settings'"
 					@click="$emit('open-settings')">
@@ -176,14 +185,12 @@
 						<Cog :size="20" />
 					</template>
 				</NcAppNavigationItem>
-				<!-- Standalone: Konto & Co. (in Nextcloud in dessen Kopfleiste) -->
+				<!-- Konto nur standalone, in Nextcloud verwaltet er sich selbst -->
 				<NcAppNavigationItem
-					v-for="link in accountLinks"
+					v-for="link in sessionLinks"
 					:key="link.id"
 					:name="link.name"
-					:href="link.id === 'account' ? undefined : link.href"
-					:active="link.id === view"
-					@click="link.id === 'account' && $emit('open-account')">
+					:href="link.href">
 					<template #icon>
 						<component :is="link.icon" :size="20" />
 					</template>
@@ -377,6 +384,25 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The platform's links among `ids`, in that order, with label and icon.
+		 *
+		 * @param {string[]} ids
+		 * @return {Array<{id: string, href: string, name: string, icon: object}>}
+		 */
+		footerLinks(ids) {
+			const labels = {
+				account: [this.t('merlin', 'Account'), AccountCircleOutline],
+				contentFilters: [this.t('merlin', 'My content filters'), FilterCogOutline],
+				admin: [this.t('merlin', 'Administration'), ShieldAccountOutline],
+				logout: [this.t('merlin', 'Log out'), Logout],
+			}
+			const links = accountLinks()
+			return ids
+				.map((id) => links.find((link) => link.id === id))
+				.filter(Boolean)
+				.map((link) => ({ ...link, name: labels[link.id][0], icon: markRaw(labels[link.id][1]) }))
+		},
 		selectTab(group) {
 			this.menuGroup = group
 			this.$emit('filter', `${group}-unread`)
@@ -418,16 +444,13 @@ export default {
 	},
 
 	computed: {
-		accountLinks() {
-			const labels = {
-				account: [this.t('merlin', 'Account'), AccountCircleOutline],
-				contentFilters: [this.t('merlin', 'My content filters'), FilterCogOutline],
-				admin: [this.t('merlin', 'Administration'), ShieldAccountOutline],
-				logout: [this.t('merlin', 'Log out'), Logout],
-			}
-			return accountLinks()
-				.filter((link) => labels[link.id])
-				.map((link) => ({ ...link, name: labels[link.id][0], icon: markRaw(labels[link.id][1]) }))
+		// Above "Settings": content filters and administration.
+		manageLinks() {
+			return this.footerLinks(['contentFilters', 'admin'])
+		},
+		// Below "Settings": account (standalone only) and log out.
+		sessionLinks() {
+			return this.footerLinks(['account', 'logout'])
 		},
 		mediaTabs() {
 			return [

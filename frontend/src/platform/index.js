@@ -15,9 +15,9 @@
  * - loadState(key, fallback): Startwerte, die die Seite mitliefert
  * - showSuccess(text), showError(text): kurze Rückmeldungen (Toasts)
  * - translate, translatePlural: Texte der App (Keys nextcloudWeb.*)
- * - accountLinks(): Konto-Links der Plattform für die Seitenleiste, je
- *   { id: 'account'|'contentFilters'|'admin'|'logout', href }. Nextcloud
- *   hat dafür seine eigene Kopfleiste (leere Liste).
+ * - accountLinks(): Links der Plattform unten in der Seitenleiste, je
+ *   { id: 'account'|'contentFilters'|'admin'|'logout', href }. 'account' gibt
+ *   es nur standalone. Die Reihenfolge legt Sidebar.vue fest.
  *
  * frontend/tools/check-platform-imports.mjs prüft, dass nur dieser Ordner
  * @nextcloud/* (außer @nextcloud/vue) importiert.

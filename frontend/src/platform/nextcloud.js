@@ -1,6 +1,7 @@
 /**
  * Nextcloud-Umsetzung der Plattform-Schicht (siehe ./index.js).
  */
+import { getCurrentUser, getRequestToken } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { generateUrl, imagePath } from '@nextcloud/router'
 import { loadState as ncLoadState } from '@nextcloud/initial-state'
@@ -31,7 +32,18 @@ export function loadState(key, fallback) {
 	return ncLoadState(APP_ID, key, fallback)
 }
 
-/** Konto, Einstellungen und Abmelden stehen in Nextclouds Kopfleiste. */
+/**
+ * Persönliche Content-Filter, Verwaltung (nur Admins) und Abmelden, wie in der
+ * Seitenleiste des Standalone-Servers. Das Konto verwaltet Nextcloud selbst.
+ *
+ * @return {Array<{id: string, href: string}>}
+ */
 export function accountLinks() {
-	return []
+	const links = [{ id: 'contentFilters', href: generateUrl('/settings/user/merlin') }]
+	if (getCurrentUser()?.isAdmin) {
+		links.push({ id: 'admin', href: generateUrl('/settings/admin/merlin') })
+	}
+	const token = encodeURIComponent(getRequestToken() ?? '')
+	links.push({ id: 'logout', href: `${generateUrl('/logout')}?requesttoken=${token}` })
+	return links
 }
