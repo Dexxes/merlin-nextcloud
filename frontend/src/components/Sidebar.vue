@@ -846,3 +846,23 @@ export default {
 	margin-block: 0 calc(var(--merlin-sidebar-space) - var(--merlin-sidebar-row));
 }
 </style>
+
+<style>
+/* Not scoped: the page beside the sidebar is not part of this component. With
+   the sidebar in the reading colours, sidebar and page are one sheet: no
+   rounded corners and no light edge between them, only a faint line. */
+.merlin-sidebar--light ~ .app-content { --merlin-edge: color-mix(in srgb, #222222 12%, #ffffff); }
+.merlin-sidebar--dark ~ .app-content { --merlin-edge: color-mix(in srgb, #e0e0e0 12%, #000000); }
+.merlin-sidebar--sepia ~ .app-content { --merlin-edge: color-mix(in srgb, #5b4636 12%, #f4ecd8); }
+
+.merlin-sidebar:is(.merlin-sidebar--light, .merlin-sidebar--dark, .merlin-sidebar--sepia):not(.app-navigation--closed) ~ .app-content {
+	border-start-start-radius: 0 !important;
+	border-end-start-radius: 0 !important;
+	border-inline-start: 1px solid var(--merlin-edge) !important;
+}
+
+/* In the reader the collapse button lies on the same paper. */
+.reader-mode .merlin-sidebar--light .app-navigation-toggle { background-color: #ffffff !important; color: #222222 !important; }
+.reader-mode .merlin-sidebar--dark .app-navigation-toggle { background-color: #000000 !important; color: #e0e0e0 !important; }
+.reader-mode .merlin-sidebar--sepia .app-navigation-toggle { background-color: #f4ecd8 !important; color: #5b4636 !important; }
+</style>
