@@ -391,58 +391,6 @@
 				</div>
 			</section>
 
-			<!-- ── Reporting ───────────────────────────────────── -->
-			<section class="section">
-				<header class="section__head">
-					<span class="section__icon"><AlertCircleOutline :size="18" /></span>
-					<div>
-						<h2 class="section__title">{{ t('merlin', 'Reporting') }}</h2>
-						<p class="section__desc">{{ t('merlin', 'Where reported articles are sent.') }}</p>
-					</div>
-				</header>
-
-				<div class="field">
-					<div class="field__label">
-						{{ t('merlin', 'Report backend URL') }}
-						<div class="field__hint">
-							{{ t('merlin', 'URL of your merlin-reports installation, e.g. https://cloud.example.com/merlin-reports/') }}
-						</div>
-					</div>
-					<div class="field__control">
-						<input
-							type="url"
-							class="report-url-input"
-							:value="localSettings.reportBackendUrl"
-							:placeholder="t('merlin', 'https://…/merlin-reports/')"
-							spellcheck="false"
-							autocomplete="off"
-							@blur="setSetting('reportBackendUrl', $event.target.value.trim())"
-							@keyup.enter="setSetting('reportBackendUrl', $event.target.value.trim())">
-						<div v-if="reportUrlStatus" class="report-url-status">
-							<span v-if="reportUrlStatus === 'checking'" class="report-url-status__badge report-url-status__badge--checking">
-								<span class="report-url-status__spinner" />
-								{{ t('merlin', 'Checking…') }}
-							</span>
-							<span v-else-if="reportUrlStatus === 'ok'" class="report-url-status__badge report-url-status__badge--ok">
-								✓ {{ t('merlin', 'Reachable') }}
-							</span>
-							<span v-else-if="reportUrlStatus === 'unexpected'" class="report-url-status__badge report-url-status__badge--warn">
-								! {{ t('merlin', 'Reachable, but no ping response') }}
-							</span>
-							<span v-else-if="reportUrlStatus === 'auth'" class="report-url-status__badge report-url-status__badge--error">
-								✗ {{ t('merlin', 'Login required') }}
-							</span>
-							<span v-else class="report-url-status__badge report-url-status__badge--error">
-								✗ {{ t('merlin', 'Not reachable') }}
-							</span>
-						</div>
-						<div v-if="reportUrlStatus === 'auth'" class="field__hint">
-							{{ t('merlin', 'The report backend asks for a login (HTTP Basic Auth). Add the credentials to the URL, e.g. https://user:password@example.com/merlin-reports/') }}
-						</div>
-					</div>
-				</div>
-			</section>
-
 			<!-- ── Paywall subscriptions ──────────────────────── -->
 			<section v-if="paywallDomains.length" class="section">
 				<header class="section__head">
@@ -606,14 +554,12 @@ import Refresh from 'vue-material-design-icons/Refresh.vue'
 import Check from 'vue-material-design-icons/Check.vue'
 import Inbox from 'vue-material-design-icons/Inbox.vue'
 import Star from 'vue-material-design-icons/Star.vue'
-import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import TagOutline from 'vue-material-design-icons/TagOutline.vue'
 import { flattenTree, tagPath } from '../tag-tree'
 import Close from 'vue-material-design-icons/Close.vue'
 import InformationOutline from 'vue-material-design-icons/InformationOutline.vue'
 import LockOutline from 'vue-material-design-icons/LockOutline.vue'
 import SettingsPreview from './SettingsPreview.vue'
-import { pingReportBackend } from '../report-backend.js'
 import {
 	deleteSiteCredential,
 	listSiteCredentials,
@@ -685,7 +631,6 @@ const DEFAULTS = {
 	saveProgress: true,
 	progressEdge: 'left',
 	resumeOnOpen: true,
-	reportBackendUrl: '',
 	accentColor: '#FF3B30',
 	excludedTagIds: [],
 	retentionDays: 0,
@@ -703,7 +648,7 @@ export default {
 
 	components: {
 		BookOpen, Clock, ViewGrid, ArchiveClockOutline, Refresh, Check,
-		Inbox, Star, AlertCircleOutline, TagOutline, Close,
+		Inbox, Star, TagOutline, Close,
 		InformationOutline, LockOutline, SettingsPreview,
 		CardAccountDetailsOutline, GeniosLibraryPicker, BellOutline,
 	},
@@ -729,14 +674,6 @@ export default {
 			credError: '',
 			credNotice: '',
 			_flashTimer: null,
-			reportUrlStatus: null, // null | 'checking' | 'ok' | 'auth' | 'unexpected' | 'error'
-			// Letzte tatsächlich geprüfte reportBackendUrl: verhindert, dass der
-			// settings-Watcher bei jedem Save (z.B. Theme-Wechsel) erneut pingt,
-			// obwohl sich die URL gar nicht geändert hat.
-			_lastCheckedReportUrl: undefined,
-			// Zähler gegen Race-Conditions: eine spät eintreffende Antwort einer
-			// überholten Prüfung darf den Status einer neueren nicht überschreiben.
-			_reportCheckToken: 0,
 
 			themeOptions: [
 				{ value: 'light', label: t('merlin', 'Light') },
@@ -870,12 +807,6 @@ export default {
 				// DEFAULT_SETTINGS) und muss für die Checkbox-Liste als Array vorliegen.
 				const excludedTagIds = this.parseExcludedTagIds(s && s.excludedTagIds)
 				this.localSettings = { ...DEFAULTS, ...s, excludedTagIds }
-				// Nur pingen, wenn sich die URL seit der letzten Prüfung wirklich geändert
-				// hat — sonst löst jedes Save (Theme, Slider, …) einen externen HTTP-Request aus.
-				const url = (s && s.reportBackendUrl) || ''
-				if (url !== this._lastCheckedReportUrl) {
-					this.checkReportBackend(url)
-				}
 			},
 		},
 	},
@@ -918,9 +849,6 @@ export default {
 		setSetting(key, value) {
 			this.localSettings = { ...this.localSettings, [key]: value }
 			this.saveSettings()
-			if (key === 'reportBackendUrl') {
-				this.checkReportBackend(value)
-			}
 		},
 
 		// Backend liefert/erwartet excludedTagIds als JSON-Array-String (analog zum
@@ -1036,22 +964,6 @@ export default {
 				? current.filter(id => id !== tagId)
 				: [...current, tagId]
 			this.setSetting('excludedTagIds', next)
-		},
-
-		async checkReportBackend(url) {
-			const trimmed = (url || '').trim()
-			this._lastCheckedReportUrl = url || ''
-			const token = ++this._reportCheckToken
-
-			if (!trimmed) {
-				this.reportUrlStatus = null
-				return
-			}
-			this.reportUrlStatus = 'checking'
-			const status = await pingReportBackend(trimmed)
-			// Eine neuere Prüfung ist inzwischen gestartet — diese Antwort ist veraltet.
-			if (token !== this._reportCheckToken) return
-			this.reportUrlStatus = status
 		},
 
 		async saveSettings() {
@@ -1738,76 +1650,6 @@ export default {
 	opacity: 0.5;
 	border-color: var(--color-error, #d23232);
 	text-decoration: line-through;
-}
-
-/* ── Report-URL-Input ────────────────────────────────────── */
-.report-url-input {
-	width: 100%;
-	padding: 8px 12px;
-	border: 1px solid var(--color-border);
-	border-radius: 8px;
-	background: var(--color-main-background);
-	color: var(--color-main-text);
-	font-size: 13px;
-	font-family: inherit;
-	box-sizing: border-box;
-	outline: none;
-	transition: border-color 0.15s;
-}
-.report-url-input:focus {
-	border-color: var(--color-primary, #0082c9);
-}
-.report-url-input::placeholder {
-	color: var(--color-text-lighter);
-}
-
-/* ── Report-URL-Status ───────────────────────────────────── */
-.report-url-status {
-	margin-top: 6px;
-}
-
-.report-url-status__badge {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	padding: 3px 10px;
-	border-radius: 999px;
-	font-size: 12px;
-	font-weight: 600;
-}
-
-.report-url-status__badge--checking {
-	background: var(--color-background-hover);
-	color: var(--color-text-lighter);
-}
-
-.report-url-status__badge--ok {
-	background: rgba(70, 186, 97, 0.12);
-	color: var(--color-success, #46ba61);
-}
-
-.report-url-status__badge--warn {
-	background: rgba(232, 163, 23, 0.16);
-	color: var(--color-warning-text, #8a5a00);
-}
-
-.report-url-status__badge--error {
-	background: rgba(210, 50, 50, 0.10);
-	color: var(--color-error-text, #c0262d);
-}
-
-@keyframes spin {
-	to { transform: rotate(360deg); }
-}
-
-.report-url-status__spinner {
-	display: inline-block;
-	width: 10px;
-	height: 10px;
-	border: 2px solid currentColor;
-	border-top-color: transparent;
-	border-radius: 50%;
-	animation: spin 0.7s linear infinite;
 }
 
 /* ── About links ─────────────────────────────────────────── */

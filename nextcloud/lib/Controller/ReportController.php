@@ -27,13 +27,6 @@ class ReportController extends CoreApiController {
 
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
-	#[UserRateLimit(limit: 30, period: 300)]
-	public function ping(): Response {
-		return $this->respond($this->api->ping($this->apiRequest()));
-	}
-
-	#[NoAdminRequired]
-	#[NoCSRFRequired]
 	#[UserRateLimit(limit: 20, period: 300)]
 	public function report(): Response {
 		return $this->respond($this->api->report($this->apiRequest()));

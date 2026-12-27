@@ -5,6 +5,12 @@
 // Auth geschützten Verzeichnis, das mit 401 antwortet).
 import { appUrl, http } from './platform/index.js'
 
+/** Backend-URL der Instanz speichern (nur Admins). */
+export async function saveReportBackend(url) {
+	const { data } = await http.put(appUrl('/api/admin/report-backend'), { url })
+	return data.url
+}
+
 /**
  * Prüft die Backend-URL.
  *
@@ -24,7 +30,7 @@ export async function pingReportBackend(url) {
 }
 
 /**
- * Meldet einen Artikel an das in den Einstellungen gespeicherte Backend.
+ * Meldet einen Artikel an das in der Verwaltung eingetragene Backend.
  * Wirft bei jedem Fehler; err.reportStatus ist 'auth', wenn das Backend die
  * Anmeldung verweigert hat.
  *

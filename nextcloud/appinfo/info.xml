@@ -50,6 +50,7 @@ Perfect for keeping track of interesting articles, research materials, or any we
 
     <settings>
         <admin>OCA\Merlin\Settings\RetentionAdminSettings</admin>
+        <admin>OCA\Merlin\Settings\ReportAdminSettings</admin>
         <admin>OCA\Merlin\Settings\AdminSettings</admin>
         <admin-section>OCA\Merlin\Settings\AdminSection</admin-section>
         <personal>OCA\Merlin\Settings\PersonalSettings</personal>

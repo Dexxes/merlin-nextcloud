@@ -95,6 +95,7 @@ namespace Merlin\CommentServiceTest {
 
 	final class Users implements UserDirectory {
 		public function displayName(string $userId): string { return $userId === 'bob' ? 'Bob B.' : ''; }
+		public function isAdmin(string $userId): bool { return false; }
 	}
 
 	final class Shares implements ShareStore {

@@ -178,7 +178,9 @@ return [
 	['name' => 'siteCredential#destroy', 'verb' => 'DELETE', 'url' => '/api/user/site-credentials/{domain}', 'handler' => [SiteCredentialApi::class, 'destroy'], 'access' => 'user', 'requirements' => $loginDomain],
 
 	// merlin-reports-Meldungsbackend, serverseitig (kein CORS am Backend nötig)
-	['name' => 'report#ping', 'verb' => 'GET', 'url' => '/api/report-backend/ping', 'handler' => [ReportApi::class, 'ping'], 'access' => 'user', 'userRateLimit' => [30, 300]],
+	['name' => 'reportAdmin#ping', 'verb' => 'GET', 'url' => '/api/report-backend/ping', 'handler' => [ReportApi::class, 'ping'], 'access' => 'admin'],
+	['name' => 'reportAdmin#show', 'verb' => 'GET', 'url' => '/api/admin/report-backend', 'handler' => [ReportApi::class, 'adminShow'], 'access' => 'admin'],
+	['name' => 'reportAdmin#update', 'verb' => 'PUT', 'url' => '/api/admin/report-backend', 'handler' => [ReportApi::class, 'adminUpdate'], 'access' => 'admin'],
 	['name' => 'report#report', 'verb' => 'POST', 'url' => '/api/report-backend/report', 'handler' => [ReportApi::class, 'report'], 'access' => 'user', 'userRateLimit' => [20, 300]],
 
 	// Browser-Erweiterungen (Pocket-kompatibel, Basic Auth)

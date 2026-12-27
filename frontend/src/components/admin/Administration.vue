@@ -1,6 +1,6 @@
 <!--
-	Verwaltung im Standalone-Server: Benutzer, Löschfrist und Content-Filter in
-	drei Reitern. Löschfrist und Content-Filter sind dieselben Oberflächen wie
+	Verwaltung im Standalone-Server: Benutzer, Löschfrist, Meldungen und
+	Content-Filter in vier Reitern. Die letzten drei sind dieselben Oberflächen wie
 	in Nextclouds Verwaltungseinstellungen.
 -->
 <template>
@@ -27,6 +27,9 @@
 			<div v-show="tab === 'retention'" class="card">
 				<RetentionAdmin />
 			</div>
+			<div v-show="tab === 'reports'" class="card">
+				<ReportAdmin />
+			</div>
 			<div v-show="tab === 'filters'" class="card">
 				<ContentFilterAdmin />
 			</div>
@@ -42,11 +45,13 @@ import FilterCogOutline from 'vue-material-design-icons/FilterCogOutline.vue'
 import AdminUsers from './AdminUsers.vue'
 import ContentFilterAdmin from './ContentFilterAdmin.vue'
 import RetentionAdmin from './RetentionAdmin.vue'
+import ReportAdmin from './ReportAdmin.vue'
+import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 
 export default {
 	name: 'Administration',
 
-	components: { AdminUsers, ContentFilterAdmin, RetentionAdmin },
+	components: { AdminUsers, ContentFilterAdmin, RetentionAdmin, ReportAdmin },
 
 	data() {
 		return { tab: 'users' }
@@ -57,6 +62,7 @@ export default {
 			return [
 				{ id: 'users', label: this.t('merlin', 'Users'), icon: markRaw(AccountGroupOutline) },
 				{ id: 'retention', label: this.t('merlin', 'Retention'), icon: markRaw(ArchiveClockOutline) },
+				{ id: 'reports', label: this.t('merlin', 'Reporting'), icon: markRaw(AlertCircleOutline) },
 				{ id: 'filters', label: this.t('merlin', 'Content filters'), icon: markRaw(FilterCogOutline) },
 			]
 		},

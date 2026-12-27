@@ -594,7 +594,7 @@ export default {
 
 		async submitReport() {
 			if (!this.reportBackendUrl) {
-				showError(this.t('merlin', 'No report backend configured. Set the URL in Settings.'))
+				showError(this.t('merlin', 'No report backend configured. An administrator can set it in Administration.'))
 				return
 			}
 			this.reportDialog.sending = true
@@ -605,7 +605,7 @@ export default {
 			} catch (err) {
 				console.error('Failed to report article:', err)
 				showError(err.reportStatus === 'auth'
-					? this.t('merlin', 'The report backend rejected the login. Check the URL in Settings.')
+					? this.t('merlin', 'The report backend rejected the login. The URL is set in Administration.')
 					: this.t('merlin', 'Could not send report — please try again.'))
 			} finally {
 				this.reportDialog.sending = false

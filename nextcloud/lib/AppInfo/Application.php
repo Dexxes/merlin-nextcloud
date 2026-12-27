@@ -238,6 +238,7 @@ class Application extends App implements IBootstrap {
 		ContentFilterApi::class,
 		SiteCredentialApi::class,
 		ReportApi::class,
+		\Merlin\Core\Service\ReportBackendSettings::class,
 		ExtensionApi::class,
 		FileApi::class,
 		ReminderApi::class,
