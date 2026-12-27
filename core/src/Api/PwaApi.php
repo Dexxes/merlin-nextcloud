@@ -12,23 +12,16 @@ use Merlin\Core\Port\UrlGenerator;
  *
  * start_url und scope sind relativ ("./") und lösen sich gegen die URL des
  * Manifests auf: in Nextcloud /index.php/apps/merlin/, im Standalone-Server
- * der Basis-Pfad. Der Service Worker reicht nur durch (kein Offline-Cache).
+ * der Basis-Pfad. Der Service Worker fasst keine Anfrage an (kein Offline-Cache,
+ * kein fetch-Handler).
  */
 final class PwaApi {
 	public const SERVICE_WORKER = <<<'JS'
-// Merlin Service Worker — minimal pass-through (no offline caching)
-self.addEventListener('fetch', (event) => {
-  // Navigation requests (mode 'navigate') can't be re-fetched via
-  // event.request directly – fetch() throws a TypeError on a
-  // navigate-mode Request. Passing the plain URL instead makes an
-  // equivalent same-origin request without that restriction. Requests
-  // outside this worker's scope never reach this handler at all.
-  if (event.request.mode === 'navigate') {
-    event.respondWith(fetch(event.request.url));
-    return;
-  }
-  event.respondWith(fetch(event.request));
-});
+// Merlin Service Worker: no offline caching, so there is no fetch handler and
+// every request goes to the network as it is. An earlier version re-fetched
+// navigations by URL, which turned form posts (sign-in) into GET requests.
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 JS;
 
 	public function __construct(private UrlGenerator $urls) {

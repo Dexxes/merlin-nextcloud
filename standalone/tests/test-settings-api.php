@@ -227,7 +227,7 @@ try {
 	check($status === 200 && str_contains($headers['content-type'] ?? '', 'application/manifest+json') && ($manifest['start_url'] ?? null) === './'
 		&& ($manifest['icons'][0]['src'] ?? null) === '/img/icon-192.png', 'Web-App-Manifest ohne Anmeldung', json_encode($manifest));
 	[$status, , $body, $headers] = $http('GET', '/sw.js');
-	check($status === 200 && str_contains($headers['content-type'] ?? '', 'javascript') && str_contains($body, 'respondWith'), 'Service Worker');
+	check($status === 200 && str_contains($headers['content-type'] ?? '', 'javascript') && !str_contains($body, 'respondWith'), 'Service Worker ohne eigene Antworten (Formulare bleiben POST)');
 	[$status] = $http('GET', '/img/icon-192.png');
 	check($status === 200, 'Manifest-Icon erreichbar');
 
