@@ -183,7 +183,7 @@ final class PageController {
         }
 
         try {
-            $this->registration->register($username, $email, $password);
+            $this->registration->register($username, $email, $password, $t);
         } catch (\Throwable $e) {
             $this->logger->error('Registrierung: Bestätigungsmail nicht verschickt', ['exception' => $e]);
             return $this->renderRegister($request, ['error' => $t->t('register.mailFailed')]);
@@ -213,7 +213,7 @@ final class PageController {
     public function passwordForgot(Request $request): Response {
         $email = trim((string) $request->input('email', ''));
         try {
-            $this->passwordReset->requestReset($email);
+            $this->passwordReset->requestReset($email, $this->translator($request));
         } catch (\Throwable $e) {
             // Mail ging nicht raus: nur ins Log, die Antwort bleibt dieselbe.
             $this->logger->error('Passwort vergessen: Mail nicht verschickt', ['exception' => $e]);

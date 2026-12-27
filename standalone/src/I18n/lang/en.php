@@ -170,6 +170,30 @@ return [
     'logout.heading' => 'Log out',
     'logout.pageTitle' => 'Log out – Merlin',
     'logout.submit' => 'Log out',
+    'mail.alreadyRegistered.body' => 'Hello {name},
+
+someone tried to create a new Merlin account with your email address. You already have an account. If you forgot your password:
+{link}
+
+If this was not you, ignore this email.
+',
+    'mail.alreadyRegistered.subject' => 'Merlin – Sign-up with your email address',
+    'mail.confirm.body' => 'Hello {name},
+
+please confirm your new Merlin account with this link:
+{link}
+
+The link is valid for 24 hours. If you did not sign up, ignore this email.
+',
+    'mail.confirm.subject' => 'Merlin – Confirm your email address',
+    'mail.passwordReset.body' => 'Hello {name},
+
+you can reset your password with this link:
+{link}
+
+The link is valid for {minutes} minutes. If you did not request this, ignore this email.
+',
+    'mail.passwordReset.subject' => 'Merlin – Reset your password',
     'passwordForgot.heading' => 'Forgot password',
     'passwordForgot.noMail' => 'This server cannot send e-mail. Please ask the admin to reset your password.',
     'passwordForgot.pageTitle' => 'Forgot password – Merlin',

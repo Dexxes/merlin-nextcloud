@@ -170,6 +170,30 @@ return [
     'logout.heading' => 'Abmelden',
     'logout.pageTitle' => 'Abmelden – Merlin',
     'logout.submit' => 'Abmelden',
+    'mail.alreadyRegistered.body' => 'Hallo {name},
+
+jemand wollte mit deiner E-Mail-Adresse ein neues Merlin-Konto anlegen. Du hast schon ein Konto. Falls du dein Passwort vergessen hast:
+{link}
+
+Falls du das nicht warst, ignoriere diese E-Mail.
+',
+    'mail.alreadyRegistered.subject' => 'Merlin – Registrierung mit deiner E-Mail-Adresse',
+    'mail.confirm.body' => 'Hallo {name},
+
+bitte bestätige dein neues Merlin-Konto über diesen Link:
+{link}
+
+Der Link ist 24 Stunden gültig. Falls du dich nicht registriert hast, ignoriere diese E-Mail.
+',
+    'mail.confirm.subject' => 'Merlin – E-Mail-Adresse bestätigen',
+    'mail.passwordReset.body' => 'Hallo {name},
+
+über folgenden Link kannst du dein Passwort zurücksetzen:
+{link}
+
+Der Link ist {minutes} Minuten gültig. Falls du das nicht angefordert hast, ignoriere diese E-Mail.
+',
+    'mail.passwordReset.subject' => 'Merlin – Passwort zurücksetzen',
     'passwordForgot.heading' => 'Passwort vergessen',
     'passwordForgot.noMail' => 'Auf diesem Server ist kein Mailversand eingerichtet. Bitte wende dich an den Admin, um dein Passwort zurückzusetzen.',
     'passwordForgot.pageTitle' => 'Passwort vergessen – Merlin',

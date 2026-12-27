@@ -13,7 +13,9 @@ use Merlin\Standalone\Http\Request;
  * unterstützte Quelle gewinnt): persönliche Einstellung des eingeloggten
  * Nutzers (user_settings, Key "language") > PHP-Session (deckt
  * ausgeloggte Seiten ab: Login/Registrierung/Passwort/Public-Share) >
- * Accept-Language-Header > DEFAULT. Der explizite Sprachwechsel selbst
+ * Accept-Language-Header > DEFAULT. Nennt der Browser nur Sprachen ohne
+ * Übersetzung, gilt FALLBACK; DEFAULT nur, wenn er gar keine nennt. Der
+ * explizite Sprachwechsel selbst
  * (GET /lang/{code}) schreibt in Session bzw. user_settings und läuft NICHT
  * über resolve() - das bleibt bewusst eine reine Lesefunktion ohne
  * Seiteneffekte, siehe PageController::setLanguage().
@@ -21,9 +23,11 @@ use Merlin\Standalone\Http\Request;
 final class LocaleResolver {
     public const SUPPORTED = ['de', 'en'];
 
-    // Bisheriges Verhalten war Deutsch-only - als Default unauffällig für
-    // bestehende Installationen ohne gespeicherte Präferenz.
+    // Ohne Sprachangabe (CLI, Hintergrund, Clients ohne Accept-Language).
     public const DEFAULT = 'de';
+
+    // Der Browser nennt Sprachen, aber keine unterstützte (z. B. nur fr).
+    public const FALLBACK = 'en';
 
     // Wie Nextcloud (Nutzerwert core/lang), damit der Kern dieselbe Stelle liest.
     public const SETTINGS_SECTION = 'core';
@@ -47,13 +51,19 @@ final class LocaleResolver {
             return $sessionLocale;
         }
 
-        foreach (self::parseAcceptLanguage((string) $request->header('accept-language')) as $tag) {
+        return self::fromAcceptLanguage((string) $request->header('accept-language'));
+    }
+
+    /** Sprache allein nach dem Accept-Language-Header. */
+    public static function fromAcceptLanguage(string $header): string {
+        $tags = self::parseAcceptLanguage($header);
+        foreach ($tags as $tag) {
             if (in_array($tag, self::SUPPORTED, true)) {
                 return $tag;
             }
         }
-
-        return self::DEFAULT;
+        // "*" heißt "egal" (z. B. manche HTTP-Bibliotheken), keine Sprache.
+        return array_diff($tags, ['*']) === [] ? self::DEFAULT : self::FALLBACK;
     }
 
     /**

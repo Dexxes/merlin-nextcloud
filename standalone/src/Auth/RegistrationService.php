@@ -7,6 +7,7 @@ namespace Merlin\Standalone\Auth;
 use Merlin\Standalone\Db\EmailConfirmationRepository;
 use Merlin\Standalone\Db\ServerSettings;
 use Merlin\Standalone\Db\UserRepository;
+use Merlin\Standalone\I18n\Translator;
 use Merlin\Standalone\Mail\MailerInterface;
 
 /**
@@ -69,7 +70,7 @@ final class RegistrationService {
      * Legt das Konto inaktiv an und verschickt den Link; bei bekannter
      * Adresse nur eine Mail an diese. Wirft, wenn die Mail nicht rausgeht.
      */
-    public function register(string $username, string $email, string $password): void {
+    public function register(string $username, string $email, string $password, Translator $t): void {
         $existing = $this->users->findByEmail($email);
         if ($existing !== null) {
             if (!(bool) $existing['is_active'] && $this->confirmations->isPending((int) $existing['id'])) {
@@ -83,18 +84,17 @@ final class RegistrationService {
         if ($existing !== null) {
             $this->mailer->send(
                 $existing['email'],
-                'Merlin – Registrierung mit deiner E-Mail-Adresse',
-                "Hallo {$existing['username']},\n\n"
-                . "jemand wollte mit deiner E-Mail-Adresse ein neues Merlin-Konto anlegen. "
-                . "Du hast schon ein Konto. Falls du dein Passwort vergessen hast:\n"
-                . rtrim($this->baseUrl, '/') . "/password/forgot\n\n"
-                . "Falls du das nicht warst, ignoriere diese E-Mail.\n"
+                $t->t('mail.alreadyRegistered.subject'),
+                $t->t('mail.alreadyRegistered.body', [
+                    'name' => $existing['username'],
+                    'link' => rtrim($this->baseUrl, '/') . '/password/forgot',
+                ])
             );
             return;
         }
         $user = $this->users->create($username, $email, $this->hasher->hash($password), 'user', false);
         try {
-            $this->sendConfirmation($user);
+            $this->sendConfirmation($user, $t);
         } catch (\Throwable $e) {
             // Ohne Mail kein Weg zur Bestätigung: Konto wieder weg, damit
             // Name und Adresse frei bleiben.
@@ -124,16 +124,14 @@ final class RegistrationService {
     }
 
     /** @param array<string, mixed> $user */
-    private function sendConfirmation(array $user): void {
+    private function sendConfirmation(array $user, Translator $t): void {
         $plainText = bin2hex(random_bytes(32));
         $this->confirmations->create((int) $user['id'], hash('sha256', $plainText), gmdate('c', time() + self::TTL_SECONDS));
         $link = rtrim($this->baseUrl, '/') . '/register/confirm?token=' . $plainText;
         $this->mailer->send(
             $user['email'],
-            'Merlin – E-Mail-Adresse bestätigen',
-            "Hallo {$user['username']},\n\n"
-            . "bitte bestätige dein neues Merlin-Konto über diesen Link:\n{$link}\n\n"
-            . "Der Link ist 24 Stunden gültig. Falls du dich nicht registriert hast, ignoriere diese E-Mail.\n"
+            $t->t('mail.confirm.subject'),
+            $t->t('mail.confirm.body', ['name' => $user['username'], 'link' => $link])
         );
     }
 }

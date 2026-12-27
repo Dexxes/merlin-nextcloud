@@ -120,6 +120,12 @@ try {
 	[$status, , , $headers] = $http('GET', '/register');
 	check($status === 303 && str_ends_with($headers['location'] ?? '', '/login'), 'Registrierung ohne Freigabe leitet zum Login');
 
+	// Sprache nach dem Accept-Language-Header (ohne eigene Wahl).
+	foreach (['' => 'de', 'de-AT,de;q=0.9,en;q=0.8' => 'de', 'en-US,en;q=0.9' => 'en', 'fr-FR,de;q=0.5' => 'de', 'fr-FR,fr;q=0.9' => 'en', '*' => 'de'] as $accept => $lang) {
+		[, , $body] = $http('GET', '/login', null, $accept === '' ? [] : ['Accept-Language' => $accept]);
+		check(str_contains($body, '<html lang="' . $lang . '">'), "Sprache bei \"{$accept}\": {$lang}");
+	}
+
 	// Login Flow v2 wie die Clients: starten, Browser-Formular, pollen.
 	[$status, $flow] = $http('POST', '/login/v2');
 	$loginUrl = (string) ($flow['login'] ?? '');
@@ -197,6 +203,10 @@ try {
 	check($status === $appStatus, 'Registrierung: Konto aktiv');
 	[$status] = $http('GET', $m[0] ?? '/register/confirm', null, [], null, $dir . '/cookies-x.txt');
 	check($status === 200, 'Registrierung: Bestätigungslink nur einmal');
+	$http('POST', '/register', null, ['Accept-Language' => 'en-GB'], ['username' => 'fay', 'email' => 'fay@example.org', 'password' => 'passwort1']);
+	$all = $mails();
+	$english = end($all) ?: [];
+	check(($english['to'] ?? null) === 'fay@example.org' && str_contains((string) ($english['body'] ?? ''), 'Hello fay,'), 'Registrierung: Mail in der Browsersprache', json_encode($english));
 
 	// Abmelden nur mit dem Token der Session; ein fremder Link fragt nach.
 	[$status, , $body] = $http('GET', '/logout', null, [], null, $carlJar);

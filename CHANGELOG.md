@@ -15,6 +15,10 @@ All notable changes to Merlin are documented here. Format based on
   container to merlin-tts.
 
 ### Fixed
+- [standalone] Without a language choice of their own, visitors whose browser
+  asks for neither German nor English now get English instead of German.
+  Confirmation, sign-up notice and password reset e-mails follow the browser
+  language (they were always German), and so do the texts of file entries.
 - Tagesspiegel Plus login works again (the login page moved and the CSRF header
   was rejected with HTTP 419).
 - [standalone] PHP warnings are no longer written into API responses. A failed
