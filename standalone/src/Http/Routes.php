@@ -86,7 +86,7 @@ final class Routes {
 		$router->add('GET', '/password/reset', $pages->passwordResetForm(...));
 		$router->add('POST', '/password/reset', $pages->passwordReset(...));
 		$router->add('GET', '/account', $vueApp->account(...));
-		$router->add('GET', '/admin', $pages->admin(...));
+		$router->add('GET', '/admin', $vueApp->adminSettings(...));
 		$router->add('GET', '/lang/{code}', $pages->setLanguage(...));
 		$router->add('GET', '/img/{file}', $assets->image(...));
 

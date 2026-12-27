@@ -1,0 +1,109 @@
+<!--
+	Verwaltung im Standalone-Server: Benutzer, Löschfrist und Content-Filter in
+	drei Reitern. Löschfrist und Content-Filter sind dieselben Oberflächen wie
+	in Nextclouds Verwaltungseinstellungen.
+-->
+<template>
+	<div class="administration-scroll">
+		<div class="administration">
+			<h2 class="administration__title">{{ t('merlin', 'Administration') }}</h2>
+			<p class="administration__subtitle">{{ t('merlin', 'Users and rules for this server.') }}</p>
+
+			<div class="tabs" role="tablist">
+				<button v-for="item in tabs"
+					:key="item.id"
+					type="button"
+					role="tab"
+					:aria-selected="tab === item.id"
+					:class="['tab', { 'tab--active': tab === item.id }]"
+					@click="tab = item.id">
+					<component :is="item.icon" :size="18" />
+					{{ item.label }}
+				</button>
+			</div>
+
+			<!-- v-show: ungespeicherte Eingaben bleiben beim Wechsel erhalten -->
+			<AdminUsers v-show="tab === 'users'" />
+			<div v-show="tab === 'retention'" class="card">
+				<RetentionAdmin />
+			</div>
+			<div v-show="tab === 'filters'" class="card">
+				<ContentFilterAdmin />
+			</div>
+		</div>
+	</div>
+</template>
+
+<script>
+import { markRaw } from 'vue'
+import AccountGroupOutline from 'vue-material-design-icons/AccountGroupOutline.vue'
+import ArchiveClockOutline from 'vue-material-design-icons/ArchiveClockOutline.vue'
+import FilterCogOutline from 'vue-material-design-icons/FilterCogOutline.vue'
+import AdminUsers from './AdminUsers.vue'
+import ContentFilterAdmin from './ContentFilterAdmin.vue'
+import RetentionAdmin from './RetentionAdmin.vue'
+
+export default {
+	name: 'Administration',
+
+	components: { AdminUsers, ContentFilterAdmin, RetentionAdmin },
+
+	data() {
+		return { tab: 'users' }
+	},
+
+	computed: {
+		tabs() {
+			return [
+				{ id: 'users', label: this.t('merlin', 'Users'), icon: markRaw(AccountGroupOutline) },
+				{ id: 'retention', label: this.t('merlin', 'Retention'), icon: markRaw(ArchiveClockOutline) },
+				{ id: 'filters', label: this.t('merlin', 'Content filters'), icon: markRaw(FilterCogOutline) },
+			]
+		},
+	},
+}
+</script>
+
+<style scoped>
+.administration-scroll {
+	height: 100%;
+	overflow-y: auto;
+	padding: 32px 40px 48px;
+	box-sizing: border-box;
+}
+.administration { max-width: 900px; margin: 0 auto; }
+.administration__title { font-size: 28px; font-weight: 700; margin: 0 0 8px; letter-spacing: -0.2px; }
+.administration__subtitle { color: var(--color-text-lighter); font-size: 14px; margin: 0 0 20px; }
+
+.tabs { display: flex; gap: 4px; overflow-x: auto; margin-bottom: 20px; border-bottom: 1px solid var(--color-border); }
+.tab {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	padding: 10px 16px;
+	white-space: nowrap;
+	font-weight: 500;
+	color: var(--color-text-lighter);
+	background: transparent;
+	border: 0;
+	border-bottom: 2px solid transparent;
+	border-radius: 0;
+}
+.tab--active { color: var(--color-primary-element); border-bottom-color: var(--color-primary-element); }
+
+/* Die Überschrift steht schon im Reiter. */
+.card :deep(.merlin-admin > h2) { display: none; }
+.card {
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large, 12px);
+	padding: 24px;
+}
+
+@media (max-width: 720px) {
+	.administration-scroll { padding: 56px 14px 32px; }
+	.administration__title { font-size: 22px; }
+	.tab { padding: 10px 6px; gap: 6px; font-size: 14px; }
+	.card { padding: 16px; }
+}
+</style>

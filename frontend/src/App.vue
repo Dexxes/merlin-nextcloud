@@ -14,7 +14,7 @@
 	         @toggle-tag-hidden="toggleTagExcluded"
 	         @move-tag="handleMoveTag"
 	         @open-settings="openSettings"
-	         @open-account="openAccount"
+	         @open-account="openPage('account')"
 	         @open-reminders="openReminders"
 		/>
 
@@ -36,6 +36,8 @@
 			<Settings v-else-if="view === 'settings'" />
 
 			<Account v-else-if="view === 'account'" />
+
+			<Administration v-else-if="view === 'admin'" />
 
 			<Reminders
 				v-else-if="view === 'reminders'"
@@ -90,6 +92,7 @@ import AddArticleDialog from './components/AddArticleDialog.vue'
 import DeleteTagDialog from './components/DeleteTagDialog.vue'
 import Settings from './components/Settings.vue'
 import Account from './components/Account.vue'
+import Administration from './components/admin/Administration.vue'
 import Reminders from './components/Reminders.vue'
 import RetentionNoticeDialog from './components/RetentionNoticeDialog.vue'
 import Sidebar from './components/Sidebar.vue'
@@ -107,6 +110,7 @@ export default {
 		DeleteTagDialog,
 		Settings,
 		Account,
+		Administration,
 		Reminders,
 		RetentionNoticeDialog,
 		GeniosLibraryDialog,
@@ -149,10 +153,12 @@ export default {
 			history.replaceState(null, '', window.location.pathname)
 		}
 
-		// GET /account im Standalone-Server: direkt das Konto zeigen. Die Adresse
-		// wird zu /, damit ein Neuladen nach dem Weiterklicken nicht hier landet.
-		if (loadState('initialView', null) === 'account') {
-			this.openAccount()
+		// GET /account und /settings/admin im Standalone-Server: direkt diese
+		// Ansicht zeigen. Die Adresse wird zu /, damit ein Neuladen nach dem
+		// Weiterklicken nicht wieder hier landet.
+		const initialView = loadState('initialView', null)
+		if (initialView === 'account' || initialView === 'admin') {
+			this.openPage(initialView)
 			history.replaceState(null, '', appUrl('/'))
 		}
 
@@ -171,7 +177,7 @@ export default {
 			}
 			const rawDefaultView = this.settings && this.settings.defaultView
 			const defaultView = legacyDefaultViewMap[rawDefaultView] || rawDefaultView
-			if (defaultView && defaultView !== this.currentFilter && this.view !== 'account') {
+			if (defaultView && defaultView !== this.currentFilter && this.view !== 'account' && this.view !== 'admin') {
 				this.setFilter(defaultView)
 			}
 			this.openArticleFromHash()
@@ -362,10 +368,10 @@ export default {
 			this.SET_VIEW('reminders')
 		},
 
-		openAccount() {
+		openPage(view) {
 			this.currentFilter = null
 			this.currentTagId = null
-			this.SET_VIEW('account')
+			this.SET_VIEW(view)
 		},
 
 		openSettings() {

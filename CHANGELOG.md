@@ -7,6 +7,11 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Changed
+- [standalone] New sign-in pages with the Merlin logo (sign-in, registration,
+  password reset, app sign-in), light and dark, with a button to show the
+  password.
+- [standalone] Administration is one view of the web app with the tabs users,
+  retention and content filters. `/admin` and `/settings/admin` both open it.
 - [standalone] The account page is now part of the web app, in the same design
   as the settings: profile, one entry per app token with copy buttons for new
   tokens, sign-in details for the apps and the language switch. It needs the

@@ -8,6 +8,7 @@ use Merlin\Core\Api\ApiRequest;
 use Merlin\Core\Api\ContentFilterApi;
 use Merlin\Core\Api\RetentionApi;
 use Merlin\Core\Port\UserSettings;
+use Merlin\Standalone\Auth\RegistrationService;
 use Merlin\Standalone\Auth\SessionService;
 use Merlin\Standalone\Cron\DailyJobs;
 use Merlin\Standalone\Db\UserRepository;
@@ -23,10 +24,9 @@ use Merlin\Standalone\Version;
  * GET /s/{token}, die Gegenstücke zu Nextclouds page#index und
  * public_share#show. Beide Seiten sind nur eine Hülle; das Frontend
  * (npm run build:standalone, Ausgabe public/app/) holt alles Weitere über
- * die gemeinsame API. Dazu die Einstellungsseiten, die in Nextcloud unter
- * Einstellungen › Merlin stehen: GET /settings (persönliche Content-Filter,
- * wie Settings\PersonalSettings) und GET /settings/admin (Löschfrist und
- * Content-Filter, wie Settings\RetentionAdminSettings und AdminSettings).
+ * die gemeinsame API. Dazu Konto und Verwaltung als Ansichten der App und
+ * GET /settings (persönliche Content-Filter, wie Settings\PersonalSettings
+ * in Nextcloud).
  * Startwerte, die in Nextcloud IInitialState liefert,
  * stehen hier als JSON in <script id="merlin-state">
  * (frontend/src/platform/standalone.js).
@@ -41,6 +41,7 @@ final class AppController {
 		private readonly ContentFilterApi $contentFilters,
 		private readonly RetentionApi $retention,
 		private readonly DailyJobs $dailyJobs,
+		private readonly RegistrationService $registration,
 	) {
 	}
 
@@ -106,7 +107,11 @@ final class AppController {
 		], $user, 'app.personalSettings');
 	}
 
-	/** Löschfrist und Content-Filter der Instanz, nur für Admins. */
+	/**
+	 * Verwaltung (Benutzer, Löschfrist, Content-Filter), nur für Admins:
+	 * GET /settings/admin und GET /admin, als Ansicht der App. Die Startwerte
+	 * kommen nur hier mit, deshalb lädt der Verwaltungs-Link die Seite neu.
+	 */
 	public function adminSettings(Request $request): Response {
 		$user = $this->currentUser();
 		if ($user === null) {
@@ -116,10 +121,16 @@ final class AppController {
 			return Response::redirect('/settings');
 		}
 		$apiRequest = $this->apiRequest($user);
-		return $this->render($request, 'admin', ['merlin-admin-retention', 'merlin-admin-settings'], [
+		return $this->app($request, $user, [
+			'initialView' => 'admin',
+			'admin' => [
+				'userId' => (int) $user['id'],
+				'mailAvailable' => $this->registration->mailAvailable(),
+				'inviteRequired' => $this->registration->requiresInvite(),
+			],
 			'retentionAdmin' => $this->retention->adminShow($apiRequest)->data,
 			'contentFilters' => $this->contentFilters->index($apiRequest)->data,
-		], $user, 'app.adminSettings');
+		]);
 	}
 
 	/** @return array<string, mixed>|null aktive users-Zeile der Session */

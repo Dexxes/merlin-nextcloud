@@ -244,7 +244,7 @@ try {
 	$http('POST', '/login', null, [], ['username' => 'admin', 'password' => 'geheim123'], $adminJar);
 	[$status, , $body] = $http('GET', '/settings/admin', null, [], null, $adminJar);
 	check($built
-		? $status === 200 && str_contains($body, 'id="merlin-admin-retention"') && str_contains($body, 'id="merlin-admin-settings"')
+		? $status === 200 && str_contains($body, '"initialView":"admin"') && str_contains($body, '"admin":{"userId":1,')
 			&& str_contains($body, '"retentionAdmin":{') && str_contains($body, '"contentFilters":{"filters":')
 		: $status === 503, 'Verwaltung für Admins', substr($body, 0, 300));
 	[, , $body] = $http('GET', '/', null, [], null, $adminJar);

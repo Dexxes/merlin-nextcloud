@@ -182,7 +182,7 @@
 					:key="link.id"
 					:name="link.name"
 					:href="link.id === 'account' ? undefined : link.href"
-					:active="link.id === 'account' && view === 'account'"
+					:active="link.id === view"
 					@click="link.id === 'account' && $emit('open-account')">
 					<template #icon>
 						<component :is="link.icon" :size="20" />
@@ -315,7 +315,7 @@ export default {
 			type: Set,
 			default: () => new Set(),
 		},
-		// Which main view is active ('list' | 'reader' | 'settings' | 'account' | 'reminders'). Used to
+		// Which main view is active ('list' | 'reader' | 'settings' | 'account' | 'admin' | 'reminders'). Used to
 		// highlight the two footer entries, since opening them clears
 		// currentFilter rather than setting it to 'settings'.
 		view: {

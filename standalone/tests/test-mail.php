@@ -184,8 +184,13 @@ try {
 	check($status === 200 && !str_contains($body, '<form') && str_contains($body, 'Admin'), '"Passwort vergessen" verweist an den Admin');
 	$jar = $off->dir . '/cookies-admin-page.txt';
 	$off->http('POST', '/login', null, [], ['username' => 'admin', 'password' => 'geheim123'], $jar);
+	// Die Verwaltung ist eine Ansicht der App: den gesperrten Schalter samt
+	// Hinweis zeigt sie aus diesem Startwert.
+	$built = is_file(dirname(__DIR__) . '/public/app/js/merlin-main.mjs');
 	[$status, , $body] = $off->http('GET', '/admin', null, [], null, $jar);
-	check($status === 200 && str_contains($body, 'id="allow-registration" style="width:auto;display:inline;margin-right:0.5em;" disabled') && str_contains($body, 'MERLIN_SMTP_HOST'), 'Verwaltung: Schalter gesperrt mit Hinweis');
+	check($built
+		? $status === 200 && str_contains($body, '"mailAvailable":false')
+		: $status === 503, 'Verwaltung: ohne Mailversand', substr($body, 0, 300));
 } finally {
 	foreach ($servers as $s) {
 		$s->stop();
