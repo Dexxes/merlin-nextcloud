@@ -21,6 +21,7 @@ All notable changes to Merlin are documented here. Format based on
   paywall login was reported as "Connected", or blocked by ModSecurity with 403.
 
 ### Changed
+- [nextcloud] New monochrome icon (dog above an open book) in the app menu.
 - [standalone] The Docker image no longer limits the request body size (page
   HTML sent by the browser extensions, previously 64 MB). INSTALLATION.md
   explains how to remove the limit in nginx, Apache, ModSecurity and PHP.

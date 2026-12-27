@@ -60,7 +60,7 @@ Perfect for keeping track of interesting articles, research materials, or any we
         <navigation>
             <name>Merlin</name>
             <route>merlin.page.index</route>
-            <icon>icon-32.png</icon>
+            <icon>app-menu.svg</icon>
         </navigation>
     </navigations>
 </info>
