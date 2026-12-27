@@ -539,25 +539,25 @@ export default {
 .merlin-sidebar {
 	--color-background-hover: color-mix(in srgb, var(--color-primary-element) 10%, transparent);
 	--merlin-sidebar-line: color-mix(in srgb, var(--color-main-text) 15%, transparent);
+	--merlin-sidebar-space: calc(var(--default-grid-baseline, 4px) * 2);
+	--merlin-sidebar-row: var(--default-grid-baseline, 4px);
 }
 
-/* All custom rows share the inset of NcAppNavigationItem (the list already
-   pads by --app-navigation-padding), its height and its corner radius, so
-   button, tabs, views and tags line up on the same edges. */
-
-/* The button sits in the middle between the top edge and the line below it.
-   Nextcloud and standalone space the list differently, so both get the same
-   15px from the wrapper here. */
+/* One spacing scale for the whole sidebar, the same in Nextcloud and
+   standalone: --merlin-sidebar-space around the edges and on both sides of
+   every line, --merlin-sidebar-row between rows. Lines are as wide as the rows.
+   The margins below subtract the row gap the list adds by itself. */
 :deep(.app-navigation__list) {
-	margin-top: 0 !important;
-	padding-top: 0 !important;
+	gap: var(--merlin-sidebar-row) !important;
+	margin-block: 0 !important;
+	padding: 0 var(--merlin-sidebar-space) var(--merlin-sidebar-space) !important;
 }
 
 .sidebar-new-article {
 	box-sizing: border-box;
 	width: 100%;
-	padding-block: 15px;
-	margin-bottom: var(--default-grid-baseline, 4px);
+	padding-block: var(--merlin-sidebar-space);
+	margin-bottom: calc(var(--merlin-sidebar-space) - var(--merlin-sidebar-row));
 	border-bottom: 1px solid var(--merlin-sidebar-line);
 	list-style: none;
 }
@@ -565,14 +565,13 @@ export default {
 /* Flat like the tabs below: theme colour text, no filled box. */
 .new-article-btn {
 	width: 100%;
-	height: 40px !important;
 	color: var(--color-primary-element) !important;
 }
 
 /* ── Media type tabs (Text/Video/Audio) ───────────────────────────── */
 .media-tabs-row {
 	list-style: none;
-	padding-bottom: var(--default-grid-baseline, 4px);
+	margin-bottom: calc(var(--merlin-sidebar-space) - var(--merlin-sidebar-row));
 }
 
 .media-tabs {
@@ -588,7 +587,8 @@ export default {
 	gap: 6px;
 	min-width: 0;
 	height: var(--default-clickable-area, 34px);
-	margin: 0;
+	/* Nextcloud's core styles give every button a margin of its own. */
+	margin: 0 !important;
 	padding: 0 8px;
 	border: 0;
 	border-bottom: 2px solid transparent;
@@ -640,7 +640,7 @@ export default {
 /* ── Views, tags and footer entries ───────────────────────────────── */
 .sidebar-separator {
 	list-style: none;
-	margin: calc(var(--default-grid-baseline, 4px) * 3) calc(var(--default-grid-baseline, 4px) * 2) 0;
+	margin-block: calc(var(--merlin-sidebar-space) - var(--merlin-sidebar-row));
 	border-top: 1px solid var(--merlin-sidebar-line);
 }
 
@@ -664,10 +664,10 @@ export default {
 	font-weight: 600;
 }
 
-/* The footer's own padding already leaves room around its line. */
-.sidebar-separator--footer {
-	margin-top: 0;
-	margin-bottom: var(--default-grid-baseline, 4px);
+/* The caption brings its own margins, the line above already spaces it. */
+:deep(.app-navigation-caption) {
+	height: var(--default-clickable-area, 34px);
+	margin: 0 !important;
 }
 
 .view-filter :deep(.app-navigation-entry:not(.active) *) {
@@ -772,6 +772,15 @@ export default {
 
 /* ── Footer ───────────────────────────────────────────────────────── */
 .sidebar-footer {
-	padding: var(--app-navigation-padding, 8px);
+	display: flex;
+	flex-direction: column;
+	gap: var(--merlin-sidebar-row);
+	margin: 0 !important;
+	padding: 0 var(--merlin-sidebar-space) var(--merlin-sidebar-space);
+}
+
+/* The footer starts with its line; below it the same room as everywhere. */
+.sidebar-separator--footer {
+	margin-block: 0 calc(var(--merlin-sidebar-space) - var(--merlin-sidebar-row));
 }
 </style>
