@@ -167,6 +167,7 @@
 		<!-- Settings pinned to the bottom like in other Nextcloud apps -->
 		<template #footer>
 			<ul class="sidebar-footer">
+				<li class="sidebar-separator sidebar-separator--footer" aria-hidden="true" />
 				<NcAppNavigationItem
 					:name="t('merlin', 'Reminders')"
 					:active="view === 'reminders'"
@@ -653,6 +654,12 @@ export default {
 :deep(.app-navigation-entry.app-navigation-entry.active *) {
 	color: var(--color-primary-element) !important;
 	font-weight: 600;
+}
+
+/* The footer's own padding already leaves room around its line. */
+.sidebar-separator--footer {
+	margin-top: 0;
+	margin-bottom: var(--default-grid-baseline, 4px);
 }
 
 .view-filter :deep(.app-navigation-entry:not(.active) *) {
