@@ -56,6 +56,9 @@ All notable changes to Merlin are documented here. Format based on
   from the browser instead of being fetched again.
 
 ### Added
+- monde-diplomatique.de: new content filter with title, author, date, lead
+  image with caption and credit, read-aloud audio and subscription link; page
+  header, player label and subscription banner are removed.
 - [standalone] Invitation passwords (`invite_passwords`, Docker:
   `MERLIN_INVITE_PASSWORDS`, e.g. from `standalone/.env`): when set, only people
   who know one of them can register, whether or not open self-registration is
