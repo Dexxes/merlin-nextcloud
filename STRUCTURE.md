@@ -685,7 +685,7 @@ Damit `ContentExtractorService` auch Artikel hinter einer Abo-Paywall (z. B. Tag
 extrahieren kann, bekommt die content-filter-XML eine neue optionale `<login>`-Sektion pro Domain:
 
 ```
-<login type="piano-json-form" page="https://mein.tagesspiegel.de/customer/login">
+<login type="piano-json-form" page="https://mein.tagesspiegel.de/login">
   <ajax-endpoint url="https://mein.tagesspiegel.de/ajax/login" />
   <persist-cookie name="sso_token" />
   <persist-cookie name="sso_user_data" />

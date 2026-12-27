@@ -6,6 +6,12 @@ All notable changes to Merlin are documented here. Format based on
 
 ## [Unreleased]
 
+### Fixed
+- Tagesspiegel Plus login works again (the login page moved and the CSRF header
+  was rejected with HTTP 419).
+- [standalone] PHP warnings are no longer written into API responses. A failed
+  paywall login was reported as "Connected", or blocked by ModSecurity with 403.
+
 ### Changed
 - [standalone] The Docker image no longer limits the request body size (page
   HTML sent by the browser extensions, previously 64 MB). INSTALLATION.md

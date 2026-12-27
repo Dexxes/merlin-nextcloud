@@ -111,7 +111,6 @@ class ReportBackendService {
 		$response = curl_exec($ch);
 		$code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
 		$curlError = curl_error($ch);
-		curl_close($ch);
 
 		if ($response === false || $curlError !== '') {
 			$this->logger->info('Meldungsbackend nicht erreichbar: ' . $curlError, ['app' => 'merlin']);
