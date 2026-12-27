@@ -36,6 +36,13 @@ class ReportController extends CoreApiController {
 
 	#[PublicPage]
 	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 30, period: 3600)]
+	public function inbox(): Response {
+		return $this->respond($this->api->inbox($this->apiRequest()));
+	}
+
+	#[PublicPage]
+	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 60, period: 300)]
 	public function feed(): Response {
 		return $this->respond($this->api->feed($this->apiRequest()));

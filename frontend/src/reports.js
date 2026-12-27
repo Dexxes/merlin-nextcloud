@@ -27,8 +27,8 @@ export async function deleteReport(id) {
 	await http.delete(appUrl(`/api/admin/reports/${id}`))
 }
 
-/** Liegengebliebene Meldung als GitHub-Issue senden. */
-export async function sendReportToGitHub(id) {
+/** Liegengebliebene Meldung an die Entwickler senden. */
+export async function sendReportToDevelopers(id) {
 	await http.post(appUrl(`/api/admin/reports/${id}/send`))
 }
 

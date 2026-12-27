@@ -102,7 +102,7 @@ final class SettingsApi {
 		foreach (self::DEFAULT_SETTINGS as $key => $default) {
 			$settings[$key] = self::castForResponse($key, $this->settings->get($userId, self::SECTION, $key, $default));
 		}
-		$settings['reportsPublic'] = $this->reports->isPublic();
+		$settings['reportsForwarded'] = $this->reports->forwards();
 		$settings += $this->retention->getSettingsInfo($userId);
 		return ApiResult::json($settings);
 	}
@@ -135,7 +135,7 @@ final class SettingsApi {
 				$saved[$key] = self::castForResponse($key, $stored);
 			}
 		}
-		$saved['reportsPublic'] = $this->reports->isPublic();
+		$saved['reportsForwarded'] = $this->reports->forwards();
 		$saved += $this->retention->getSettingsInfo($userId);
 		return ApiResult::json(['success' => true, 'settings' => $saved]);
 	}

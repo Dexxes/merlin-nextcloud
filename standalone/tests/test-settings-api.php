@@ -191,6 +191,10 @@ try {
 	check($status === 404, 'Domain außerhalb der requirements: 404');
 
 	echo "Meldungen\n";
+	// Zuerst auf "selbst bearbeiten": sonst ginge die Testmeldung an die Entwickler.
+	[, $config] = $http('GET', '/api/admin/report-settings', null, $admin);
+	check(($config['target'] ?? null) === 'developers', 'Voreinstellung: an die Entwickler', json_encode($config));
+	$http('PUT', '/api/admin/report-settings', ['target' => 'merlin'], $admin);
 	[$status, $result] = $http('POST', '/api/report-backend/report', ['url' => 'https://example.org/a', 'comment' => ' Bild fehlt '], $bea);
 	check($status === 200 && $result === ['status' => 'ok'], 'Meldung ohne Einrichtung', json_encode($result));
 	[$status, $result] = $http('POST', '/api/report-backend/report', ['url' => 'kein-link'], $bea);
@@ -222,11 +226,16 @@ try {
 	check($status === 401, 'gelöschtes Token gilt nicht mehr', (string) $status);
 
 	[, $config] = $http('GET', '/api/admin/report-settings', null, $admin);
-	check($config === ['target' => 'merlin', 'repo' => '', 'hasToken' => false, 'public' => true, 'hasReadToken' => false], 'Voreinstellung: in Merlin', json_encode($config));
-	[$status, $result] = $http('PUT', '/api/admin/report-settings', ['target' => 'github', 'repo' => 'ohne-schraegstrich', 'token' => 'x'], $admin);
-	check($status === 400 && $result['reason'] === 'repo', 'GitHub ohne gültiges Repository: 400', json_encode($result));
+	check($config === ['target' => 'merlin', 'inbox' => false, 'hasReadToken' => false], 'selbst bearbeiten', json_encode($config));
+	$inbox = ['url' => "https://{$domain}/fremd", 'comment' => 'aus einer anderen Instanz'];
+	[$status] = $http('POST', '/api/reports/inbox', $inbox, []);
+	check($status === 404, 'Briefkasten ist erst einmal zu', (string) $status);
+	[, $config] = $http('PUT', '/api/admin/report-settings', ['target' => 'merlin', 'inbox' => true], $admin);
+	[$status] = $http('POST', '/api/reports/inbox', $inbox, []);
+	[, $list] = $http('GET', '/api/admin/reports?filter=all', null, $admin);
+	check(($config['inbox'] ?? null) === true && $status === 200 && in_array($inbox['url'], array_column($list['reports'], 'url'), true), 'Briefkasten nimmt ohne Anmeldung an', "{$status}");
 	[, $settings] = $http('GET', '/api/settings', null, $bea);
-	check(($settings['reportsPublic'] ?? null) === false, 'in Merlin ist nichts öffentlich', json_encode($settings['reportsPublic'] ?? null));
+	check(($settings['reportsForwarded'] ?? null) === false, 'selbst bearbeiten: nichts geht raus', json_encode($settings['reportsForwarded'] ?? null));
 	[$status] = $http('DELETE', "/api/admin/reports/{$id}", null, $admin);
 	[$again] = $http('DELETE', "/api/admin/reports/{$id}", null, $admin);
 	check($status === 200 && $again === 404, 'löschen, danach 404', "{$status}/{$again}");

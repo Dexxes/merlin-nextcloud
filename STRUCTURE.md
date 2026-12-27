@@ -405,7 +405,7 @@ core/                          # Composer-Paket merlin/core, Namespace Merlin\Co
 │   │   ├── PdfProxyService.php           # PDF-Durchreichung für Api\ArticleStreamApi (eigener und geteilter Artikel) (SSRF-Guard je Hop, %PDF-Prüfung, Range, 100-MB-Limit)
 │   │   ├── TtsStreamService.php          # gemeinsamer Stream-Pfad für authentifizierten und öffentlichen (Share-)Endpunkt
 │   │   ├── ExportService.php             # Artikel als eigenständiges HTML
-│   │   ├── ReportService.php / GitHubIssues.php  # Meldungen: in Merlin oder als GitHub-Issue
+│   │   ├── ReportService.php / ReportInbox.php   # Meldungen: selbst bearbeiten oder an die Entwickler senden
 │   │   ├── ArticleExtractionService.php  # Inhalt nach der Antwort holen (Port Scheduler), Paywall-/Unsupported-Zustände
 │   │   ├── ShutdownScheduler.php         # Scheduler-Port: register_shutdown_function + fastcgi_finish_request
 │   │   ├── ArticleDeletionService.php    # Einziger Löschweg für Artikel (Port Database): mit Highlights, Kommentaren, Tag-Zuordnungen, Shares; Nutzerlöschung; Waisen
@@ -443,7 +443,7 @@ core/                          # Composer-Paket merlin/core, Namespace Merlin\Co
     ├── test-file-entries.php          # FileEntryService (Links, Inhalt je Dateiart, Ausliefern: Status, Header, Range, 404/416)
     ├── test-file-metadata.php         # FileMetadata (fixtures/metadata/)
     ├── test-comments.php              # CommentRules
-    └── test-reports.php               # ReportService mit nachgestelltem GitHub
+    └── test-reports.php               # ReportService mit nachgestelltem Briefkasten
 
 content-filters/              # Mitgelieferte Filter, eine Datei je Domain (~55 Domains, z. B. spiegel.de, zeit.de, taz.de, youtube.com)
 ├── $sample.com.xml           # Kommentierte Referenz aller Regeltypen

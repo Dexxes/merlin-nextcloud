@@ -328,8 +328,8 @@
 						:placeholder="t('merlin', 'What is wrong? (optional)')"
 						rows="3"
 						:disabled="reportDialog.sending" />
-					<p v-if="reportsPublic" class="report-dialog-notice">
-						{{ t('merlin', 'Your report is anonymous. The address and your comment are publicly visible on GitHub.') }}
+					<p v-if="reportsForwarded" class="report-dialog-notice">
+						{{ t('merlin', 'Your report is anonymous. The address and your comment are sent to the Merlin developers.') }}
 					</p>
 					<div class="report-dialog-actions">
 						<button
@@ -901,8 +901,8 @@ export default {
 		},
 
 		// Hinweis im Melde-Dialog, wenn Meldungen als öffentliches GitHub-Issue rausgehen.
-		reportsPublic() {
-			return !!this.$store.state.settings?.reportsPublic
+		reportsForwarded() {
+			return !!this.$store.state.settings?.reportsForwarded
 		},
 
 		// Sichere Variante der Artikel-URL für das href-Attribut: nur http(s)

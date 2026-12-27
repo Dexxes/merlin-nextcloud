@@ -5,54 +5,85 @@ declare(strict_types=1);
 namespace Merlin\Core\Service;
 
 use Merlin\Core\Port\AppSettings;
-use Merlin\Core\Port\Crypto;
 use Merlin\Core\Port\ReportStore;
 
 /**
  * Meldungen fehlerhaft dargestellter Artikel. Ein Admin legt für die Instanz
- * fest, ob sie in Merlin bearbeitet oder als GitHub-Issue angelegt werden.
- * Meldungen sind anonym: gespeichert und weitergegeben werden nur Adresse und
- * Kommentar.
+ * fest, ob sie an die Merlin-Entwickler gehen (Voreinstellung) oder selbst
+ * bearbeitet werden. Wer selbst bearbeitet, kann zusätzlich Meldungen anderer
+ * Instanzen annehmen (Briefkasten). Meldungen sind anonym: gespeichert und
+ * weitergegeben werden nur Adresse und Kommentar.
  */
 class ReportService {
 	public const TARGET_MERLIN = 'merlin';
-	public const TARGET_GITHUB = 'github';
+	public const TARGET_DEVELOPERS = 'developers';
 
 	private const TARGET_KEY = 'report_target';
-	private const REPO_KEY = 'report_github_repo';
-	private const TOKEN_KEY = 'report_github_token';
-	private const PUBLIC_KEY = 'report_github_public';
+	private const INBOX_KEY = 'report_inbox';
 	private const READ_TOKEN_KEY = 'report_read_token';
 
 	public const MAX_URL = 2048;
 	private const MAX_COMMENT = 5000;
+	/** Mehr offene Meldungen nimmt der Briefkasten nicht an. */
+	private const MAX_OPEN = 1000;
+	/** So viele liegengebliebene Meldungen gehen nach einer gelungenen mit. */
+	private const RESEND = 3;
 
 	public function __construct(
 		private ReportStore $store,
 		private AppSettings $settings,
-		private Crypto $crypto,
-		private GitHubIssues $github,
+		private ReportInbox $developers,
 	) {
 	}
 
 	/**
-	 * Nimmt eine Meldung an. Scheitert GitHub, bleibt sie in Merlin liegen und
-	 * kann in der Verwaltung erneut gesendet werden.
+	 * Meldung eines Nutzers dieser Instanz. Ist der Briefkasten der Entwickler
+	 * nicht erreichbar, bleibt sie in Merlin liegen.
 	 */
 	public function submit(string $url, string $comment): void {
 		$url = self::cleanUrl($url);
 		$comment = self::cleanComment($comment);
-		$github = $this->target() === self::TARGET_GITHUB;
-		if ($github && $this->createIssue($url, $comment)) {
+		if (!$this->forwards()) {
+			$this->store->add($url, $comment, time(), false);
 			return;
 		}
-		$this->store->add($url, $comment, time(), $github);
+		if (!$this->developers->send($url, $comment)) {
+			$this->store->add($url, $comment, time(), true);
+			return;
+		}
+		$this->resend();
 	}
 
-	/** Ob Meldungen öffentlich auf GitHub stehen (Hinweis im Melde-Dialog). */
-	public function isPublic(): bool {
-		return $this->target() === self::TARGET_GITHUB
-			&& $this->settings->getString(self::PUBLIC_KEY, '1') !== '0';
+	/**
+	 * Meldung einer anderen Instanz. Ist zu derselben Adresse schon eine offen,
+	 * kommt nur ein neuer Kommentar dazu.
+	 */
+	public function receive(string $url, string $comment): void {
+		if (!$this->inbox()) {
+			throw new ReportException('closed', 404);
+		}
+		$url = self::cleanUrl($url);
+		$comment = self::cleanComment($comment);
+		$open = $this->store->find(false);
+		foreach ($open as $report) {
+			if ($report['url'] !== $url) {
+				continue;
+			}
+			if ($comment !== '' && !str_contains($report['comment'], $comment)) {
+				$merged = $report['comment'] === '' ? $comment : $report['comment'] . "\n---\n" . $comment;
+				$this->store->update($report['id'], $url, self::cleanComment($merged), false);
+			}
+			return;
+		}
+		if (count($open) >= self::MAX_OPEN) {
+			throw new ReportException('full', 429);
+		}
+		$this->store->add($url, $comment, time(), false);
+	}
+
+	/** Ob Meldungen an die Entwickler gehen (Hinweis im Melde-Dialog). */
+	public function forwards(): bool {
+		return $this->target() === self::TARGET_DEVELOPERS;
 	}
 
 	/** @param string $filter open|done|all */
@@ -85,66 +116,34 @@ class ReportService {
 		$this->store->delete($id);
 	}
 
-	/** Schickt eine liegengebliebene Meldung nach GitHub und entfernt sie dann. */
+	/** Schickt eine liegengebliebene Meldung an die Entwickler und entfernt sie dann. */
 	public function send(int $id): void {
 		$report = $this->require($id);
-		if ($this->target() !== self::TARGET_GITHUB) {
+		if (!$this->forwards()) {
 			throw new ReportException('target');
 		}
-		if (!$this->createIssue($report['url'], $report['comment'])) {
+		if (!$this->developers->send($report['url'], $report['comment'])) {
 			throw new ReportException('unreachable', 502);
 		}
 		$this->store->delete($id);
 	}
 
-	/** Einstellungen für die Verwaltung; die Token selbst gehen nicht zurück. */
+	/** Einstellungen für die Verwaltung; das Lese-Token selbst geht nicht zurück. */
 	public function config(): array {
 		return [
 			'target' => $this->target(),
-			'repo' => (string) $this->settings->getString(self::REPO_KEY, ''),
-			'hasToken' => $this->settings->getString(self::TOKEN_KEY, '') !== '',
-			'public' => $this->settings->getString(self::PUBLIC_KEY, '1') !== '0',
+			'inbox' => $this->inbox(),
 			'hasReadToken' => $this->settings->getString(self::READ_TOKEN_KEY, '') !== '',
 		];
 	}
 
-	/**
-	 * Für GitHub werden Repository und Token sofort dort geprüft. Ein leeres
-	 * $token behält das gespeicherte.
-	 */
-	public function saveConfig(string $target, string $repo, string $token): array {
-		if ($target === self::TARGET_MERLIN) {
-			$this->settings->setString(self::TARGET_KEY, self::TARGET_MERLIN);
-			return $this->config();
-		}
-		if ($target !== self::TARGET_GITHUB) {
+	/** Den Briefkasten gibt es nur, wenn die Instanz selbst bearbeitet. */
+	public function saveConfig(string $target, bool $inbox): array {
+		if ($target !== self::TARGET_MERLIN && $target !== self::TARGET_DEVELOPERS) {
 			throw new ReportException('target');
 		}
-		$repo = trim((string) preg_replace('~^https://github\.com/|\.git$|/+$~', '', trim($repo)));
-		if (preg_match('~^[A-Za-z0-9-]+/(?!\.{1,2}$)[A-Za-z0-9_.-]+$~', $repo) !== 1) {
-			throw new ReportException('repo');
-		}
-		$token = trim($token);
-		if ($token === '') {
-			$token = $this->storedToken();
-		}
-		if ($token === '' || preg_match('/^[A-Za-z0-9_]+$/', $token) !== 1) {
-			throw new ReportException('token');
-		}
-		$res = $this->github->repository($repo, $token);
-		if ($res === null) {
-			throw new ReportException('unreachable', 502);
-		}
-		if ($res['code'] !== 200) {
-			throw new ReportException($res['code'] === 401 ? 'token' : 'repo');
-		}
-		if (($res['data']['has_issues'] ?? true) === false) {
-			throw new ReportException('issues');
-		}
-		$this->settings->setString(self::REPO_KEY, $repo);
-		$this->settings->setString(self::TOKEN_KEY, $this->crypto->encrypt($token));
-		$this->settings->setString(self::PUBLIC_KEY, ($res['data']['private'] ?? false) === true ? '0' : '1');
-		$this->settings->setString(self::TARGET_KEY, self::TARGET_GITHUB);
+		$this->settings->setString(self::TARGET_KEY, $target);
+		$this->settings->setString(self::INBOX_KEY, $inbox && $target === self::TARGET_MERLIN ? '1' : '0');
 		return $this->config();
 	}
 
@@ -165,30 +164,23 @@ class ReportService {
 	}
 
 	private function target(): string {
-		return $this->settings->getString(self::TARGET_KEY) === self::TARGET_GITHUB
-			? self::TARGET_GITHUB
-			: self::TARGET_MERLIN;
+		return $this->settings->getString(self::TARGET_KEY) === self::TARGET_MERLIN
+			? self::TARGET_MERLIN
+			: self::TARGET_DEVELOPERS;
 	}
 
-	private function storedToken(): string {
-		$encrypted = (string) $this->settings->getString(self::TOKEN_KEY, '');
-		return $encrypted === '' ? '' : $this->crypto->decrypt($encrypted);
+	private function inbox(): bool {
+		return !$this->forwards() && $this->settings->getString(self::INBOX_KEY) === '1';
 	}
 
-	private function createIssue(string $url, string $comment): bool {
-		$repo = (string) $this->settings->getString(self::REPO_KEY, '');
-		$token = $this->storedToken();
-		if ($repo === '' || $token === '') {
-			return false;
+	private function resend(): void {
+		$unsent = array_filter($this->store->find(null), static fn (array $report): bool => $report['unsent']);
+		foreach (array_slice($unsent, 0, self::RESEND) as $report) {
+			if (!$this->developers->send($report['url'], $report['comment'])) {
+				return;
+			}
+			$this->store->delete($report['id']);
 		}
-		$title = 'Report: ' . preg_replace('/^www\./i', '', (string) parse_url($url, PHP_URL_HOST));
-		// Als Codeblock, damit ein Kommentar weder Personen erwähnt (@name)
-		// noch andere Issues verlinkt. Der Zaun ist länger als jede
-		// Backtick-Folge im Kommentar.
-		preg_match_all('/`+/', $comment, $m);
-		$fence = str_repeat('`', max(3, ...array_map(static fn (string $run) => strlen($run) + 1, $m[0] ?: [''])));
-		$body = '<' . $url . '>' . ($comment === '' ? '' : "\n\n{$fence}text\n{$comment}\n{$fence}");
-		return $this->github->createIssue($repo, $token, $title, $body);
 	}
 
 	private function require(int $id): array {
@@ -197,7 +189,6 @@ class ReportService {
 
 	private static function cleanUrl(string $url): string {
 		$url = trim($url);
-		// Ohne Leerraum und spitze Klammern: die Adresse steht im Issue als <…>.
 		if (strlen($url) > self::MAX_URL || preg_match('~^https?://[^\s<>]+$~iu', $url) !== 1) {
 			throw new ReportException('url');
 		}

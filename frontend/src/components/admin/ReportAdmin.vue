@@ -1,7 +1,8 @@
 <!--
-	Verwaltung: wohin „Fehlerhaft dargestellten Artikel melden“ geht (Liste in
-	Merlin oder GitHub-Issue), die Meldungen selbst und das Lese-Token. Gilt
-	für alle Nutzer der Instanz.
+	Verwaltung: wohin „Fehlerhaft dargestellten Artikel melden“ geht (an die
+	Merlin-Entwickler oder in die eigene Liste), der Briefkasten für andere
+	Instanzen, die Meldungen selbst und das Lese-Token. Gilt für alle Nutzer
+	der Instanz.
 -->
 <template>
 	<div class="merlin-admin merlin-report">
@@ -16,43 +17,18 @@
 
 		<fieldset class="merlin-report__target">
 			<label>
-				<input v-model="target" type="radio" value="merlin">
-				<span>{{ t('merlin', 'Handle reports in Merlin') }}</span>
+				<input v-model="target" type="radio" value="developers">
+				<span>{{ t('merlin', 'Send reports to the Merlin developers') }}</span>
 			</label>
 			<label>
-				<input v-model="target" type="radio" value="github">
-				<span>{{ t('merlin', 'Create a GitHub issue for each report') }}</span>
+				<input v-model="target" type="radio" value="merlin">
+				<span>{{ t('merlin', 'Handle reports myself') }}</span>
+			</label>
+			<label v-if="target === 'merlin'" class="merlin-report__inbox">
+				<input v-model="inbox" type="checkbox">
+				<span>{{ t('merlin', 'Accept reports from other Merlin instances') }}</span>
 			</label>
 		</fieldset>
-
-		<template v-if="target === 'github'">
-			<label class="merlin-report__field">
-				<span>{{ t('merlin', 'Repository') }}</span>
-				<input
-					v-model.trim="repo"
-					type="text"
-					placeholder="owner/repository"
-					spellcheck="false"
-					autocapitalize="none"
-					autocomplete="off"
-					@keyup.enter="save">
-			</label>
-			<label class="merlin-report__field">
-				<span>{{ t('merlin', 'GitHub token') }}</span>
-				<input
-					v-model.trim="token"
-					type="password"
-					:placeholder="saved.hasToken ? t('merlin', 'Saved, leave empty to keep it') : ''"
-					autocomplete="new-password"
-					@keyup.enter="save">
-			</label>
-			<p class="merlin-admin__intro">
-				{{ t('merlin', 'Use a fine-grained token that is limited to this repository and may only read and write issues.') }}
-			</p>
-			<p v-if="saved.target === 'github' && saved.public" class="merlin-report__warning">
-				{{ t('merlin', 'This repository is public: everyone can read the reported addresses and comments.') }}
-			</p>
-		</template>
 
 		<button class="primary" :disabled="saving || !changed" @click="save">
 			{{ t('merlin', 'Save') }}
@@ -106,12 +82,12 @@
 							<strong>#{{ report.id }}</strong>
 							<span class="merlin-report__comment">{{ report.comment }}</span>
 							<a :href="report.url" target="_blank" rel="noopener noreferrer">{{ report.url }}</a>
-							<small>{{ date(report.createdAt) }}<template v-if="report.unsent"> · {{ t('merlin', 'Not sent to GitHub') }}</template></small>
+							<small>{{ date(report.createdAt) }}<template v-if="report.unsent"> · {{ t('merlin', 'Not sent yet') }}</template></small>
 						</template>
 					</div>
 					<div class="merlin-report__actions">
-						<button v-if="report.unsent && saved.target === 'github'" type="button" @click="send(report)">
-							{{ t('merlin', 'Send to GitHub') }}
+						<button v-if="report.unsent && saved.target === 'developers'" type="button" @click="send(report)">
+							{{ t('merlin', 'Send now') }}
 						</button>
 						<button type="button" @click="editing = { ...report }">
 							{{ t('merlin', 'Edit') }}
@@ -146,19 +122,18 @@
 import { loadState } from '../../platform/index.js'
 import {
 	createReadToken, deleteReadToken, deleteReport, fetchReports,
-	saveReportSettings, sendReportToGitHub, updateReport,
+	saveReportSettings, sendReportToDevelopers, updateReport,
 } from '../../reports.js'
 
 export default {
 	name: 'ReportAdmin',
 
 	data() {
-		const saved = loadState('reportAdmin', { target: 'merlin', repo: '', hasToken: false, public: true, hasReadToken: false })
+		const saved = loadState('reportAdmin', { target: 'developers', inbox: false, hasReadToken: false })
 		return {
 			saved,
 			target: saved.target,
-			repo: saved.repo,
-			token: '',
+			inbox: saved.inbox,
 			saving: false,
 			error: '',
 			reports: [],
@@ -173,7 +148,7 @@ export default {
 	computed: {
 		changed() {
 			if (this.target !== this.saved.target) return true
-			return this.target === 'github' && (this.repo !== this.saved.repo || this.token !== '')
+			return this.target === 'merlin' && this.inbox !== this.saved.inbox
 		},
 
 		filters() {
@@ -206,10 +181,7 @@ export default {
 		// Fehlermeldung zum Schlüssel "reason" des Servers.
 		message(e) {
 			const messages = {
-				repo: this.t('merlin', 'Repository not found. Enter it as owner/repository and check that the token may access it.'),
-				token: this.t('merlin', 'GitHub did not accept the token.'),
-				issues: this.t('merlin', 'Issues are turned off in this repository.'),
-				unreachable: this.t('merlin', 'GitHub is not reachable right now.'),
+				unreachable: this.t('merlin', 'The developers\' server is not reachable right now.'),
 				url: this.t('merlin', 'The address must start with http:// or https://.'),
 			}
 			return messages[e?.response?.data?.reason] || this.t('merlin', 'That did not work. Please try again.')
@@ -244,9 +216,8 @@ export default {
 			if (this.saving || !this.changed) return
 			this.saving = true
 			await this.run(async () => {
-				this.saved = await saveReportSettings({ target: this.target, repo: this.repo, token: this.token })
-				this.repo = this.saved.repo
-				this.token = ''
+				this.saved = await saveReportSettings({ target: this.target, inbox: this.inbox })
+				this.inbox = this.saved.inbox
 			})
 			this.saving = false
 		},
@@ -273,7 +244,7 @@ export default {
 
 		async send(report) {
 			await this.run(async () => {
-				await sendReportToGitHub(report.id)
+				await sendReportToDevelopers(report.id)
 				await this.load()
 			})
 		},
@@ -336,27 +307,15 @@ export default {
 	margin: 0;
 }
 
-.merlin-report__field {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-	max-width: 70ch;
-	margin-bottom: 12px;
+.merlin-report__target .merlin-report__inbox {
+	margin-left: 26px;
 }
 
 /* Nextcloud gibt Eingabefeldern sonst nur die Standardbreite. */
-.merlin-report__field input,
 .merlin-report__text input,
 .merlin-report__text textarea {
 	width: 100%;
 	box-sizing: border-box;
-}
-
-.merlin-report__warning {
-	max-width: 70ch;
-	margin-bottom: 12px;
-	padding: 8px 12px;
-	border-left: 3px solid var(--color-warning, #eca700);
 }
 
 .merlin-report__toolbar {

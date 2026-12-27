@@ -23,11 +23,12 @@ All notable changes to Merlin are documented here. Format based on
 - [nextcloud] The administration settings are one page with tabs for retention,
   reporting and content filters, like on the standalone server.
 - Reports are handled by Merlin itself; the external merlin-reports backend and
-  its URL are gone. Administration → Reporting lists them (done, edit, delete),
-  or files each one as a GitHub issue (repository and token set there). Reports
-  are anonymous, and the report dialog says when they are publicly visible on
-  GitHub. A read token gives scripts read-only access (`GET /api/reports`).
-  Old reports are not taken over. iOS and Android need new builds.
+  its URL are gone. By default they go to the Merlin developers (only address
+  and comment, no account, no token); an admin can handle them locally instead,
+  in Administration → Reporting, and then optionally accept reports from other
+  instances. The report dialog says when a report leaves the server. A read
+  token gives scripts read-only access (`GET /api/reports`). Old reports are
+  not taken over. iOS and Android need new builds.
 - Sidebar menu at the bottom: reminders, content filters, administration
   (admins only), settings, account (standalone only), log out. The Nextcloud app
   now shows content filters, administration and log out there too.

@@ -179,6 +179,7 @@ return [
 
 	// Meldungen fehlerhaft dargestellter Artikel: annehmen, Lesen mit Token, Verwaltung
 	['name' => 'report#report', 'verb' => 'POST', 'url' => '/api/report-backend/report', 'handler' => [ReportApi::class, 'report'], 'access' => 'user', 'userRateLimit' => [20, 300]],
+	['name' => 'report#inbox', 'verb' => 'POST', 'url' => '/api/reports/inbox', 'handler' => [ReportApi::class, 'inbox'], 'access' => 'public', 'rateLimit' => [30, 3600]],
 	['name' => 'report#feed', 'verb' => 'GET', 'url' => '/api/reports', 'handler' => [ReportApi::class, 'feed'], 'access' => 'public', 'rateLimit' => [60, 300]],
 	['name' => 'reportAdmin#index', 'verb' => 'GET', 'url' => '/api/admin/reports', 'handler' => [ReportApi::class, 'adminIndex'], 'access' => 'admin'],
 	['name' => 'reportAdmin#update', 'verb' => 'PUT', 'url' => '/api/admin/reports/{id}', 'handler' => [ReportApi::class, 'adminUpdate'], 'access' => 'admin', 'requirements' => ['id' => '\d+']],

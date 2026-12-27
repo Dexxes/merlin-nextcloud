@@ -26,6 +26,17 @@ final class ReportApi {
 		});
 	}
 
+	/** POST /api/reports/inbox: Meldung einer anderen Instanz, ohne Anmeldung */
+	public function inbox(ApiRequest $request): ApiResult {
+		return $this->handle(function () use ($request): array {
+			$this->reports->receive(
+				(string) ($request->string('url') ?? ''),
+				(string) ($request->string('comment') ?? ''),
+			);
+			return ['status' => 'ok'];
+		});
+	}
+
 	/**
 	 * GET /api/reports?filter=open|done|all: nur lesen, mit dem Lese-Token im
 	 * Header "Authorization: Bearer …" oder "X-Merlin-Report-Token".
@@ -64,7 +75,7 @@ final class ReportApi {
 		});
 	}
 
-	/** POST /api/admin/reports/{id}/send: als GitHub-Issue senden */
+	/** POST /api/admin/reports/{id}/send: an die Entwickler senden */
 	public function adminSend(ApiRequest $request): ApiResult {
 		return $this->handle(function () use ($request): array {
 			$this->reports->send((int) $request->int('id', 0));
@@ -77,12 +88,11 @@ final class ReportApi {
 		return ApiResult::json($this->reports->config());
 	}
 
-	/** PUT /api/admin/report-settings: target (merlin|github), repo, token */
+	/** PUT /api/admin/report-settings: target (developers|merlin), inbox */
 	public function saveSettings(ApiRequest $request): ApiResult {
 		return $this->handle(fn (): array => $this->reports->saveConfig(
 			(string) ($request->string('target') ?? ''),
-			(string) ($request->string('repo') ?? ''),
-			(string) ($request->string('token') ?? ''),
+			$request->bool('inbox') ?? false,
 		));
 	}
 

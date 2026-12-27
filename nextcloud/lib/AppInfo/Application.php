@@ -93,7 +93,7 @@ use Merlin\Core\Service\ExportService;
 use Merlin\Core\Service\FileEntries;
 use Merlin\Core\Service\FileEntryService;
 use Merlin\Core\Service\PdfProxyService;
-use Merlin\Core\Service\GitHubIssues;
+use Merlin\Core\Service\ReportInbox;
 use Merlin\Core\Service\ReportService;
 use Merlin\Core\Service\RetentionService;
 use Merlin\Core\Service\ShareAccessService;
@@ -206,7 +206,7 @@ class Application extends App implements IBootstrap {
 		TikTokPostResolverService::class,
 		ExportService::class,
 		PdfProxyService::class,
-		GitHubIssues::class,
+		ReportInbox::class,
 		ReportService::class,
 		SupportBoxService::class,
 		TtsStreamService::class,
