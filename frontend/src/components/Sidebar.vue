@@ -1,5 +1,5 @@
 <template>
-	<NcAppNavigation class="merlin-sidebar">
+	<NcAppNavigation :class="['merlin-sidebar', themeClass]">
 		<template #list>
 			<!-- Add article -->
 			<div class="sidebar-new-article">
@@ -454,6 +454,12 @@ export default {
 	},
 
 	computed: {
+		// The sidebar takes the colours of the reading mode. 'auto' adds no
+		// class: it keeps the look of Nextcloud or the system.
+		themeClass() {
+			const theme = this.$store.state.settings?.theme
+			return ['light', 'dark', 'sepia'].includes(theme) ? `merlin-sidebar--${theme}` : null
+		},
 		// Above "Settings": content filters and administration.
 		manageLinks() {
 			return this.footerLinks(['contentFilters', 'admin'])
@@ -536,11 +542,67 @@ export default {
 /* Nextcloud's sidebar is translucent over the theme background, where its
    opaque hover and border greys look white. Tints of the accent and the text
    colour take on whatever lies behind, in light and dark. */
+/* The variables are set on the list and the footer, not on the sidebar
+   itself: the collapse button sits inside the sidebar but lies over the page. */
 .merlin-sidebar {
-	--color-background-hover: color-mix(in srgb, var(--color-primary-element) 10%, transparent);
-	--merlin-sidebar-line: color-mix(in srgb, var(--color-main-text) 15%, transparent);
 	--merlin-sidebar-space: calc(var(--default-grid-baseline, 4px) * 2);
 	--merlin-sidebar-row: var(--default-grid-baseline, 4px);
+}
+
+/* Reading modes, the same paper and ink as the reader. --merlin-sidebar-tone
+   keeps the user's accent colour readable on each of them. */
+.merlin-sidebar--light {
+	--merlin-sidebar-paper: #ffffff;
+	--merlin-sidebar-ink: #222222;
+	--merlin-sidebar-muted: #6b6b6b;
+	--merlin-sidebar-tone: #000 15%;
+}
+
+.merlin-sidebar--dark {
+	--merlin-sidebar-paper: #000000;
+	--merlin-sidebar-ink: #e0e0e0;
+	--merlin-sidebar-muted: #a0a0a0;
+	--merlin-sidebar-tone: #fff 35%;
+}
+
+.merlin-sidebar--sepia {
+	--merlin-sidebar-paper: #f4ecd8;
+	--merlin-sidebar-ink: #5b4636;
+	--merlin-sidebar-muted: #7d6a58;
+	--merlin-sidebar-tone: #000 15%;
+}
+
+.merlin-sidebar--light,
+.merlin-sidebar--dark,
+.merlin-sidebar--sepia {
+	background: var(--merlin-sidebar-paper) !important;
+}
+
+.merlin-sidebar :deep(.app-navigation__list),
+.merlin-sidebar .sidebar-footer {
+	--merlin-sidebar-accent: var(--color-primary-element);
+	--color-background-hover: color-mix(in srgb, var(--color-primary-element) 10%, transparent);
+	--merlin-sidebar-line: color-mix(in srgb, var(--color-main-text) 15%, transparent);
+}
+
+.merlin-sidebar--light :deep(.app-navigation__list),
+.merlin-sidebar--light .sidebar-footer,
+.merlin-sidebar--dark :deep(.app-navigation__list),
+.merlin-sidebar--dark .sidebar-footer,
+.merlin-sidebar--sepia :deep(.app-navigation__list),
+.merlin-sidebar--sepia .sidebar-footer {
+	--color-main-background: var(--merlin-sidebar-paper);
+	--color-main-text: var(--merlin-sidebar-ink);
+	--color-text-maxcontrast: var(--merlin-sidebar-muted);
+	--color-border-maxcontrast: var(--merlin-sidebar-muted);
+	--merlin-sidebar-accent: color-mix(in srgb, var(--color-primary-element), var(--merlin-sidebar-tone));
+	color: var(--merlin-sidebar-ink);
+}
+
+/* On black a tint of the accent barely shows. */
+.merlin-sidebar--dark :deep(.app-navigation__list),
+.merlin-sidebar--dark .sidebar-footer {
+	--color-background-hover: color-mix(in srgb, #fff 12%, transparent);
 }
 
 /* One spacing scale for the whole sidebar, the same in Nextcloud and
@@ -565,7 +627,7 @@ export default {
 /* Flat like the tabs below: theme colour text, no filled box. */
 .new-article-btn {
 	width: 100%;
-	color: var(--color-primary-element) !important;
+	color: var(--merlin-sidebar-accent) !important;
 }
 
 /* ── Media type tabs (Text/Video/Audio) ───────────────────────────── */
@@ -625,7 +687,7 @@ export default {
 }
 
 .media-tab:focus-visible {
-	outline: 2px solid var(--color-primary-element);
+	outline: 2px solid var(--merlin-sidebar-accent);
 	outline-offset: -2px;
 }
 
@@ -633,8 +695,8 @@ export default {
 .media-tab.is-active:hover,
 .media-tab.is-active:active,
 .media-tab.is-active:focus {
-	color: var(--color-primary-element);
-	border-bottom-color: var(--color-primary-element) !important;
+	color: var(--merlin-sidebar-accent);
+	border-bottom-color: var(--merlin-sidebar-accent) !important;
 }
 
 /* ── Views, tags and footer entries ───────────────────────────────── */
@@ -660,7 +722,7 @@ export default {
 }
 
 :deep(.app-navigation-entry.app-navigation-entry.active *) {
-	color: var(--color-primary-element) !important;
+	color: var(--merlin-sidebar-accent) !important;
 	font-weight: 600;
 }
 
