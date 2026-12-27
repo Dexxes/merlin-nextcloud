@@ -56,6 +56,9 @@ All notable changes to Merlin are documented here. Format based on
   from the browser instead of being fetched again.
 
 ### Added
+- [standalone] `standalone/docker-compose.filters.yml` mounts the content
+  filters of the checkout into the container, so `git pull` updates them
+  without a new image.
 - monde-diplomatique.de: new content filter with title, author, date, lead
   image with caption and credit, read-aloud audio and subscription link; page
   header, player label and subscription banner are removed.
