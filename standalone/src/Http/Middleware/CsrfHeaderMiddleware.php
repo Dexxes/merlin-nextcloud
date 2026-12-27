@@ -13,7 +13,7 @@ use Merlin\Standalone\Http\Response;
  * XMLHttpRequest. Ein fremdes Formular, Bild oder Link kann ihn nicht setzen,
  * ein fremdes Skript nur nach einer CORS-Vorabfrage, die der Server nicht
  * beantwortet. Die Weboberfläche (frontend/src/platform/standalone.js,
- * account.php, admin_users.php) schickt ihn immer mit.
+ * Plattform-Schicht standalone.js) schickt ihn immer mit.
  *
  * Anfragen mit API-Token (Basic Auth, native Clients) betrifft das nicht:
  * der Browser hängt dieses Token nie von selbst an.

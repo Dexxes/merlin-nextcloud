@@ -181,7 +181,9 @@
 					v-for="link in accountLinks"
 					:key="link.id"
 					:name="link.name"
-					:href="link.href">
+					:href="link.id === 'account' ? undefined : link.href"
+					:active="link.id === view"
+					@click="link.id === 'account' && $emit('open-account')">
 					<template #icon>
 						<component :is="link.icon" :size="20" />
 					</template>
@@ -313,7 +315,7 @@ export default {
 			type: Set,
 			default: () => new Set(),
 		},
-		// Which main view is active ('list' | 'reader' | 'settings' | 'reminders'). Used to
+		// Which main view is active ('list' | 'reader' | 'settings' | 'account' | 'admin' | 'reminders'). Used to
 		// highlight the two footer entries, since opening them clears
 		// currentFilter rather than setting it to 'settings'.
 		view: {
@@ -335,6 +337,7 @@ export default {
 		'toggle-tag-hidden',
 		'move-tag',
 		'open-settings',
+		'open-account',
 		'open-reminders',
 	],
 

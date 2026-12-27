@@ -253,36 +253,6 @@ final class PageController {
         return Response::redirect('/login');
     }
 
-    public function account(Request $request): Response {
-        $userId = $this->sessions->currentUserId();
-        if ($userId === null) {
-            return Response::redirect('/login');
-        }
-        $user = $this->users->findById($userId);
-        if ($user === null) {
-            return Response::redirect('/login');
-        }
-
-        return $this->render('account', $request, [
-            'logoutUrl' => self::logoutUrl($this->sessions),
-            'username' => $user['username'],
-            'isAdmin' => $user['role'] === 'admin',
-        ]);
-    }
-
-    public function admin(Request $request): Response {
-        $userId = $this->sessions->currentUserId();
-        $user = $userId === null ? null : $this->users->findById($userId);
-        if ($user === null || $user['role'] !== 'admin') {
-            return Response::redirect('/login');
-        }
-
-        return $this->render('admin_users', $request, [
-            'mailAvailable' => $this->registration->mailAvailable(),
-            'inviteRequired' => $this->registration->requiresInvite(),
-        ]);
-    }
-
     /**
      * HTML-Teil des Login-Flow-v2-Klons (siehe LoginFlowController für den
      * JSON-Teil): Browser-Login-Formular, das der Client-seitige Login-Flow

@@ -1,24 +1,23 @@
-<?php $title = $t->t('login.pageTitle'); include __DIR__ . '/partials/header.php'; ?>
-<h1><?= htmlspecialchars($t->t('login.heading'), ENT_QUOTES, 'UTF-8') ?></h1>
+<?php $title = $t->t('login.pageTitle'); $heading = 'Merlin'; $tagline = $t->t('login.tagline'); include __DIR__ . '/partials/header.php'; ?>
 <?php if (!empty($error)): ?>
-    <p class="error"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p>
+    <p class="error" role="alert"><?= $e($error) ?></p>
 <?php endif; ?>
-<form method="post" action="<?= url('/login'); ?>">
+<form method="post" action="<?= $e(url('/login')) ?>">
     <?php if (($return ?? '/') !== '/'): ?>
-        <input type="hidden" name="return" value="<?= htmlspecialchars($return, ENT_QUOTES, 'UTF-8') ?>">
+        <input type="hidden" name="return" value="<?= $e($return) ?>">
     <?php endif; ?>
-    <label for="username"><?= htmlspecialchars($t->t('common.username'), ENT_QUOTES, 'UTF-8') ?></label>
-    <input type="text" id="username" name="username" required autofocus>
+    <label for="username"><?= $e($t->t('common.username')) ?></label>
+    <input type="text" id="username" name="username" autocomplete="username" required autofocus>
 
-    <label for="password"><?= htmlspecialchars($t->t('common.password'), ENT_QUOTES, 'UTF-8') ?></label>
-    <input type="password" id="password" name="password" required>
+    <div class="label-row">
+        <label for="password"><?= $e($t->t('common.password')) ?></label>
+        <a href="<?= $e(url('/password/forgot')) ?>"><?= $e($t->t('login.forgotPassword')) ?></a>
+    </div>
+    <input type="password" id="password" name="password" autocomplete="current-password" required>
 
-    <button type="submit"><?= htmlspecialchars($t->t('login.submit'), ENT_QUOTES, 'UTF-8') ?></button>
+    <button type="submit"><?= $e($t->t('login.submit')) ?></button>
 </form>
-<p class="muted">
-    <a href="<?= url('/password/forgot'); ?>"><?= htmlspecialchars($t->t('login.forgotPassword'), ENT_QUOTES, 'UTF-8') ?></a>
-    <?php if (!empty($allowSelfRegistration)): ?>
-        · <a href="<?= url('/register'); ?>"><?= htmlspecialchars($t->t('login.createAccount'), ENT_QUOTES, 'UTF-8') ?></a>
-    <?php endif; ?>
-</p>
+<?php if (!empty($allowSelfRegistration)): ?>
+    <p class="card__foot"><?= $e($t->t('login.noAccount')) ?> <a href="<?= $e(url('/register')) ?>"><?= $e($t->t('login.createAccount')) ?></a></p>
+<?php endif; ?>
 <?php include __DIR__ . '/partials/footer.php'; ?>

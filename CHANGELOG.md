@@ -7,6 +7,15 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Changed
+- [standalone] New sign-in pages with the Merlin logo (sign-in, registration,
+  password reset, app sign-in), light and dark, with a button to show the
+  password.
+- [standalone] Administration is one view of the web app with the tabs users,
+  retention and content filters. `/admin` and `/settings/admin` both open it.
+- [standalone] The account page is now part of the web app, in the same design
+  as the settings: profile, one entry per app token with copy buttons for new
+  tokens, sign-in details for the apps and the language switch. It needs the
+  built frontend (`npm run build:standalone`), like the reading list.
 - [standalone] `docker-compose.yml`: passwords and SMTP settings come from
   `standalone/.env` (template `.env.example`), mail variables are no longer
   commented out, and the port is published on `127.0.0.1` only. Existing
@@ -14,6 +23,8 @@ All notable changes to Merlin are documented here. Format based on
   same host, their own port mapping.
 
 ### Fixed
+- [standalone] Revoked API tokens no longer stay in the list on the account
+  page.
 - `POST /api/articles` uses `title`, `html` and `author` when they are sent, so
   pages saved by the browser extensions on the standalone server are taken
   from the browser instead of being fetched again.

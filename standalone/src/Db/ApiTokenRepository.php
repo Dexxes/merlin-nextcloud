@@ -42,9 +42,10 @@ final class ApiTokenRepository {
         return $row === false ? null : $row;
     }
 
+    /** Für die Kontoseite: widerrufene Tokens gehören nicht mehr in die Liste. */
     public function findByUser(int $userId): array {
         $stmt = $this->db->prepare(
-            'SELECT * FROM api_tokens WHERE user_id = :user_id ORDER BY created_at DESC'
+            'SELECT * FROM api_tokens WHERE user_id = :user_id AND revoked_at IS NULL ORDER BY created_at DESC'
         );
         $stmt->execute(['user_id' => $userId]);
         return $stmt->fetchAll();

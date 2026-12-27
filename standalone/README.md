@@ -13,7 +13,7 @@ Einstellungen, Löschfrist, Speicherverbrauch, Content-Filter,
 Abo-Zugangsdaten, Meldungen und die Browser-Erweiterung (`/api/v1/…`). Nach
 dem Login öffnet `/` die Weboberfläche (dieselbe Vue-App wie in Nextcloud),
 Share-Links `/s/{token}` die öffentliche Artikelansicht, `/settings` die
-eigenen Content-Filter und `/settings/admin` (nur Admins) Löschfrist und
+eigenen Content-Filter und `/settings/admin` (nur Admins) Benutzer, Löschfrist und
 Content-Filter der Instanz. Der Reader lässt sich als App installieren (PWA,
 Manifest und Service-Worker wie in Nextcloud, noch ohne Offline-Cache).
 
