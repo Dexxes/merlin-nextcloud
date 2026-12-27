@@ -13,7 +13,7 @@
 	         @delete-tag="tagToDelete = tags.find(tag => tag.id === $event) || null"
 	         @toggle-tag-hidden="toggleTagExcluded"
 	         @move-tag="handleMoveTag"
-	         @open-settings="openSettings"
+	         @open-settings="openSettings()"
 	         @open-account="openPage('account')"
 	         @open-reminders="openReminders"
 		/>
@@ -31,9 +31,9 @@
 				:article="currentArticle"
 				@close="closeReader"
 				@delete-article="onDeleteArticle"
-				@open-settings="openSettings" />
+				@open-settings="openSettings('access')" />
 
-			<Settings v-else-if="view === 'settings'" />
+			<Settings v-else-if="view === 'settings'" :key="settingsTab" :initial-tab="settingsTab" />
 
 			<Account v-else-if="view === 'account'" />
 
@@ -124,6 +124,8 @@ export default {
 			// Tag awaiting the delete confirmation (DeleteTagDialog).
 			tagToDelete: null,
 			addArticleUrl: '',
+			// Tab, mit dem die Einstellungen öffnen.
+			settingsTab: 'reading',
 			// Einmaliger Löschfrist-Hinweis, siehe RetentionNoticeDialog.
 			showRetentionNotice: false,
 			// Einmalige Frage nach dem Bibliotheksausweis, siehe GeniosLibraryDialog.
@@ -352,7 +354,7 @@ export default {
 		async onRetentionNoticeClose(openSettings) {
 			this.showRetentionNotice = false
 			if (openSettings) {
-				this.openSettings()
+				this.openSettings('library')
 			}
 			try {
 				const info = await acknowledgeRetentionNotice()
@@ -374,7 +376,8 @@ export default {
 			this.SET_VIEW(view)
 		},
 
-		openSettings() {
+		openSettings(tab = 'reading') {
+			this.settingsTab = tab
 			this.currentFilter = null
 			this.SET_VIEW('settings')
 		},

@@ -1,7 +1,7 @@
 <template>
 	<div class="settings-scroll">
 	<div class="settings-page">
-		<div class="settings-page__main">
+		<div class="settings-page__top">
 			<header class="settings-page__header">
 				<h1 class="settings-page__title">
 					{{ t('merlin', 'Settings') }}
@@ -17,8 +17,12 @@
 				</p>
 			</header>
 
+			<TabBar v-model="tab" :tabs="tabs" />
+		</div>
+		<div class="settings-page__main">
+			<!-- v-show: offene Eingaben bleiben beim Tab-Wechsel erhalten -->
 			<!-- ── Reading ─────────────────────────────────────── -->
-			<section class="section">
+			<section v-show="tab === 'reading'" class="section">
 				<header class="section__head">
 					<span class="section__icon"><BookOpen :size="18" /></span>
 					<div>
@@ -139,7 +143,7 @@
 			</section>
 
 			<!-- ── Reading progress ────────────────────────────── -->
-			<section class="section">
+			<section v-show="tab === 'reading'" class="section">
 				<header class="section__head">
 					<span class="section__icon"><Clock :size="18" /></span>
 					<div>
@@ -244,7 +248,7 @@
 			</section>
 
 			<!-- ── Library ─────────────────────────────────────── -->
-			<section class="section">
+			<section v-show="tab === 'library'" class="section">
 				<header class="section__head">
 					<span class="section__icon"><ViewGrid :size="18" /></span>
 					<div>
@@ -283,7 +287,7 @@
 			</section>
 
 			<!-- ── Retention ───────────────────────────────────── -->
-			<section class="section">
+			<section v-show="tab === 'library'" class="section">
 				<header class="section__head">
 					<span class="section__icon"><ArchiveClockOutline :size="18" /></span>
 					<div>
@@ -336,7 +340,7 @@
 			</section>
 
 			<!-- ── Reminders ───────────────────────────────────── -->
-			<section class="section">
+			<section v-show="tab === 'reminders'" class="section">
 				<header class="section__head">
 					<span class="section__icon"><BellOutline :size="18" /></span>
 					<div>
@@ -358,7 +362,7 @@
 			</section>
 
 			<!-- ── Tags ────────────────────────────────────────── -->
-			<section v-if="tags.length" class="section">
+			<section v-show="tab === 'library'" v-if="tags.length" class="section">
 				<header class="section__head">
 					<span class="section__icon"><TagOutline :size="18" /></span>
 					<div>
@@ -392,7 +396,7 @@
 			</section>
 
 			<!-- ── Paywall subscriptions ──────────────────────── -->
-			<section v-if="paywallDomains.length" class="section">
+			<section v-show="tab === 'access'" v-if="paywallDomains.length" class="section">
 				<header class="section__head">
 					<span class="section__icon"><LockOutline :size="18" /></span>
 					<div>
@@ -462,7 +466,7 @@
 			</section>
 
 			<!-- ── Library card (Genios) ──────────────────────── -->
-			<section v-if="geniosLibraries.length" class="section">
+			<section v-show="tab === 'access'" v-if="geniosLibraries.length" class="section">
 				<header class="section__head">
 					<span class="section__icon"><CardAccountDetailsOutline :size="18" /></span>
 					<div>
@@ -476,7 +480,7 @@
 			</section>
 
 			<!-- ── About ───────────────────────────────────────── -->
-			<section class="section">
+			<section v-show="tab === 'about'" class="section">
 				<header class="section__head">
 					<span class="section__icon"><InformationOutline :size="18" /></span>
 					<div>
@@ -538,7 +542,7 @@
 				</span>
 			</div>
 		</div>
-		<SettingsPreview :settings="localSettings" />
+		<SettingsPreview v-show="tab === 'reading'" :settings="localSettings" />
 		</div>
 </div>
 </template>
@@ -560,6 +564,8 @@ import Close from 'vue-material-design-icons/Close.vue'
 import InformationOutline from 'vue-material-design-icons/InformationOutline.vue'
 import LockOutline from 'vue-material-design-icons/LockOutline.vue'
 import SettingsPreview from './SettingsPreview.vue'
+import TabBar from './TabBar.vue'
+import { markRaw } from 'vue'
 import {
 	deleteSiteCredential,
 	listSiteCredentials,
@@ -647,14 +653,24 @@ export default {
 	name: 'Settings',
 
 	components: {
+		TabBar,
 		BookOpen, Clock, ViewGrid, ArchiveClockOutline, Refresh, Check,
 		Inbox, Star, TagOutline, Close,
 		InformationOutline, LockOutline, SettingsPreview,
 		CardAccountDetailsOutline, GeniosLibraryPicker, BellOutline,
 	},
 
+	props: {
+		// Tab, mit dem die Seite öffnet ('reading', 'library', 'reminders', 'access', 'about').
+		initialTab: {
+			type: String,
+			default: 'reading',
+		},
+	},
+
 	data() {
 		return {
+			tab: this.initialTab,
 			localSettings: { ...DEFAULTS },
 			// Vom Server per Initial-State geliefert (siehe PageController::buildAppInfo());
 			// leeres Objekt als Fallback, falls appInfo aus irgendeinem Grund fehlt.
@@ -712,6 +728,17 @@ export default {
 	},
 
 	computed: {
+		tabs() {
+			const access = this.paywallDomains.length || this.geniosLibraries.length
+			return [
+				{ id: 'reading', label: this.t('merlin', 'Reading'), icon: markRaw(BookOpen) },
+				{ id: 'library', label: this.t('merlin', 'Library'), icon: markRaw(ViewGrid) },
+				{ id: 'reminders', label: this.t('merlin', 'Reminders'), icon: markRaw(BellOutline) },
+				access && { id: 'access', label: this.t('merlin', 'Paywall'), icon: markRaw(LockOutline) },
+				{ id: 'about', label: this.t('merlin', 'About Merlin'), icon: markRaw(InformationOutline) },
+			].filter(Boolean)
+		},
+
 		...mapState(['settings', 'tags', 'geniosLibraries']),
 
 		reminderTimeFields() {
@@ -1092,7 +1119,7 @@ export default {
   margin: 0 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
-  gap: 32px;
+  column-gap: 32px;
   align-items: start;
 }
 
@@ -1100,6 +1127,8 @@ export default {
   .settings-page { grid-template-columns: 1fr; }
 }
 
+/* Kopf und Tabs über beide Spalten, damit alle Tabs nebeneinander passen. */
+.settings-page__top { grid-column: 1 / -1; min-width: 0; }
 .settings-page__main { min-width: 0; }
 
 .settings-page__header { margin-bottom: 32px; }
