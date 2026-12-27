@@ -282,3 +282,62 @@ button:not(.button-vue) {
 * {
 	scrollbar-color: var(--color-scrollbar);
 }
+
+/* Lesemodus in der Kartenansicht: dasselbe Papier wie Leser und Sidebar, die
+   Karten eine Stufe davon abgesetzt. Nur standalone, in Nextcloud behält die
+   Liste dessen Farben. */
+.reading-list--light .app-content,
+.reading-list--light .app-navigation-toggle {
+	--color-main-background: #ffffff;
+	--color-main-text: #222222;
+	--color-text-maxcontrast: #6b6b6b;
+	--color-text-lighter: #6b6b6b;
+	--color-background-hover: #f2f2f2;
+	--color-border: #e2e2e2;
+	--color-border-dark: #d0d0d0;
+	--background-invert-if-dark: no;
+	--merlin-card: #ffffff;
+	color-scheme: light;
+}
+
+.reading-list--dark .app-content,
+.reading-list--dark .app-navigation-toggle {
+	--color-main-background: #000000;
+	--color-main-text: #e0e0e0;
+	--color-text-maxcontrast: #a0a0a0;
+	--color-text-lighter: #a0a0a0;
+	--color-background-hover: #1f1f1f;
+	--color-border: #2b2b2b;
+	--color-border-dark: #3d3d3d;
+	--background-invert-if-dark: invert(100%);
+	--merlin-card: #141414;
+	color-scheme: dark;
+}
+
+.reading-list--sepia .app-content,
+.reading-list--sepia .app-navigation-toggle {
+	--color-main-background: #f4ecd8;
+	--color-main-text: #5b4636;
+	--color-text-maxcontrast: #7d6a58;
+	--color-text-lighter: #7d6a58;
+	--color-background-hover: #ebe0c6;
+	--color-border: #e0d3b4;
+	--color-border-dark: #d1c19c;
+	--background-invert-if-dark: no;
+	--merlin-card: #faf4e4;
+	color-scheme: light;
+}
+
+:is(.reading-list--light, .reading-list--dark, .reading-list--sepia) .app-content {
+	background-color: var(--color-main-background) !important;
+	color: var(--color-main-text);
+}
+
+:is(.reading-list--light, .reading-list--dark, .reading-list--sepia) .app-navigation-toggle {
+	background-color: var(--color-main-background) !important;
+	color: var(--color-main-text) !important;
+}
+
+:is(.reading-list--light, .reading-list--dark, .reading-list--sepia) .app-content .article-card {
+	background: var(--merlin-card);
+}
