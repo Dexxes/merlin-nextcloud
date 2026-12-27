@@ -7,69 +7,63 @@
 <template>
 	<div class="merlin-admin merlin-report">
 		<h2>{{ t('merlin', 'Reporting') }}</h2>
-		<p class="merlin-admin__intro">
-			{{ t('merlin', 'Reports are anonymous: besides the address and the comment, only a random ID of the sending instance is kept. Applies to all users.') }}
+		<p class="merlin-report__muted merlin-report__intro">
+			{{ t('merlin', 'Faulty rendered articles. Reports are anonymous.') }}
 		</p>
 
 		<div v-if="error" class="merlin-admin__error">
 			<span>{{ error }}</span>
 		</div>
 
-		<fieldset class="merlin-report__target">
-			<label>
-				<input v-model="target" type="radio" value="developers">
-				<span>{{ t('merlin', 'Send reports to the Merlin developers') }}</span>
+		<div class="merlin-report__targets" role="radiogroup" :aria-label="t('merlin', 'Reporting')">
+			<label
+				v-for="option in targets"
+				:key="option.id"
+				class="merlin-report__target"
+				:class="{ 'is-active': target === option.id }">
+				<input v-model="target" type="radio" :value="option.id" :disabled="saving">
+				<span>
+					<strong>{{ option.label }}</strong>
+					<small>{{ option.hint }}</small>
+				</span>
 			</label>
-			<p v-if="target === 'developers'" class="merlin-admin__intro">
-				{{ t('merlin', 'Sent to merlin.dexxes.de: the address of the article, the comment and a random ID of this server. Users are told this before they report.') }}
-			</p>
-			<label>
-				<input v-model="target" type="radio" value="merlin">
-				<span>{{ t('merlin', 'Handle reports myself') }}</span>
-			</label>
-			<label v-if="target === 'merlin' && saved.inboxAllowed" class="merlin-report__inbox">
-				<input v-model="inbox" type="checkbox">
-				<span>{{ t('merlin', 'Accept reports from other Merlin instances') }}</span>
-			</label>
-		</fieldset>
-
-		<button class="primary" :disabled="saving || !changed" @click="save">
-			{{ t('merlin', 'Save') }}
-		</button>
+		</div>
+		<div v-if="target === 'merlin' && saved.inboxAllowed" class="merlin-report__inbox">
+			<NcCheckboxRadioSwitch v-model="inbox" type="switch" :disabled="saving">
+				{{ t('merlin', 'Accept reports from other Merlin instances') }}
+			</NcCheckboxRadioSwitch>
+			<small>{{ t('merlin', 'Only available on merlin.dexxes.de. Changes are saved immediately.') }}</small>
+		</div>
 
 		<template v-if="saved.target === 'merlin' || counts.open + counts.done > 0">
-			<div class="merlin-report__toolbar">
-				<div class="merlin-report__filters">
-					<button
-						v-for="option in filters"
-						:key="option.id"
-						type="button"
-						:class="{ 'merlin-report__filter--active': filter === option.id }"
-						:aria-pressed="filter === option.id"
-						@click="setFilter(option.id)">
-						{{ option.label }} {{ option.count }}
-					</button>
-				</div>
+			<div class="merlin-report__tabs" role="tablist">
+				<button
+					v-for="option in filters"
+					:key="option.id"
+					type="button"
+					role="tab"
+					class="merlin-report__tab"
+					:class="{ 'is-active': filter === option.id }"
+					:aria-selected="filter === option.id ? 'true' : 'false'"
+					@click="setFilter(option.id)">
+					{{ option.label }} <small>{{ option.count }}</small>
+				</button>
+			</div>
+			<label class="merlin-report__search">
+				<Magnify :size="20" />
 				<input
 					v-model="search"
 					type="search"
-					class="merlin-report__search"
-					:placeholder="t('merlin', 'Search by number, site or text')"
+					:placeholder="t('merlin', 'Search reports')"
 					:aria-label="t('merlin', 'Search reports')">
-			</div>
+			</label>
 
-			<p v-if="visible.length === 0" class="merlin-admin__intro">
+			<p v-if="visible.length === 0" class="merlin-report__muted merlin-report__empty">
 				{{ t('merlin', 'No reports.') }}
 			</p>
 			<ul v-else class="merlin-report__list">
 				<li v-for="report in visible" :key="report.id">
-					<input
-						type="checkbox"
-						class="merlin-report__done"
-						:checked="report.done"
-						:aria-label="t('merlin', 'Done')"
-						:title="t('merlin', 'Done')"
-						@change="toggleDone(report)">
+					<span class="merlin-report__dot" :style="{ background: color(report.instance) }" aria-hidden="true" />
 					<div class="merlin-report__text">
 						<form v-if="editing && editing.id === report.id" @submit.prevent="saveEdit">
 							<textarea v-model="editing.comment" rows="3" :aria-label="t('merlin', 'Comment')" />
@@ -82,52 +76,103 @@
 							</button>
 						</form>
 						<template v-else>
-							<strong>#{{ report.id }}</strong>
-							<span class="merlin-report__comment">{{ report.comment }}</span>
-							<a :href="report.url" target="_blank" rel="noopener noreferrer">{{ report.url }}</a>
-							<small>{{ date(report.createdAt) }}<template v-if="report.instance"> · {{ t('merlin', 'Instance {id}', { id: report.instance.slice(0, 8) }) }}</template><template v-if="report.unsent"> · {{ t('merlin', 'Not sent yet') }}</template></small>
+							<div>
+								<strong>{{ site(report.url) }}</strong>
+								<span class="merlin-report__muted">
+									#{{ report.id }} · {{ date(report.createdAt) }}<template v-if="report.instance"> · <span :title="report.instance">{{ report.instance.slice(0, 8) }}</span></template><template v-if="report.unsent"> · {{ t('merlin', 'Not sent yet') }}</template>
+								</span>
+							</div>
+							<div v-if="report.comment" class="merlin-report__comment">
+								{{ report.comment }}
+							</div>
+							<a :href="report.url" target="_blank" rel="noopener noreferrer" :title="report.url">{{ report.url.replace(/^https?:\/\/(www\.)?/, '') }}</a>
 						</template>
 					</div>
 					<div class="merlin-report__actions">
-						<button v-if="report.unsent && saved.target === 'developers'" type="button" @click="send(report)">
-							{{ t('merlin', 'Send now') }}
-						</button>
-						<button type="button" @click="editing = { ...report }">
-							{{ t('merlin', 'Edit') }}
-						</button>
-						<button type="button" @click="remove(report)">
-							{{ t('merlin', 'Delete') }}
-						</button>
-						<template v-if="report.instance">
-							<button type="button" @click="removeInstance(report.instance)">
-								{{ t('merlin', 'Delete all from this instance') }}
-							</button>
-							<button
-								v-if="!saved.blocked.includes(report.instance)"
-								type="button"
-								@click="block(report.instance, true)">
-								{{ t('merlin', 'Block instance') }}
-							</button>
-						</template>
+						<NcButton
+							variant="tertiary"
+							:aria-label="report.done ? t('merlin', 'Reopen') : t('merlin', 'Done')"
+							:title="report.done ? t('merlin', 'Reopen') : t('merlin', 'Done')"
+							@click="toggleDone(report)">
+							<template #icon>
+								<Undo v-if="report.done" :size="20" />
+								<Check v-else :size="20" />
+							</template>
+						</NcButton>
+						<NcButton
+							variant="tertiary"
+							:aria-label="t('merlin', 'Delete')"
+							:title="t('merlin', 'Delete')"
+							@click="remove(report)">
+							<template #icon>
+								<TrashCanOutline :size="20" />
+							</template>
+						</NcButton>
+						<NcActions>
+							<NcActionButton close-after-click @click="editing = { ...report }">
+								<template #icon>
+									<PencilOutline :size="20" />
+								</template>
+								{{ t('merlin', 'Edit') }}
+							</NcActionButton>
+							<NcActionButton
+								v-if="report.unsent && saved.target === 'developers'"
+								close-after-click
+								@click="send(report)">
+								<template #icon>
+									<SendOutline :size="20" />
+								</template>
+								{{ t('merlin', 'Send now') }}
+							</NcActionButton>
+							<template v-if="report.instance">
+								<NcActionSeparator />
+								<NcActionCaption :name="t('merlin', 'Instance {id}', { id: report.instance.slice(0, 8) })" />
+								<NcActionButton close-after-click @click="removeInstance(report.instance)">
+									<template #icon>
+										<TrashCanOutline :size="20" />
+									</template>
+									{{ t('merlin', 'Delete all from this instance') }}
+								</NcActionButton>
+								<NcActionButton
+									v-if="!saved.blocked.includes(report.instance)"
+									close-after-click
+									@click="block(report.instance, true)">
+									<template #icon>
+										<Cancel :size="20" />
+									</template>
+									{{ t('merlin', 'Block instance') }}
+								</NcActionButton>
+							</template>
+						</NcActions>
 					</div>
 				</li>
 			</ul>
 		</template>
 
-		<template v-if="saved.blocked.length">
-			<h3>{{ t('merlin', 'Blocked instances') }}</h3>
-			<ul class="merlin-report__blocked">
-				<li v-for="instance in saved.blocked" :key="instance">
-					<code>{{ instance }}</code>
-					<button type="button" @click="block(instance, false)">
-						{{ t('merlin', 'Unblock') }}
-					</button>
-				</li>
-			</ul>
-		</template>
+		<ul v-if="saved.blocked.length" class="merlin-report__blocked">
+			<li class="merlin-report__caption">
+				{{ t('merlin', 'Blocked instances') }}
+			</li>
+			<li v-for="instance in saved.blocked" :key="instance" class="merlin-report__row">
+				<Cancel :size="20" />
+				<code>{{ instance }}</code>
+				<button type="button" class="merlin-report__link" @click="block(instance, false)">
+					{{ t('merlin', 'Unblock') }}
+				</button>
+			</li>
+		</ul>
 
-		<h3>{{ t('merlin', 'Read token') }}</h3>
-		<p class="merlin-admin__intro">
+		<div class="merlin-report__row merlin-report__token-row">
+			<KeyVariant :size="20" />
+			<span>{{ t('merlin', 'Read token for scripts') }}</span>
+			<button type="button" class="merlin-report__link" @click="createToken">
+				{{ saved.hasReadToken ? t('merlin', 'Replace token') : t('merlin', 'Create token') }}
+			</button>
+			<button v-if="saved.hasReadToken" type="button" class="merlin-report__link merlin-report__link--next" @click="deleteToken">
+				{{ t('merlin', 'Revoke') }}
+			</button>
+		</div>
+		<p class="merlin-report__muted merlin-report__hint">
 			{{ t('merlin', 'Lets a script or assistant read the reports listed in Merlin, and nothing else.') }}
 			<code>GET /api/reports</code>, <code>Authorization: Bearer …</code>
 		</p>
@@ -135,16 +180,21 @@
 			<code>{{ newToken }}</code>
 			<span>{{ t('merlin', 'Copy it now. It is shown only this once.') }}</span>
 		</p>
-		<button type="button" @click="createToken">
-			{{ saved.hasReadToken ? t('merlin', 'Replace token') : t('merlin', 'Create token') }}
-		</button>
-		<button v-if="saved.hasReadToken" type="button" @click="deleteToken">
-			{{ t('merlin', 'Revoke') }}
-		</button>
 	</div>
 </template>
 
 <script>
+import {
+	NcActionButton, NcActionCaption, NcActions, NcActionSeparator, NcButton, NcCheckboxRadioSwitch,
+} from '@nextcloud/vue'
+import Cancel from 'vue-material-design-icons/Cancel.vue'
+import Check from 'vue-material-design-icons/Check.vue'
+import KeyVariant from 'vue-material-design-icons/KeyVariant.vue'
+import Magnify from 'vue-material-design-icons/Magnify.vue'
+import PencilOutline from 'vue-material-design-icons/PencilOutline.vue'
+import SendOutline from 'vue-material-design-icons/SendOutline.vue'
+import TrashCanOutline from 'vue-material-design-icons/TrashCanOutline.vue'
+import Undo from 'vue-material-design-icons/Undo.vue'
 import { loadState } from '../../platform/index.js'
 import {
 	createReadToken, deleteReadToken, deleteReport, fetchReports,
@@ -153,6 +203,23 @@ import {
 
 export default {
 	name: 'ReportAdmin',
+
+	components: {
+		Cancel,
+		Check,
+		KeyVariant,
+		Magnify,
+		NcActionButton,
+		NcActionCaption,
+		NcActions,
+		NcActionSeparator,
+		NcButton,
+		NcCheckboxRadioSwitch,
+		PencilOutline,
+		SendOutline,
+		TrashCanOutline,
+		Undo,
+	},
 
 	data() {
 		const saved = loadState('reportAdmin', { target: 'developers', inbox: false, inboxAllowed: false, blocked: [], hasReadToken: false })
@@ -172,9 +239,19 @@ export default {
 	},
 
 	computed: {
-		changed() {
-			if (this.target !== this.saved.target) return true
-			return this.target === 'merlin' && this.inbox !== this.saved.inbox
+		targets() {
+			return [
+				{
+					id: 'developers',
+					label: this.t('merlin', 'Send to the developers'),
+					hint: this.t('merlin', 'Goes to merlin.dexxes.de: address, comment and a random ID of this server'),
+				},
+				{
+					id: 'merlin',
+					label: this.t('merlin', 'Handle myself'),
+					hint: this.t('merlin', 'Reports stay on this server'),
+				},
+			]
 		},
 
 		filters() {
@@ -195,13 +272,39 @@ export default {
 		},
 	},
 
+	// Ziel und Briefkasten gelten sofort, ohne Speichern-Knopf.
+	watch: {
+		target: 'save',
+		inbox: 'save',
+	},
+
 	mounted() {
 		this.load()
 	},
 
 	methods: {
+		// Heute und gestern als Wort, sonst das Datum.
 		date(seconds) {
-			return new Date(seconds * 1000).toLocaleDateString()
+			const date = new Date(seconds * 1000)
+			const days = Math.round((new Date(date).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000)
+			return days === 0 || days === -1
+				? new Intl.RelativeTimeFormat(document.documentElement.lang.replace('_', '-') || undefined, { numeric: 'auto' }).format(days, 'day')
+				: date.toLocaleDateString()
+		},
+
+		site(url) {
+			try {
+				return new URL(url).hostname.replace(/^www\./, '')
+			} catch {
+				return url
+			}
+		},
+
+		// Eine Farbe je Instanz, damit Meldungen derselben Instanz auffallen.
+		color(instance) {
+			if (!instance) return 'var(--color-primary-element)'
+			const hue = parseInt(instance.slice(0, 6), 16) % 360
+			return `hsl(${hue}, 65%, 45%)`
 		},
 
 		// Fehlermeldung zum Schlüssel "reason" des Servers.
@@ -240,12 +343,16 @@ export default {
 		},
 
 		async save() {
-			if (this.saving || !this.changed) return
+			const unchanged = this.target === this.saved.target && this.inbox === this.saved.inbox
+			if (this.saving || unchanged) return
 			this.saving = true
 			await this.run(async () => {
 				this.saved = await saveReportSettings({ target: this.target, inbox: this.inbox })
-				this.inbox = this.saved.inbox
+				await this.load()
 			})
+			// Auch nach einem Fehler zeigt die Seite, was wirklich gilt.
+			this.target = this.saved.target
+			this.inbox = this.saved.inbox
 			this.saving = false
 		},
 
@@ -306,13 +413,25 @@ export default {
 </script>
 
 <style scoped>
-.merlin-admin {
-	max-width: 1100px;
+/* Wie die Sidebar: flach, dünne Linien, Akzentfarbe nur für das Aktive. */
+.merlin-report {
+	--merlin-report-line: color-mix(in srgb, var(--color-main-text) 15%, transparent);
+	--merlin-report-hover: color-mix(in srgb, var(--color-primary-element) 10%, transparent);
+	max-width: 900px;
 }
 
-.merlin-admin__intro {
-	max-width: 70ch;
+.merlin-report ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.merlin-report__muted,
+.merlin-report small {
 	color: var(--color-text-maxcontrast);
+}
+
+.merlin-report__intro {
 	margin-bottom: 16px;
 }
 
@@ -324,121 +443,225 @@ export default {
 	background-color: var(--color-error, #e9322d);
 }
 
+.merlin-report__targets {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: 12px;
+}
+
 .merlin-report__target {
-	border: 0;
-	margin: 0 0 12px;
-	padding: 0;
-}
-
-.merlin-report__target label {
 	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin-bottom: 6px;
+	gap: 12px;
+	padding: 14px 16px;
+	border: 2px solid var(--merlin-report-line);
+	border-radius: var(--border-radius-large, 8px);
+	cursor: pointer;
 }
 
-.merlin-report__target input,
-.merlin-report__done {
+.merlin-report__target.is-active {
+	border-color: var(--color-primary-element);
+	background: color-mix(in srgb, var(--color-primary-element) 6%, transparent);
+}
+
+.merlin-report__target input {
 	flex: none;
 	width: 18px;
 	height: 18px;
 	min-height: 0;
+	margin: 3px 0 0;
+	accent-color: var(--color-primary-element);
+	cursor: pointer;
+}
+
+.merlin-report__target strong,
+.merlin-report__target small {
+	display: block;
+	cursor: pointer;
+}
+
+.merlin-report__inbox {
+	margin-top: 12px;
+	padding: 8px 16px;
+	border-radius: var(--border-radius-large, 8px);
+	background: color-mix(in srgb, var(--color-main-text) 4%, transparent);
+}
+
+.merlin-report__inbox small {
+	display: block;
+	/* Bündig mit dem Text neben dem Schalter. */
+	padding-inline-start: 46px;
+}
+
+.merlin-report__tabs {
+	display: flex;
+	margin-top: 24px;
+	border-bottom: 1px solid var(--merlin-report-line);
+}
+
+/* Die Kern-Stile von Nextcloud geben jedem Button Kasten und Abstand. */
+.merlin-report .merlin-report__tab {
+	flex: 1;
 	margin: 0;
+	padding: 6px 8px;
+	border: 0;
+	border-bottom: 2px solid transparent;
+	border-radius: 0;
+	background: transparent;
+	font: inherit;
+	font-weight: 500;
+	color: var(--color-text-maxcontrast);
+	cursor: pointer;
 }
 
-.merlin-report__target .merlin-report__inbox {
-	margin-left: 26px;
+.merlin-report .merlin-report__tab:hover {
+	background: var(--merlin-report-hover);
 }
 
-/* Nextcloud gibt Eingabefeldern sonst nur die Standardbreite. */
+.merlin-report .merlin-report__tab.is-active {
+	border-bottom-color: var(--color-primary-element);
+	color: var(--color-primary-element);
+}
+
+.merlin-report__tab small {
+	font-weight: 400;
+}
+
+.merlin-report__search {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 8px 0;
+	padding: 0 10px;
+	border: 1px solid var(--color-border-maxcontrast, #6b6b6b);
+	border-radius: var(--border-radius-large, 8px);
+}
+
+.merlin-report .merlin-report__search input {
+	flex: 1;
+	margin: 0;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+}
+
+.merlin-report__search:focus-within {
+	outline: 2px solid var(--color-primary-element);
+}
+
+.merlin-report__empty {
+	padding: 12px 8px;
+}
+
+.merlin-report__list li {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	padding: 10px 8px;
+	border-bottom: 1px solid var(--merlin-report-line);
+}
+
+.merlin-report__list li:hover,
+.merlin-report__list li:focus-within {
+	background: var(--merlin-report-hover);
+}
+
+.merlin-report__dot {
+	flex: none;
+	width: 14px;
+	height: 14px;
+	margin: 4px 3px 0;
+	border-radius: 50%;
+}
+
+.merlin-report__text {
+	flex: 1;
+	min-width: 0;
+}
+
+.merlin-report__comment {
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+}
+
+.merlin-report__text a {
+	display: block;
+	overflow: hidden;
+	font-size: 13px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--color-text-maxcontrast);
+}
+
+.merlin-report__text a:hover,
+.merlin-report__text a:focus-visible {
+	color: var(--color-primary-element);
+	text-decoration: underline;
+}
+
 .merlin-report__text input,
 .merlin-report__text textarea {
 	width: 100%;
 	box-sizing: border-box;
 }
 
-.merlin-report__toolbar {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: space-between;
-	gap: 8px;
-	margin: 24px 0 8px;
-}
-
-.merlin-report__filters {
-	display: flex;
-	gap: 4px;
-}
-
-.merlin-report__filters .merlin-report__filter--active {
-	background: var(--color-primary-element, #0082c9);
-	color: var(--color-primary-element-text, #fff);
-}
-
-.merlin-report__search {
-	flex: 1;
-	max-width: 320px;
-	min-width: 180px;
-}
-
-.merlin-report__list {
-	list-style: none;
-	margin: 0 0 24px;
-	padding: 0;
-}
-
-.merlin-report__list li {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: flex-start;
-	gap: 12px;
-	padding: 12px 0;
-	border-top: 1px solid var(--color-border, #e0e0e0);
-}
-
-.merlin-report__done {
-	margin-top: 3px;
-}
-
-.merlin-report__text {
-	display: flex;
-	flex: 1;
-	flex-direction: column;
-	gap: 2px;
-	min-width: 220px;
-	overflow-wrap: anywhere;
-}
-
-.merlin-report__comment {
-	white-space: pre-line;
-}
-
-.merlin-report__text a {
-	text-decoration: underline;
-}
-
-.merlin-report__text small {
-	color: var(--color-text-maxcontrast);
-}
-
-.merlin-report__blocked {
-	list-style: none;
-	padding: 0;
-}
-
 .merlin-report__actions {
 	display: flex;
+	flex: none;
+}
+
+/* Wie bei den Tags: die Aktionen erst beim Überfahren, per Tastatur oder bei
+   offenem Menü. Ohne Zeiger (Touch) bleiben sie sichtbar. */
+@media (hover: hover) {
+	.merlin-report__list li:not(:hover):not(:focus-within):not(:has([aria-expanded="true"])) .merlin-report__actions {
+		opacity: 0;
+	}
+}
+
+.merlin-report__caption {
+	padding: 16px 8px 4px;
+	font-weight: 700;
+	color: var(--color-primary-element);
+}
+
+.merlin-report__row {
+	display: flex;
 	flex-wrap: wrap;
-	gap: 4px;
+	align-items: center;
+	gap: 12px;
+	min-height: var(--default-clickable-area, 34px);
+	padding: 0 8px;
+}
+
+.merlin-report__token-row {
+	margin-top: 8px;
+}
+
+.merlin-report .merlin-report__link {
+	margin: 0 0 0 auto;
+	border: 0;
+	background: transparent;
+	font: inherit;
+	font-weight: 600;
+	color: var(--color-primary-element);
+	cursor: pointer;
+}
+
+.merlin-report .merlin-report__link--next {
+	margin-left: 0;
+}
+
+.merlin-report .merlin-report__link:hover {
+	background: var(--merlin-report-hover);
+}
+
+.merlin-report__hint {
+	padding: 0 8px;
+	font-size: 13px;
 }
 
 .merlin-report__token code {
 	display: block;
 	word-break: break-all;
 	user-select: all;
-}
-
-.merlin-report h3 {
-	margin-top: 24px;
 }
 </style>
