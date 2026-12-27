@@ -177,11 +177,20 @@ return [
 	['name' => 'siteCredential#update', 'verb' => 'PUT', 'url' => '/api/user/site-credentials/{domain}', 'handler' => [SiteCredentialApi::class, 'update'], 'access' => 'user', 'requirements' => $loginDomain, 'userRateLimit' => [10, 300]],
 	['name' => 'siteCredential#destroy', 'verb' => 'DELETE', 'url' => '/api/user/site-credentials/{domain}', 'handler' => [SiteCredentialApi::class, 'destroy'], 'access' => 'user', 'requirements' => $loginDomain],
 
-	// merlin-reports-Meldungsbackend, serverseitig (kein CORS am Backend nötig)
-	['name' => 'reportAdmin#ping', 'verb' => 'GET', 'url' => '/api/report-backend/ping', 'handler' => [ReportApi::class, 'ping'], 'access' => 'admin'],
-	['name' => 'reportAdmin#show', 'verb' => 'GET', 'url' => '/api/admin/report-backend', 'handler' => [ReportApi::class, 'adminShow'], 'access' => 'admin'],
-	['name' => 'reportAdmin#update', 'verb' => 'PUT', 'url' => '/api/admin/report-backend', 'handler' => [ReportApi::class, 'adminUpdate'], 'access' => 'admin'],
+	// Meldungen fehlerhaft dargestellter Artikel: annehmen, Lesen mit Token, Verwaltung
 	['name' => 'report#report', 'verb' => 'POST', 'url' => '/api/report-backend/report', 'handler' => [ReportApi::class, 'report'], 'access' => 'user', 'userRateLimit' => [20, 300]],
+	['name' => 'report#inbox', 'verb' => 'POST', 'url' => '/api/reports/inbox', 'handler' => [ReportApi::class, 'inbox'], 'access' => 'public', 'rateLimit' => [30, 3600]],
+	['name' => 'report#feed', 'verb' => 'GET', 'url' => '/api/reports', 'handler' => [ReportApi::class, 'feed'], 'access' => 'public', 'rateLimit' => [60, 300]],
+	['name' => 'reportAdmin#index', 'verb' => 'GET', 'url' => '/api/admin/reports', 'handler' => [ReportApi::class, 'adminIndex'], 'access' => 'admin'],
+	['name' => 'reportAdmin#update', 'verb' => 'PUT', 'url' => '/api/admin/reports/{id}', 'handler' => [ReportApi::class, 'adminUpdate'], 'access' => 'admin', 'requirements' => ['id' => '\d+']],
+	['name' => 'reportAdmin#destroy', 'verb' => 'DELETE', 'url' => '/api/admin/reports/{id}', 'handler' => [ReportApi::class, 'adminDestroy'], 'access' => 'admin', 'requirements' => ['id' => '\d+']],
+	['name' => 'reportAdmin#send', 'verb' => 'POST', 'url' => '/api/admin/reports/{id}/send', 'handler' => [ReportApi::class, 'adminSend'], 'access' => 'admin', 'requirements' => ['id' => '\d+']],
+	['name' => 'reportAdmin#settings', 'verb' => 'GET', 'url' => '/api/admin/report-settings', 'handler' => [ReportApi::class, 'settings'], 'access' => 'admin'],
+	['name' => 'reportAdmin#saveSettings', 'verb' => 'PUT', 'url' => '/api/admin/report-settings', 'handler' => [ReportApi::class, 'saveSettings'], 'access' => 'admin'],
+	['name' => 'reportAdmin#setBlocked', 'verb' => 'PUT', 'url' => '/api/admin/report-instances/{instance}', 'handler' => [ReportApi::class, 'setBlocked'], 'access' => 'admin', 'requirements' => ['instance' => '[0-9a-f-]{36}']],
+	['name' => 'reportAdmin#destroyInstance', 'verb' => 'DELETE', 'url' => '/api/admin/report-instances/{instance}/reports', 'handler' => [ReportApi::class, 'destroyInstance'], 'access' => 'admin', 'requirements' => ['instance' => '[0-9a-f-]{36}']],
+	['name' => 'reportAdmin#createToken', 'verb' => 'POST', 'url' => '/api/admin/report-token', 'handler' => [ReportApi::class, 'createToken'], 'access' => 'admin'],
+	['name' => 'reportAdmin#deleteToken', 'verb' => 'DELETE', 'url' => '/api/admin/report-token', 'handler' => [ReportApi::class, 'deleteToken'], 'access' => 'admin'],
 
 	// Browser-Erweiterungen (Pocket-kompatibel, Basic Auth)
 	['name' => 'extension#add', 'verb' => 'POST', 'url' => '/api/v1/add', 'handler' => [ExtensionApi::class, 'add'], 'access' => 'user'],

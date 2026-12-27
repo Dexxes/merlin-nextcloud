@@ -24,7 +24,7 @@ use Merlin\Core\Service\ArticleDeletionService;
 use Merlin\Core\Service\CommentService;
 use Merlin\Core\Service\ExportService;
 use Merlin\Core\Service\PdfProxyService;
-use Merlin\Core\Service\ReportBackendService;
+use Merlin\Core\Service\ReportService;
 use Merlin\Core\Service\RetentionService;
 use Merlin\Core\Service\ShareAccessService;
 use Merlin\Core\Service\SiteCredentialService;
@@ -73,7 +73,7 @@ foreach ([
 	ContentFilterMerger::class, ContentFilterSerializer::class, ContentFilterValidator::class,
 	ContentExtractorService::class, MediaResolverService::class, CommentService::class, ShareAccessService::class,
 	RetentionService::class, SiteCredentialService::class, ArticleDeletionService::class, SupportBoxService::class,
-	ExportService::class, PdfProxyService::class, ReportBackendService::class, TtsStreamService::class,
+	ExportService::class, PdfProxyService::class, ReportService::class, TtsStreamService::class,
 	// Handler der gemeinsamen API (core/src/Api/routes.php)
 	...array_values(array_unique(array_map(static fn (array $r) => $r['handler'][0], \Merlin\Standalone\Http\CoreApi::routes()))),
 ] as $service) {

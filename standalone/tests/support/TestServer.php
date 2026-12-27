@@ -26,12 +26,12 @@ final class TestServer {
 		$port = (int) substr($name, strrpos($name, ':') + 1);
 		fclose($probe);
 		$this->base = "http://127.0.0.1:{$port}";
-		file_put_contents($this->dir . '/config.php', '<?php return ' . var_export([
+		file_put_contents($this->dir . '/config.php', '<?php return ' . var_export($config + [
 			'db_path' => $this->dir . '/merlin.sqlite',
 			'log_path' => $this->dir . '/merlin.log',
 			'base_url' => $this->base,
 			'secret' => base64_encode(random_bytes(32)),
-		] + $config, true) . ';');
+		], true) . ';');
 	}
 
 	/** @return array{0: int, 1: string} Exit-Code, Ausgabe von bin/merlin */

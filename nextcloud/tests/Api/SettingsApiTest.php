@@ -53,8 +53,10 @@ class SettingsApiTest extends ApiTestCase {
 		self::expect(400, self::api('PUT', '/api/user/site-credentials/tagesspiegel.de', ['username' => 'ci'], $user));
 		self::expect(200, self::api('DELETE', '/api/user/site-credentials/tagesspiegel.de', null, $user));
 
-		$report = self::expect(400, self::api('POST', '/api/report-backend/report', ['url' => 'https://example.org/a'], $user));
-		$this->assertSame(['status' => 'unconfigured'], $report);
+		// Selbst bearbeiten: sonst ginge die Meldung aus der CI an die Entwickler.
+		self::expect(200, self::api('PUT', '/api/admin/report-settings', ['target' => 'merlin'], self::admin()));
+		$report = self::expect(200, self::api('POST', '/api/report-backend/report', ['url' => 'https://example.org/a'], $user));
+		$this->assertSame(['status' => 'ok'], $report);
 	}
 
 	public function testPageAndPwaEndpoints(): void {

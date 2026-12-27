@@ -131,7 +131,7 @@ final class AppController {
 				'inviteRequired' => $this->registration->requiresInvite(),
 			],
 			'retentionAdmin' => $this->retention->adminShow($apiRequest)->data,
-			'reportAdmin' => $this->report->adminShow($apiRequest)->data,
+			'reportAdmin' => $this->report->settings($apiRequest)->data,
 			'contentFilters' => $this->contentFilters->index($apiRequest)->data,
 		]);
 	}

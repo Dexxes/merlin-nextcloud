@@ -17,7 +17,7 @@ final class ApiRequest {
 	 * Header, die Handler lesen. Adapter, die nicht alle Header durchreichen
 	 * (Nextcloud: IRequest::getHeader()), geben mindestens diese mit.
 	 */
-	public const HEADERS = ['Last-Event-ID', 'X-Merlin-Guest-Name'];
+	public const HEADERS = ['Last-Event-ID', 'X-Merlin-Guest-Name', 'Authorization', 'X-Merlin-Report-Token', 'Content-Length'];
 
 	/** @var \Closure(): string|null */
 	private ?\Closure $rawBody;
