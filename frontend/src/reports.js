@@ -37,6 +37,15 @@ export async function saveReportSettings(settings) {
 	return data
 }
 
+export async function setInstanceBlocked(instance, blocked) {
+	const { data } = await http.put(appUrl(`/api/admin/report-instances/${instance}`), { blocked })
+	return data
+}
+
+export async function deleteInstanceReports(instance) {
+	await http.delete(appUrl(`/api/admin/report-instances/${instance}/reports`))
+}
+
 export async function createReadToken() {
 	const { data } = await http.post(appUrl('/api/admin/report-token'))
 	return data.token

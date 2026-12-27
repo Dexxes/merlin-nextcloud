@@ -9,7 +9,8 @@ use Psr\Log\LoggerInterface;
 /**
  * Der Briefkasten der Merlin-Entwickler: eine Merlin-Instanz mit fester
  * Adresse, die Meldungen anderer Instanzen annimmt. Gesendet werden nur
- * Adresse und Kommentar, ohne Konto und ohne Token.
+ * Adresse, Kommentar und die zufällige Kennung der Instanz, ohne Konto und
+ * ohne Token.
  */
 class ReportInbox {
 	public const URL = 'https://merlin.dexxes.de/api/reports/inbox';
@@ -18,14 +19,13 @@ class ReportInbox {
 	public function __construct(private LoggerInterface $logger) {
 	}
 
-	/** Ob der Briefkasten die Meldung angenommen hat. */
-	public function send(string $url, string $comment): bool {
-		$code = $this->post((string) json_encode(['url' => $url, 'comment' => $comment], JSON_INVALID_UTF8_SUBSTITUTE));
-		if ($code === 200) {
-			return true;
+	/** @return int HTTP-Status des Briefkastens, 0 ohne Antwort */
+	public function send(string $instance, string $url, string $comment): int {
+		$code = $this->post((string) json_encode(['instance' => $instance, 'url' => $url, 'comment' => $comment], JSON_INVALID_UTF8_SUBSTITUTE));
+		if ($code !== 200) {
+			$this->logger->warning('Meldung nicht weitergeleitet, HTTP ' . $code, ['app' => 'merlin']);
 		}
-		$this->logger->warning('Meldung nicht weitergeleitet, HTTP ' . $code, ['app' => 'merlin']);
-		return false;
+		return $code;
 	}
 
 	/** @return int HTTP-Status, 0 ohne Antwort */

@@ -12,7 +12,10 @@ use Merlin\Core\Port\ReportStore;
  * fest, ob sie an die Merlin-Entwickler gehen (Voreinstellung) oder selbst
  * bearbeitet werden. Wer selbst bearbeitet, kann zusätzlich Meldungen anderer
  * Instanzen annehmen (Briefkasten). Meldungen sind anonym: gespeichert und
- * weitergegeben werden nur Adresse und Kommentar.
+ * weitergegeben werden nur Adresse und Kommentar, dazu eine zufällige
+ * Kennung der Instanz, nach der der Briefkasten löschen und sperren kann.
+ * Weitergeleitet wird über eine Warteschlange (unsent), höchstens PER_HOUR
+ * je Stunde.
  */
 class ReportService {
 	public const TARGET_MERLIN = 'merlin';
@@ -26,8 +29,16 @@ class ReportService {
 	private const MAX_COMMENT = 5000;
 	/** Mehr offene Meldungen nimmt der Briefkasten nicht an. */
 	private const MAX_OPEN = 1000;
-	/** So viele liegengebliebene Meldungen gehen nach einer gelungenen mit. */
-	private const RESEND = 3;
+	/** So viele Meldungen je Stunde sendet eine Instanz und nimmt der Briefkasten von ihr an. */
+	public const PER_HOUR = 10;
+	/** So viele sendet höchstens die Anfrage eines Nutzers selbst, der Rest wartet auf den Job. */
+	private const PER_REQUEST = 3;
+	/** Größte Anfrage, die der Briefkasten annimmt. */
+	public const MAX_REQUEST_BYTES = 30 * 1024 * 1024;
+
+	private const ID_KEY = 'report_instance_id';
+	private const SENT_KEY = 'report_sent_times';
+	private const BLOCKED_KEY = 'report_blocked';
 
 	public function __construct(
 		private ReportStore $store,
@@ -37,36 +48,55 @@ class ReportService {
 	}
 
 	/**
-	 * Meldung eines Nutzers dieser Instanz. Ist der Briefkasten der Entwickler
-	 * nicht erreichbar, bleibt sie in Merlin liegen.
+	 * Meldung eines Nutzers dieser Instanz. Geht sie an die Entwickler, kommt
+	 * sie in die Warteschlange, die gleich abgearbeitet wird.
 	 */
 	public function submit(string $url, string $comment): void {
 		$url = self::cleanUrl($url);
 		$comment = self::cleanComment($comment);
-		if (!$this->forwards()) {
-			$this->store->add($url, $comment, time(), false);
-			return;
-		}
-		if (!$this->developers->send($url, $comment)) {
-			$this->store->add($url, $comment, time(), true);
-			return;
-		}
-		$this->resend();
+		$this->store->add($url, $comment, time(), $this->forwards());
+		$this->flush(self::PER_REQUEST);
 	}
 
 	/**
-	 * Meldung einer anderen Instanz. Ist zu derselben Adresse schon eine offen,
-	 * kommt nur ein neuer Kommentar dazu.
+	 * Sendet wartende Meldungen, älteste zuerst, bis die Stunde voll ist oder
+	 * der Briefkasten nicht annimmt.
 	 */
-	public function receive(string $url, string $comment): void {
+	public function flush(int $max = self::PER_HOUR): void {
+		if (!$this->forwards()) {
+			return;
+		}
+		$waiting = array_reverse(array_filter($this->store->find(null), static fn (array $report): bool => $report['unsent']));
+		foreach (array_slice($waiting, 0, $max) as $report) {
+			if (count($this->sentLastHour()) >= self::PER_HOUR) {
+				return;
+			}
+			$code = $this->deliver($report);
+			// 400: der Briefkasten nimmt genau diese Meldung nie an.
+			if ($code !== 200 && $code !== 400) {
+				return;
+			}
+		}
+	}
+
+	/**
+	 * Meldung einer anderen Instanz. Hat dieselbe Instanz zu derselben Adresse
+	 * schon eine offen, kommt nur ein neuer Kommentar dazu. Gesperrte
+	 * Instanzen bekommen dieselbe Antwort, gespeichert wird nichts.
+	 */
+	public function receive(string $instance, string $url, string $comment): void {
 		if (!$this->inbox()) {
 			throw new ReportException('closed', 404);
+		}
+		$instance = self::cleanInstance($instance);
+		if (in_array($instance, $this->blocked(), true)) {
+			return;
 		}
 		$url = self::cleanUrl($url);
 		$comment = self::cleanComment($comment);
 		$open = $this->store->find(false);
 		foreach ($open as $report) {
-			if ($report['url'] !== $url) {
+			if ($report['url'] !== $url || $report['instance'] !== $instance) {
 				continue;
 			}
 			if ($comment !== '' && !str_contains($report['comment'], $comment)) {
@@ -75,10 +105,29 @@ class ReportService {
 			}
 			return;
 		}
+		$recent = array_filter($this->store->find(null), static fn (array $report): bool => $report['instance'] === $instance && $report['createdAt'] > time() - 3600);
+		if (count($recent) >= self::PER_HOUR) {
+			throw new ReportException('limit', 429);
+		}
 		if (count($open) >= self::MAX_OPEN) {
 			throw new ReportException('full', 429);
 		}
-		$this->store->add($url, $comment, time(), false);
+		$this->store->add($url, $comment, time(), false, $instance);
+	}
+
+	/** Löscht alle Meldungen einer Instanz. */
+	public function deleteInstance(string $instance): int {
+		return $this->store->deleteByInstance(self::cleanInstance($instance));
+	}
+
+	public function setBlocked(string $instance, bool $blocked): array {
+		$instance = self::cleanInstance($instance);
+		$list = array_values(array_diff($this->blocked(), [$instance]));
+		if ($blocked) {
+			$list[] = $instance;
+		}
+		$this->settings->setString(self::BLOCKED_KEY, (string) json_encode($list));
+		return $this->config();
 	}
 
 	/** Ob Meldungen an die Entwickler gehen (Hinweis im Melde-Dialog). */
@@ -116,16 +165,18 @@ class ReportService {
 		$this->store->delete($id);
 	}
 
-	/** Schickt eine liegengebliebene Meldung an die Entwickler und entfernt sie dann. */
+	/** Schickt eine wartende Meldung sofort an die Entwickler. */
 	public function send(int $id): void {
 		$report = $this->require($id);
 		if (!$this->forwards()) {
 			throw new ReportException('target');
 		}
-		if (!$this->developers->send($report['url'], $report['comment'])) {
+		if (count($this->sentLastHour()) >= self::PER_HOUR) {
+			throw new ReportException('limit', 429);
+		}
+		if ($this->deliver($report) !== 200) {
 			throw new ReportException('unreachable', 502);
 		}
-		$this->store->delete($id);
 	}
 
 	/** Einstellungen für die Verwaltung; das Lese-Token selbst geht nicht zurück. */
@@ -133,6 +184,7 @@ class ReportService {
 		return [
 			'target' => $this->target(),
 			'inbox' => $this->inbox(),
+			'blocked' => $this->blocked(),
 			'hasReadToken' => $this->settings->getString(self::READ_TOKEN_KEY, '') !== '',
 		];
 	}
@@ -173,14 +225,49 @@ class ReportService {
 		return !$this->forwards() && $this->settings->getString(self::INBOX_KEY) === '1';
 	}
 
-	private function resend(): void {
-		$unsent = array_filter($this->store->find(null), static fn (array $report): bool => $report['unsent']);
-		foreach (array_slice($unsent, 0, self::RESEND) as $report) {
-			if (!$this->developers->send($report['url'], $report['comment'])) {
-				return;
-			}
+	/** Sendet eine Meldung der Warteschlange und entfernt sie, wenn sie erledigt ist. */
+	private function deliver(array $report): int {
+		$code = $this->developers->send($this->instanceId(), $report['url'], $report['comment']);
+		if ($code === 200) {
+			$this->settings->setString(self::SENT_KEY, (string) json_encode([...$this->sentLastHour(), time()]));
+		}
+		if ($code === 200 || $code === 400) {
 			$this->store->delete($report['id']);
 		}
+		return $code;
+	}
+
+	/** @return list<int> Zeitpunkte der in der letzten Stunde gesendeten Meldungen */
+	private function sentLastHour(): array {
+		$times = json_decode((string) $this->settings->getString(self::SENT_KEY, '[]'), true);
+		return array_values(array_filter(is_array($times) ? $times : [], static fn ($t): bool => is_int($t) && $t > time() - 3600));
+	}
+
+	/** Zufällige Kennung dieser Instanz (UUID v4), beim ersten Senden erzeugt. */
+	private function instanceId(): string {
+		$id = (string) $this->settings->getString(self::ID_KEY, '');
+		if ($id === '') {
+			$bytes = random_bytes(16);
+			$bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);
+			$bytes[8] = chr((ord($bytes[8]) & 0x3f) | 0x80);
+			$id = vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
+			$this->settings->setString(self::ID_KEY, $id);
+		}
+		return $id;
+	}
+
+	/** @return list<string> */
+	private function blocked(): array {
+		$list = json_decode((string) $this->settings->getString(self::BLOCKED_KEY, '[]'), true);
+		return is_array($list) ? array_values(array_filter($list, 'is_string')) : [];
+	}
+
+	private static function cleanInstance(string $instance): string {
+		$instance = strtolower(trim($instance));
+		if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D', $instance) !== 1) {
+			throw new ReportException('instance');
+		}
+		return $instance;
 	}
 
 	private function require(int $id): array {

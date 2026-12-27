@@ -204,7 +204,7 @@ try {
 	[$status, $list] = $http('GET', '/api/admin/reports', null, $admin);
 	$report = $list['reports'][0] ?? [];
 	check($status === 200 && $list['open'] === 1 && ($report['comment'] ?? '') === 'Bild fehlt', 'Admin sieht die Meldung', json_encode($list));
-	check(array_keys($report) === ['id', 'url', 'comment', 'createdAt', 'done', 'unsent'], 'ohne Melder', json_encode(array_keys($report)));
+	check(array_keys($report) === ['id', 'url', 'comment', 'createdAt', 'done', 'unsent', 'instance'], 'ohne Melder', json_encode(array_keys($report)));
 	$id = (int) ($report['id'] ?? 0);
 	[$status, $updated] = $http('PUT', "/api/admin/reports/{$id}", ['done' => true], $admin);
 	check($status === 200 && $updated['done'] === true && $updated['comment'] === 'Bild fehlt', 'abhaken lässt den Rest stehen', json_encode($updated));
@@ -226,14 +226,21 @@ try {
 	check($status === 401, 'gelöschtes Token gilt nicht mehr', (string) $status);
 
 	[, $config] = $http('GET', '/api/admin/report-settings', null, $admin);
-	check($config === ['target' => 'merlin', 'inbox' => false, 'hasReadToken' => false], 'selbst bearbeiten', json_encode($config));
-	$inbox = ['url' => "https://{$domain}/fremd", 'comment' => 'aus einer anderen Instanz'];
+	check($config === ['target' => 'merlin', 'inbox' => false, 'blocked' => [], 'hasReadToken' => false], 'selbst bearbeiten', json_encode($config));
+	$instance = '11111111-2222-4333-8444-555555555555';
+	$inbox = ['instance' => $instance, 'url' => "https://{$domain}/fremd", 'comment' => 'aus einer anderen Instanz'];
 	[$status] = $http('POST', '/api/reports/inbox', $inbox, []);
 	check($status === 404, 'Briefkasten ist erst einmal zu', (string) $status);
 	[, $config] = $http('PUT', '/api/admin/report-settings', ['target' => 'merlin', 'inbox' => true], $admin);
 	[$status] = $http('POST', '/api/reports/inbox', $inbox, []);
 	[, $list] = $http('GET', '/api/admin/reports?filter=all', null, $admin);
 	check(($config['inbox'] ?? null) === true && $status === 200 && in_array($inbox['url'], array_column($list['reports'], 'url'), true), 'Briefkasten nimmt ohne Anmeldung an', "{$status}");
+	[$status] = $http('POST', '/api/reports/inbox', ['url' => "https://{$domain}/ohne"], []);
+	check($status === 400, 'ohne Kennung: 400', (string) $status);
+	[$status, $config] = $http('PUT', "/api/admin/report-instances/{$instance}", ['blocked' => true], $admin);
+	check($status === 200 && ($config['blocked'] ?? null) === [$instance], 'Instanz sperren', json_encode($config));
+	[$status, $result] = $http('DELETE', "/api/admin/report-instances/{$instance}/reports", null, $admin);
+	check($status === 200 && ($result['deleted'] ?? null) === 1, 'alle der Instanz löschen', json_encode($result));
 	[, $settings] = $http('GET', '/api/settings', null, $bea);
 	check(($settings['reportsForwarded'] ?? null) === false, 'selbst bearbeiten: nichts geht raus', json_encode($settings['reportsForwarded'] ?? null));
 	[$status] = $http('DELETE', "/api/admin/reports/{$id}", null, $admin);

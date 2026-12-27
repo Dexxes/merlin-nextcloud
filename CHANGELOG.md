@@ -23,7 +23,9 @@ All notable changes to Merlin are documented here. Format based on
 - [nextcloud] The administration settings are one page with tabs for retention,
   reporting and content filters, like on the standalone server.
 - Reports are handled by Merlin itself; the external merlin-reports backend and
-  its URL are gone. By default they go to the Merlin developers (only address
+  its URL are gone. Each instance has a random ID; forwarded reports are queued
+  (at most 10 per hour), and the receiving admin can delete all reports of an
+  instance or block it. By default they go to the Merlin developers (only address
   and comment, no account, no token); an admin can handle them locally instead,
   in Administration → Reporting, and then optionally accept reports from other
   instances. The report dialog says when a report leaves the server. A read

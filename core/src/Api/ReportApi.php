@@ -28,8 +28,12 @@ final class ReportApi {
 
 	/** POST /api/reports/inbox: Meldung einer anderen Instanz, ohne Anmeldung */
 	public function inbox(ApiRequest $request): ApiResult {
+		if ((int) $request->header('Content-Length') > ReportService::MAX_REQUEST_BYTES) {
+			return ApiResult::error('Report too large', 413);
+		}
 		return $this->handle(function () use ($request): array {
 			$this->reports->receive(
+				(string) ($request->string('instance') ?? ''),
 				(string) ($request->string('url') ?? ''),
 				(string) ($request->string('comment') ?? ''),
 			);
@@ -94,6 +98,19 @@ final class ReportApi {
 			(string) ($request->string('target') ?? ''),
 			$request->bool('inbox') ?? false,
 		));
+	}
+
+	/** PUT /api/admin/report-instances/{instance}: blocked */
+	public function setBlocked(ApiRequest $request): ApiResult {
+		return $this->handle(fn (): array => $this->reports->setBlocked(
+			(string) ($request->string('instance') ?? ''),
+			$request->bool('blocked') ?? true,
+		));
+	}
+
+	/** DELETE /api/admin/report-instances/{instance}/reports */
+	public function destroyInstance(ApiRequest $request): ApiResult {
+		return $this->handle(fn (): array => ['deleted' => $this->reports->deleteInstance((string) ($request->string('instance') ?? ''))]);
 	}
 
 	/** POST /api/admin/report-token: neues Lese-Token, ersetzt das alte */

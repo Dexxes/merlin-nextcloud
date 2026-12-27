@@ -187,6 +187,8 @@ return [
 	['name' => 'reportAdmin#send', 'verb' => 'POST', 'url' => '/api/admin/reports/{id}/send', 'handler' => [ReportApi::class, 'adminSend'], 'access' => 'admin', 'requirements' => ['id' => '\d+']],
 	['name' => 'reportAdmin#settings', 'verb' => 'GET', 'url' => '/api/admin/report-settings', 'handler' => [ReportApi::class, 'settings'], 'access' => 'admin'],
 	['name' => 'reportAdmin#saveSettings', 'verb' => 'PUT', 'url' => '/api/admin/report-settings', 'handler' => [ReportApi::class, 'saveSettings'], 'access' => 'admin'],
+	['name' => 'reportAdmin#setBlocked', 'verb' => 'PUT', 'url' => '/api/admin/report-instances/{instance}', 'handler' => [ReportApi::class, 'setBlocked'], 'access' => 'admin', 'requirements' => ['instance' => '[0-9a-f-]{36}']],
+	['name' => 'reportAdmin#destroyInstance', 'verb' => 'DELETE', 'url' => '/api/admin/report-instances/{instance}/reports', 'handler' => [ReportApi::class, 'destroyInstance'], 'access' => 'admin', 'requirements' => ['instance' => '[0-9a-f-]{36}']],
 	['name' => 'reportAdmin#createToken', 'verb' => 'POST', 'url' => '/api/admin/report-token', 'handler' => [ReportApi::class, 'createToken'], 'access' => 'admin'],
 	['name' => 'reportAdmin#deleteToken', 'verb' => 'DELETE', 'url' => '/api/admin/report-token', 'handler' => [ReportApi::class, 'deleteToken'], 'access' => 'admin'],
 

@@ -9,18 +9,19 @@ use Merlin\Core\Port\ReportStore;
 
 /** ReportStore-Port in SQL (Tabelle merlin_reports), für beide Varianten. */
 final class SqlReportStore implements ReportStore {
-	private const COLUMNS = 'SELECT id, url, note, created_at, done, unsent FROM *PREFIX*merlin_reports';
+	private const COLUMNS = 'SELECT id, url, note, created_at, done, unsent, instance FROM *PREFIX*merlin_reports';
 
 	public function __construct(private Connection $db) {
 	}
 
-	public function add(string $url, string $comment, int $createdAt, bool $unsent): int {
+	public function add(string $url, string $comment, int $createdAt, bool $unsent, string $instance = ''): int {
 		return $this->db->insert('merlin_reports', [
 			'url' => $url,
 			'note' => $comment,
 			'created_at' => $createdAt,
 			'done' => 0,
 			'unsent' => $unsent ? 1 : 0,
+			'instance' => $instance,
 		]);
 	}
 
@@ -50,6 +51,10 @@ final class SqlReportStore implements ReportStore {
 		$this->db->execute('DELETE FROM *PREFIX*merlin_reports WHERE id = :id', ['id' => $id]);
 	}
 
+	public function deleteByInstance(string $instance): int {
+		return $this->db->execute('DELETE FROM *PREFIX*merlin_reports WHERE instance = :instance', ['instance' => $instance]);
+	}
+
 	public function count(bool $done): int {
 		return (int) $this->db->fetchValue(
 			'SELECT COUNT(*) FROM *PREFIX*merlin_reports WHERE done = :done',
@@ -66,6 +71,7 @@ final class SqlReportStore implements ReportStore {
 			'createdAt' => (int) $row['created_at'],
 			'done' => (int) $row['done'] === 1,
 			'unsent' => (int) $row['unsent'] === 1,
+			'instance' => (string) ($row['instance'] ?? ''),
 		];
 	}
 }

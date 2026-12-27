@@ -47,6 +47,14 @@ class ReportAdminController extends CoreApiController {
 		return $this->respond($this->api->saveSettings($this->apiRequest()));
 	}
 
+	public function setBlocked(): Response {
+		return $this->respond($this->api->setBlocked($this->apiRequest()));
+	}
+
+	public function destroyInstance(): Response {
+		return $this->respond($this->api->destroyInstance($this->apiRequest()));
+	}
+
 	public function createToken(): Response {
 		return $this->respond($this->api->createToken($this->apiRequest()));
 	}

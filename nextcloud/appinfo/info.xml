@@ -42,6 +42,7 @@ Perfect for keeping track of interesting articles, research materials, or any we
 
     <background-jobs>
         <job>OCA\Merlin\BackgroundJob\RetentionCleanupJob</job>
+        <job>OCA\Merlin\BackgroundJob\ReportQueueJob</job>
     </background-jobs>
 
     <commands>

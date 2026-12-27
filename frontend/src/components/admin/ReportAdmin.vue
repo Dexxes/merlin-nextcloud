@@ -8,7 +8,7 @@
 	<div class="merlin-admin merlin-report">
 		<h2>{{ t('merlin', 'Reporting') }}</h2>
 		<p class="merlin-admin__intro">
-			{{ t('merlin', 'Reports are anonymous: only the address and the comment are kept. Applies to all users.') }}
+			{{ t('merlin', 'Reports are anonymous: besides the address and the comment, only a random ID of the sending instance is kept. Applies to all users.') }}
 		</p>
 
 		<div v-if="error" class="merlin-admin__error">
@@ -82,7 +82,7 @@
 							<strong>#{{ report.id }}</strong>
 							<span class="merlin-report__comment">{{ report.comment }}</span>
 							<a :href="report.url" target="_blank" rel="noopener noreferrer">{{ report.url }}</a>
-							<small>{{ date(report.createdAt) }}<template v-if="report.unsent"> · {{ t('merlin', 'Not sent yet') }}</template></small>
+							<small>{{ date(report.createdAt) }}<template v-if="report.instance"> · {{ t('merlin', 'Instance {id}', { id: report.instance.slice(0, 8) }) }}</template><template v-if="report.unsent"> · {{ t('merlin', 'Not sent yet') }}</template></small>
 						</template>
 					</div>
 					<div class="merlin-report__actions">
@@ -95,7 +95,30 @@
 						<button type="button" @click="remove(report)">
 							{{ t('merlin', 'Delete') }}
 						</button>
+						<template v-if="report.instance">
+							<button type="button" @click="removeInstance(report.instance)">
+								{{ t('merlin', 'Delete all from this instance') }}
+							</button>
+							<button
+								v-if="!saved.blocked.includes(report.instance)"
+								type="button"
+								@click="block(report.instance, true)">
+								{{ t('merlin', 'Block instance') }}
+							</button>
+						</template>
 					</div>
+				</li>
+			</ul>
+		</template>
+
+		<template v-if="saved.blocked.length">
+			<h3>{{ t('merlin', 'Blocked instances') }}</h3>
+			<ul class="merlin-report__blocked">
+				<li v-for="instance in saved.blocked" :key="instance">
+					<code>{{ instance }}</code>
+					<button type="button" @click="block(instance, false)">
+						{{ t('merlin', 'Unblock') }}
+					</button>
 				</li>
 			</ul>
 		</template>
@@ -122,14 +145,14 @@
 import { loadState } from '../../platform/index.js'
 import {
 	createReadToken, deleteReadToken, deleteReport, fetchReports,
-	saveReportSettings, sendReportToDevelopers, updateReport,
+	deleteInstanceReports, saveReportSettings, sendReportToDevelopers, setInstanceBlocked, updateReport,
 } from '../../reports.js'
 
 export default {
 	name: 'ReportAdmin',
 
 	data() {
-		const saved = loadState('reportAdmin', { target: 'developers', inbox: false, hasReadToken: false })
+		const saved = loadState('reportAdmin', { target: 'developers', inbox: false, blocked: [], hasReadToken: false })
 		return {
 			saved,
 			target: saved.target,
@@ -181,6 +204,7 @@ export default {
 		// Fehlermeldung zum Schlüssel "reason" des Servers.
 		message(e) {
 			const messages = {
+				limit: this.t('merlin', 'The limit of 10 reports per hour is reached. The report waits and is sent later.'),
 				unreachable: this.t('merlin', 'The developers\' server is not reachable right now.'),
 				url: this.t('merlin', 'The address must start with http:// or https://.'),
 			}
@@ -246,6 +270,18 @@ export default {
 			await this.run(async () => {
 				await sendReportToDevelopers(report.id)
 				await this.load()
+			})
+		},
+
+		async removeInstance(instance) {
+			if (!confirm(this.t('merlin', 'Delete all reports from instance {id}?', { id: instance.slice(0, 8) }))) return
+			await this.run(() => deleteInstanceReports(instance))
+			await this.load()
+		},
+
+		block(instance, blocked) {
+			return this.run(async () => {
+				this.saved = await setInstanceBlocked(instance, blocked)
 			})
 		},
 
@@ -382,8 +418,14 @@ export default {
 	color: var(--color-text-maxcontrast);
 }
 
+.merlin-report__blocked {
+	list-style: none;
+	padding: 0;
+}
+
 .merlin-report__actions {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 4px;
 }
 

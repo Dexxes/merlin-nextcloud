@@ -30,12 +30,17 @@ $check = static function (bool $ok, string $label) use (&$failed): void {
 $store = new class implements ReportStore {
 	public array $rows = [];
 	private int $next = 1;
-	public function add(string $url, string $comment, int $createdAt, bool $unsent): int {
+	public function deleteByInstance(string $instance): int {
+		$before = count($this->rows);
+		$this->rows = array_filter($this->rows, static fn ($r) => $r['instance'] !== $instance);
+		return $before - count($this->rows);
+	}
+	public function add(string $url, string $comment, int $createdAt, bool $unsent, string $instance = ''): int {
 		$id = $this->next++;
-		$this->rows[$id] = ['id' => $id, 'url' => $url, 'comment' => $comment, 'createdAt' => $createdAt, 'done' => false, 'unsent' => $unsent];
+		$this->rows[$id] = ['id' => $id, 'url' => $url, 'comment' => $comment, 'createdAt' => $createdAt, 'done' => false, 'unsent' => $unsent, 'instance' => $instance];
 		return $id;
 	}
-	public function find(?bool $done): array { return array_values(array_filter($this->rows, static fn ($r) => $done === null || $r['done'] === $done)); }
+	public function find(?bool $done): array { return array_reverse(array_values(array_filter($this->rows, static fn ($r) => $done === null || $r['done'] === $done))); }
 	public function get(int $id): ?array { return $this->rows[$id] ?? null; }
 	public function update(int $id, string $url, string $comment, bool $done): void { $this->rows[$id] = ['url' => $url, 'comment' => $comment, 'done' => $done] + $this->rows[$id]; }
 	public function delete(int $id): void { unset($this->rows[$id]); }
@@ -61,13 +66,12 @@ $logger = new class implements LoggerInterface {
 };
 $developers = new class($logger) extends ReportInbox {
 	public array $sent = [];
-	public bool $down = false;
+	public int $answer = 200;
 	protected function post(string $json): int {
-		if ($this->down) {
-			return 0;
+		if ($this->answer === 200) {
+			$this->sent[] = json_decode($json, true);
 		}
-		$this->sent[] = json_decode($json, true);
-		return 200;
+		return $this->answer;
 	}
 };
 $service = new ReportService($store, $settings, $developers);
@@ -81,25 +85,37 @@ $reason = static function (callable $fn): string {
 	}
 };
 
+$uuid = static fn (int $n): string => sprintf('00000000-0000-4000-8000-%012d', $n);
+
 echo "An die Entwickler (Voreinstellung)\n";
 $check($service->forwards(), 'Melde-Dialog sagt es');
 $service->submit('https://example.org/a', 'x');
-$check($developers->sent === [['url' => 'https://example.org/a', 'comment' => 'x']] && $store->rows === [], 'nur Adresse und Kommentar, nichts gespeichert');
+$id = $developers->sent[0]['instance'] ?? '';
+$check(preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $id) === 1, 'zufällige Kennung der Instanz');
+$check($developers->sent === [['instance' => $id, 'url' => 'https://example.org/a', 'comment' => 'x']] && $store->rows === [], 'sonst nur Adresse und Kommentar, nichts gespeichert');
 $check($reason(fn () => $service->submit('javascript:alert(1)', '')) === 'url', 'nur http(s)');
 $check($reason(fn () => $service->submit('https://example.org/<x>', '')) === 'url', 'keine spitzen Klammern');
-$check($reason(fn () => $service->receive('https://example.org/a', '')) === 'closed', 'kein Briefkasten');
+$check($reason(fn () => $service->receive($uuid(1), 'https://example.org/a', '')) === 'closed', 'kein Briefkasten');
 
-$developers->down = true;
+$developers->answer = 0;
 $service->submit('https://example.org/b', 'y');
 $left = array_values($store->rows);
-$check(count($left) === 1 && $left[0]['unsent'], 'nicht erreichbar: bleibt liegen');
-$check($reason(fn () => $service->send($left[0]['id'])) === 'unreachable' && count($store->rows) === 1, 'erneutes Senden scheitert, bleibt liegen');
-$developers->down = false;
-$service->submit('https://example.org/c', '');
-$check($store->rows === [] && array_column($developers->sent, 'url') === ['https://example.org/a', 'https://example.org/c', 'https://example.org/b'], 'Liegengebliebene geht mit der nächsten raus');
+$check(count($left) === 1 && $left[0]['unsent'], 'nicht erreichbar: wartet');
+$check($reason(fn () => $service->send($left[0]['id'])) === 'unreachable' && count($store->rows) === 1, 'sofort senden scheitert, wartet weiter');
+$developers->answer = 200;
+for ($i = 0; $i < 12; $i++) {
+	$service->submit("https://example.org/n{$i}", '');
+}
+$check(count($developers->sent) === 10 && count($store->rows) === 4, 'höchstens 10 je Stunde, der Rest wartet');
+$check($developers->sent[1]['url'] === 'https://example.org/b', 'älteste zuerst');
+$check($reason(fn () => $service->send(array_values($store->rows)[0]['id'])) === 'limit', 'auch sofort senden zählt');
+$settings->values['report_sent_times'] = json_encode([time() - 3601]);
+$service->flush();
+$check(count($developers->sent) === 14 && $store->rows === [], 'nach der Stunde abgearbeitet');
+$check(count(array_unique(array_column($developers->sent, 'instance'))) === 1, 'Kennung bleibt');
 
 echo "Selbst bearbeiten\n";
-$check($service->saveConfig('merlin', false) === ['target' => 'merlin', 'inbox' => false, 'hasReadToken' => false], 'gespeichert');
+$check($service->saveConfig('merlin', false) === ['target' => 'merlin', 'inbox' => false, 'blocked' => [], 'hasReadToken' => false], 'gespeichert');
 $developers->sent = [];
 $service->submit('https://example.org/d', 'z');
 $check(count($store->rows) === 1 && $developers->sent === [] && !$service->forwards(), 'bleibt hier');
@@ -109,15 +125,25 @@ echo "Briefkasten\n";
 $store->rows = [];
 $check(!$service->saveConfig('developers', true)['inbox'], 'nicht zusammen mit Weiterleiten');
 $check($service->saveConfig('merlin', true)['inbox'], 'eingeschaltet');
-$service->receive('https://example.org/e', 'eins');
-$service->receive('https://example.org/e', 'eins');
-$service->receive('https://example.org/e', '');
-$service->receive('https://example.org/e', 'zwei');
-$check(count($store->rows) === 1 && array_values($store->rows)[0]['comment'] === "eins\n---\nzwei", 'gleiche Adresse zusammengefasst');
+$check($reason(fn () => $service->receive('', 'https://example.org/e', '')) === 'instance' && $reason(fn () => $service->receive('abc', 'https://example.org/e', '')) === 'instance', 'ohne Kennung verworfen');
+$service->receive($uuid(1), 'https://example.org/e', 'eins');
+$service->receive($uuid(1), 'https://example.org/e', 'eins');
+$service->receive($uuid(1), 'https://example.org/e', 'zwei');
+$service->receive($uuid(2), 'https://example.org/e', 'drei');
+$check(count($store->rows) === 2 && array_values($store->rows)[0]['comment'] === "eins\n---\nzwei", 'gleiche Adresse je Instanz zusammengefasst');
+for ($i = 0; $i < 9; $i++) {
+	$service->receive($uuid(1), "https://example.org/f{$i}", '');
+}
+$check($reason(fn () => $service->receive($uuid(1), 'https://example.org/zuviel', '')) === 'limit', '10 je Stunde und Instanz');
+$check($service->deleteInstance($uuid(1)) === 10 && count($store->rows) === 1, 'alle einer Instanz löschen');
+$check($service->setBlocked($uuid(2), true)['blocked'] === [$uuid(2)], 'gesperrt');
+$service->receive($uuid(2), 'https://example.org/g', '');
+$check(count($store->rows) === 1, 'Gesperrte: keine Fehlermeldung, nichts gespeichert');
+$check($service->setBlocked($uuid(2), false)['blocked'] === [], 'entsperrt');
 for ($i = 0; $i < 999; $i++) {
 	$store->add("https://example.org/{$i}", '', 0, false);
 }
-$check($reason(fn () => $service->receive('https://example.org/voll', '')) === 'full', 'höchstens 1000 offene');
+$check($reason(fn () => $service->receive($uuid(3), 'https://example.org/voll', '')) === 'full', 'höchstens 1000 offene');
 
 echo "Lese-Token\n";
 $read = $service->createReadToken();
