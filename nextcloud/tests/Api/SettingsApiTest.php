@@ -79,6 +79,6 @@ class SettingsApiTest extends ApiTestCase {
 		$sw = self::api('GET', '/sw.js', null, $user);
 		$this->assertSame(200, $sw['status']);
 		$this->assertStringContainsString('javascript', $sw['headers']['content-type'] ?? '');
-		$this->assertStringContainsString('respondWith', $sw['body']);
+		$this->assertStringNotContainsString('respondWith', $sw['body']);
 	}
 }
