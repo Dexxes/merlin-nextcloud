@@ -23,7 +23,7 @@ $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <title><?= $pageTitle === null ? 'Merlin' : $e($t->t($pageTitle)) . ' · Merlin' ?></title>
-<link rel="icon" href="<?= $e($basePath . '/img/app.svg') ?>">
+<link rel="icon" href="<?= $e($basePath . '/img/favicon.svg') ?>">
 <?php if ($pwa): ?>
 <link rel="manifest" href="<?= $e($basePath . '/manifest.webmanifest') ?>">
 <meta name="apple-mobile-web-app-capable" content="yes">

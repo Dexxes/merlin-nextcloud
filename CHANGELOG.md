@@ -7,6 +7,8 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Changed
+- [nextcloud] New monochrome icon (dog above an open book) in the app menu and
+  in the settings sidebar.
 - [standalone] The Docker image no longer limits the request body size (page
   HTML sent by the browser extensions, previously 64 MB). INSTALLATION.md
   explains how to remove the limit in nginx, Apache, ModSecurity and PHP.
