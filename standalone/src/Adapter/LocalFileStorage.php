@@ -178,6 +178,23 @@ final class LocalFileStorage implements FileStorage {
 		return $total;
 	}
 
+	/** Alles eines Kontos sofort entfernen, beim Löschen des Kontos. */
+	public function deleteAllForUser(string $userId): void {
+		$rows = $this->db->fetchAll('SELECT id FROM *PREFIX*stored_files WHERE user_id = :user_id', ['user_id' => $userId]);
+		foreach ($rows as $row) {
+			foreach (glob($this->previewDir() . '/' . (int) $row['id'] . '-*') ?: [] as $preview) {
+				@unlink($preview);
+			}
+		}
+		$this->db->execute('DELETE FROM *PREFIX*stored_files WHERE user_id = :user_id', ['user_id' => $userId]);
+		$segment = self::userSegment($userId);
+		foreach ([$this->root() . '/' . $segment, $this->root() . '/.uploads/' . $segment] as $dir) {
+			if (is_dir($dir) && !is_link($dir)) {
+				self::removeDir($dir);
+			}
+		}
+	}
+
 	public function previewDir(): string {
 		return $this->root() . '/.previews';
 	}

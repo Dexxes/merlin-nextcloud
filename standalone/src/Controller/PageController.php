@@ -7,6 +7,7 @@ namespace Merlin\Standalone\Controller;
 use Merlin\Core\Port\ThrottledException;
 use Merlin\Core\Port\Throttler;
 use Merlin\Core\Port\UserSettings;
+use Merlin\Standalone\Account\UsernameRules;
 use Merlin\Standalone\Auth\ApiTokenService;
 use Merlin\Standalone\Auth\PasswordHasher;
 use Merlin\Standalone\Auth\PasswordResetService;
@@ -348,7 +349,10 @@ final class PageController {
         if ($username === '' || $email === '' || strlen($password) < 8) {
             return $t->t('register.fillAllFields');
         }
-        if ($this->users->findByUsername($username) !== null) {
+        if (!UsernameRules::isValid($username)) {
+            return $t->t('register.invalidUsername');
+        }
+        if ($this->users->isUsernameTaken($username)) {
             return $t->t('register.usernameTaken');
         }
         // Eine vergebene E-Mail-Adresse verrät die Antwort nicht (RegistrationService).

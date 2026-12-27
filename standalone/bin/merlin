@@ -14,6 +14,7 @@ declare(strict_types=1);
  */
 
 use Merlin\Core\Extraction\ContentExtractorService;
+use Merlin\Standalone\Account\UsernameRules;
 use Merlin\Standalone\App;
 use Merlin\Standalone\Cron\DailyJobs;
 use Merlin\Standalone\Auth\PasswordHasher;
@@ -63,7 +64,11 @@ try {
 			$app = App::fromConfigFile();
 			(new MigrationRunner($app->connection()))->migrate();
 			$users = $app->get(UserRepository::class);
-			if ($users->findByUsername($username) !== null) {
+			if (!UsernameRules::isValid($username)) {
+				fwrite(STDERR, "Ungültiger Benutzername: erlaubt sind bis zu 64 Buchstaben, Ziffern, Leerzeichen und . _ - @\n");
+				exit(1);
+			}
+			if ($users->isUsernameTaken($username)) {
 				fwrite(STDERR, "Benutzername '{$username}' ist bereits vergeben.\n");
 				exit(1);
 			}

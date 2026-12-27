@@ -331,6 +331,70 @@ try {
 	[$status] = $http('GET', '/account', null, [], null, $newJar);
 	check($status === $appStatus, 'neue Anmeldung mit neuem Passwort');
 
+	// Die Fehlversuche von oben sollen die Passwortprüfungen hier nicht bremsen.
+	$pdo->exec("DELETE FROM security_attempts WHERE action = 'throttle:merlin_login'");
+
+	// Benutzernamen neuer Konten: kein Doppelpunkt, keine Doppelungen in
+	// anderer Schreibweise.
+	$xhr = ['X-Requested-With' => 'XMLHttpRequest'];
+	$admin = ['X-Requested-With' => 'XMLHttpRequest'];
+	[$status] = $http('POST', '/admin/users', ['username' => 'a:b', 'email' => 'ab@example.org', 'password' => 'passwort1'], $admin, null, $newJar);
+	check($status === 400, 'Benutzername mit Doppelpunkt: 400', (string) $status);
+	[$status] = $http('POST', '/admin/users', ['username' => 'ADMIN', 'email' => 'admin2@example.org', 'password' => 'passwort1'], $admin, null, $newJar);
+	check($status === 409, 'Benutzername in anderer Schreibweise vergeben: 409', (string) $status);
+
+	// Eigenes Konto: Passwort ändern.
+	[, $gus] = $http('POST', '/admin/users', ['username' => 'Gus Müller', 'email' => 'gus@example.org', 'password' => 'passwort1'], $admin, null, $newJar);
+	$gusId = (int) ($gus['id'] ?? 0);
+	$gusJar = $dir . '/cookies-gus.txt';
+	$gusOther = $dir . '/cookies-gus2.txt';
+	$http('POST', '/login', null, [], ['username' => 'Gus Müller', 'password' => 'passwort1'], $gusJar);
+	$http('POST', '/login', null, [], ['username' => 'Gus Müller', 'password' => 'passwort1'], $gusOther);
+	[, $gusToken] = $http('POST', '/account/tokens', ['name' => 'Handy'], $xhr, null, $gusJar);
+	$gusBasic = ['Authorization' => 'Basic ' . base64_encode('Gus Müller:' . ($gusToken['plainText'] ?? ''))];
+	[$status] = $http('PUT', '/account/password', ['currentPassword' => 'passwort1', 'newPassword' => 'passwort2'], $gusBasic);
+	check($status === 403, 'App-Token darf das Passwort nicht ändern', (string) $status);
+	[$status] = $http('DELETE', '/account', ['password' => 'passwort1'], $gusBasic);
+	check($status === 403, 'App-Token darf das Konto nicht löschen', (string) $status);
+	[$status] = $http('PUT', '/account/password', ['currentPassword' => 'passwort1', 'newPassword' => 'passwort2'], [], null, $gusJar);
+	check($status === 403, 'Passwort ändern ohne CSRF-Header: 403', (string) $status);
+	[$status, $error] = $http('PUT', '/account/password', ['currentPassword' => 'falsch', 'newPassword' => 'passwort2'], $xhr, null, $gusJar);
+	check($status === 403 && ($error['error'] ?? '') === 'wrong password', 'falsches aktuelles Passwort', json_encode($error));
+	[$status] = $http('PUT', '/account/password', ['currentPassword' => 'passwort1', 'newPassword' => 'kurz'], $xhr, null, $gusJar);
+	check($status === 400, 'neues Passwort zu kurz', (string) $status);
+	[$status] = $http('PUT', '/account/password', ['currentPassword' => 'passwort1', 'newPassword' => 'passwort2'], $xhr, null, $gusJar);
+	check($status === 204, 'Passwort geändert', (string) $status);
+	[$status] = $http('GET', '/account/tokens', null, [], null, $gusJar);
+	check($status === 200, 'eigene Sitzung bleibt angemeldet', (string) $status);
+	[$status] = $http('GET', '/account/tokens', null, [], null, $gusOther);
+	check($status === 401, 'andere Sitzung abgemeldet', (string) $status);
+	[$status] = $http('GET', '/account/tokens', null, $gusBasic);
+	check($status === 200, 'App-Token gilt ohne revokeTokens weiter', (string) $status);
+	$http('PUT', '/account/password', ['currentPassword' => 'passwort2', 'newPassword' => 'passwort3', 'revokeTokens' => true], $xhr, null, $gusJar);
+	[$status] = $http('GET', '/account/tokens', null, $gusBasic);
+	check($status === 401, 'revokeTokens widerruft die App-Token', (string) $status);
+
+	// Eigenes Konto löschen: Daten und Dateien gehen sofort, die ID bleibt verbraucht.
+	mkdir($dir . '/files/' . $gusId . '/Images', 0700, true);
+	file_put_contents($dir . '/files/' . $gusId . '/Images/a.jpg', 'x');
+	$pdo->prepare("INSERT INTO stored_files (user_id, path, mime, created_at) VALUES (?, '/Images/a.jpg', 'image/jpeg', ?)")->execute([(string) $gusId, time()]);
+	[$status] = $http('DELETE', '/account', ['password' => 'falsch'], $xhr, null, $gusJar);
+	check($status === 403, 'Konto löschen mit falschem Passwort: 403', (string) $status);
+	[$status] = $http('DELETE', '/account', ['password' => 'passwort3'], $xhr, null, $gusJar);
+	check($status === 204, 'eigenes Konto gelöscht', (string) $status);
+	$left = (int) $pdo->query("SELECT (SELECT COUNT(*) FROM users WHERE id = {$gusId}) + (SELECT COUNT(*) FROM stored_files WHERE user_id = '{$gusId}') + (SELECT COUNT(*) FROM api_tokens WHERE user_id = {$gusId})")->fetchColumn();
+	check($left === 0 && !is_dir($dir . '/files/' . $gusId), 'Konto, Token und Dateien entfernt', (string) $left);
+	[$status] = $http('GET', '/account/tokens', null, [], null, $gusJar);
+	check($status === 401, 'Sitzung des gelöschten Kontos beendet', (string) $status);
+	[, $next] = $http('POST', '/admin/users', ['username' => 'hanna', 'email' => 'hanna@example.org', 'password' => 'passwort1'], $admin, null, $newJar);
+	check((int) ($next['id'] ?? 0) > $gusId, 'ID eines gelöschten Kontos wird nicht neu vergeben', json_encode($next));
+
+	// Der letzte aktive Admin kann sich nicht löschen, auch wenn es einen deaktivierten gibt.
+	$http('POST', '/admin/users', ['username' => 'ida', 'email' => 'ida@example.org', 'password' => 'passwort1', 'role' => 'admin'], $admin, null, $newJar);
+	$pdo->exec("UPDATE users SET is_active = 0 WHERE username = 'ida'");
+	[$status, $error] = $http('DELETE', '/account', ['password' => 'neues-passwort-1'], $xhr, null, $newJar);
+	check($status === 409 && ($error['error'] ?? '') === 'last admin', 'letzter aktiver Admin bleibt', $status . ' ' . json_encode($error));
+
 	// Viele Fehlversuche: 429 sofort statt eines Workers, der 25 s schläft.
 	$insert = $pdo->prepare("INSERT INTO security_attempts (action, address, created_at) VALUES ('throttle:merlin_login', '127.0.0.1', ?)");
 	for ($i = 0; $i < 8; $i++) {
@@ -346,6 +410,7 @@ try {
 } finally {
 	proc_terminate($server);
 	proc_close($server);
+	\Merlin\Standalone\Adapter\LocalFileStorage::removeDir($dir . '/files');
 	foreach (glob($dir . '/*') ?: [] as $file) {
 		@unlink($file);
 	}

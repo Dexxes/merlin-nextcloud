@@ -97,6 +97,48 @@
 				</div>
 			</section>
 
+			<section class="card">
+				<header class="card__head">
+					<span class="icon"><LockOutline :size="18" /></span>
+					<div>
+						<h3>{{ t('merlin', 'Password') }}</h3>
+						<p>{{ t('merlin', 'Changing it signs you out in all other browsers.') }}</p>
+					</div>
+				</header>
+
+				<form class="create secure" @submit.prevent="changePassword">
+					<label for="account-current-password">{{ t('merlin', 'Current password') }}</label>
+					<input id="account-current-password" v-model="password.current" type="password" required autocomplete="current-password">
+					<label for="account-new-password">{{ t('merlin', 'New password (at least 8 characters)') }}</label>
+					<input id="account-new-password" v-model="password.next" type="password" required minlength="8" autocomplete="new-password">
+					<NcCheckboxRadioSwitch v-model="password.revokeTokens">
+						{{ t('merlin', 'Also sign out all apps and extensions') }}
+					</NcCheckboxRadioSwitch>
+					<NcButton variant="primary" type="submit" :disabled="busy">
+						{{ t('merlin', 'Change password') }}
+					</NcButton>
+				</form>
+			</section>
+
+			<section class="card">
+				<header class="card__head">
+					<span class="icon icon--danger"><TrashCanOutline :size="18" /></span>
+					<div>
+						<h3>{{ t('merlin', 'Delete account') }}</h3>
+						<p>{{ t('merlin', 'Removes your account with all articles, highlights, comments, share links and files. This cannot be undone.') }}</p>
+					</div>
+				</header>
+
+				<form class="create secure" @submit.prevent="deleteAccount">
+					<label for="account-delete-password">{{ t('merlin', 'Current password') }}</label>
+					<input id="account-delete-password" v-model="deletePassword" type="password" required autocomplete="current-password">
+					<NcButton variant="error" type="submit" class="delete-button" :disabled="busy">
+						<template #icon><TrashCanOutline :size="20" /></template>
+						{{ t('merlin', 'Delete account') }}
+					</NcButton>
+				</form>
+			</section>
+
 			<p class="account__footer">
 				<a v-for="language in languages"
 					:key="language.code"
@@ -110,7 +152,7 @@
 
 <script>
 import { markRaw } from 'vue'
-import { NcButton } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch } from '@nextcloud/vue'
 import AccountMultipleOutline from 'vue-material-design-icons/AccountMultipleOutline.vue'
 import Cellphone from 'vue-material-design-icons/Cellphone.vue'
 import Check from 'vue-material-design-icons/Check.vue'
@@ -118,7 +160,9 @@ import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
 import Devices from 'vue-material-design-icons/Devices.vue'
 import EmailOutline from 'vue-material-design-icons/EmailOutline.vue'
 import Key from 'vue-material-design-icons/Key.vue'
+import LockOutline from 'vue-material-design-icons/LockOutline.vue'
 import Logout from 'vue-material-design-icons/Logout.vue'
+import TrashCanOutline from 'vue-material-design-icons/TrashCanOutline.vue'
 import Web from 'vue-material-design-icons/Web.vue'
 import { http, appUrl, loadState, showError, showSuccess } from '../platform/index.js'
 
@@ -132,7 +176,7 @@ const DEVICE_ICONS = [
 export default {
 	name: 'Account',
 
-	components: { NcButton, AccountMultipleOutline, Cellphone, Check, ContentCopy, Key, Logout, Web },
+	components: { NcButton, NcCheckboxRadioSwitch, AccountMultipleOutline, Cellphone, Check, ContentCopy, Key, LockOutline, Logout, TrashCanOutline, Web },
 
 	data() {
 		return {
@@ -141,6 +185,9 @@ export default {
 			name: '',
 			creating: false,
 			created: null,
+			password: { current: '', next: '', revokeTokens: false },
+			deletePassword: '',
+			busy: false,
 			locale: (document.documentElement.lang || 'en').slice(0, 2),
 		}
 	},
@@ -197,6 +244,49 @@ export default {
 				console.error('Failed to revoke token:', error)
 				showError(this.t('merlin', 'Could not revoke the token'))
 			}
+		},
+
+		async changePassword() {
+			if (this.busy) return
+			this.busy = true
+			try {
+				await http.put(appUrl('/account/password'), {
+					currentPassword: this.password.current,
+					newPassword: this.password.next,
+					revokeTokens: this.password.revokeTokens,
+				})
+				this.password = { current: '', next: '', revokeTokens: false }
+				this.created = null
+				showSuccess(this.t('merlin', 'Password changed'))
+				await this.loadTokens()
+			} catch (error) {
+				console.error('Failed to change password:', error)
+				showError(this.secureError(error, this.t('merlin', 'Could not change the password')))
+			} finally {
+				this.busy = false
+			}
+		},
+
+		async deleteAccount() {
+			if (this.busy) return
+			if (!window.confirm(this.t('merlin', 'Really delete your account “{name}” and everything in it?', { name: this.account.username }, undefined, { escape: false }))) return
+			this.busy = true
+			try {
+				await http.delete(appUrl('/account'), { data: { password: this.deletePassword } })
+				window.location.href = appUrl('/login')
+			} catch (error) {
+				console.error('Failed to delete account:', error)
+				showError(this.secureError(error, this.t('merlin', 'Could not delete the account')))
+				this.busy = false
+			}
+		},
+
+		secureError(error, fallback) {
+			const code = error?.response?.data?.error
+			if (code === 'wrong password') return this.t('merlin', 'The current password is wrong')
+			if (code === 'last admin') return this.t('merlin', 'You are the only administrator. Make someone else an administrator first.')
+			if (error?.response?.status === 429) return this.t('merlin', 'Too many attempts. Try again later.')
+			return fallback
 		},
 
 		async copy(text) {
@@ -292,6 +382,13 @@ export default {
 .create label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; }
 .create__row { display: flex; gap: 8px; align-items: center; }
 .create__row input { flex: 1; min-width: 0; margin: 0; }
+
+.secure { display: flex; flex-direction: column; align-items: flex-start; }
+.create.secure label { margin: 0 0 6px; }
+.secure input { width: 100%; max-width: 360px; margin: 0 0 14px; }
+/* Ohne eigene Farbe steht im Standalone-Theme dunkelrote Schrift auf Rot. */
+.delete-button { color: #fff !important; }
+.icon--danger { background: rgba(219, 61, 61, 0.12); color: var(--color-error-text); }
 
 .token {
 	margin-top: 16px;
