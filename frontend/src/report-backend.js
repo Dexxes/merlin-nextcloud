@@ -5,22 +5,25 @@
 // Auth geschützten Verzeichnis, das mit 401 antwortet).
 import { appUrl, http } from './platform/index.js'
 
-/** Backend-URL der Instanz speichern (nur Admins). */
-export async function saveReportBackend(url) {
-	const { data } = await http.put(appUrl('/api/admin/report-backend'), { url })
-	return data.url
+/**
+ * Backend der Instanz speichern (nur Admins). Ein leeres Passwort behält das
+ * gespeicherte.
+ *
+ * @return {Promise<{url: string, user: string, hasPassword: boolean}>}
+ */
+export async function saveReportBackend({ url, user, password }) {
+	const { data } = await http.put(appUrl('/api/admin/report-backend'), { url, user, password })
+	return data
 }
 
 /**
- * Prüft die Backend-URL.
+ * Prüft das gespeicherte Backend.
  *
- * @param {string} url eingetragene Backend-URL
  * @return {Promise<'ok'|'auth'|'unexpected'|'error'>}
  */
-export async function pingReportBackend(url) {
+export async function pingReportBackend() {
 	try {
 		const { data } = await http.get(appUrl('/api/report-backend/ping'), {
-			params: { url },
 			timeout: 15000,
 		})
 		return ['ok', 'auth', 'unexpected'].includes(data?.status) ? data.status : 'error'

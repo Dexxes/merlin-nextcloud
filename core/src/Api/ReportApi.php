@@ -9,10 +9,10 @@ use Merlin\Core\Service\ReportBackendService;
 use Merlin\Core\Service\ReportBackendSettings;
 
 /**
- * Proxy zum merlin-reports-Meldungsbackend: Adresse und
- * Verbindungstest in der Verwaltung und „Fehlerhaft dargestellten Artikel melden“. Läuft
+ * Proxy zum merlin-reports-Meldungsbackend: Adresse,
+ * Zugangsdaten und Verbindungstest in der Verwaltung und „Fehlerhaft dargestellten Artikel melden“. Läuft
  * serverseitig, damit am Backend kein CORS nötig ist und Zugangsdaten (Basic
- * Auth aus der URL) mitgehen. Antworten wie bisher in ReportController.
+ * Auth) mitgehen. Antworten wie bisher in ReportController.
  */
 final class ReportApi {
 	public function __construct(
@@ -22,22 +22,30 @@ final class ReportApi {
 	}
 
 	/**
-	 * GET /api/report-backend/ping?url=…: prüft die übergebene Backend-URL
-	 * (die Verwaltung pingt den gerade eingetragenen Wert).
+	 * GET /api/report-backend/ping: prüft das gespeicherte Backend samt
+	 * Zugangsdaten.
 	 * Antwort: {status: "ok"|"auth"|"error", httpStatus: int|null}
 	 */
 	public function ping(ApiRequest $request): ApiResult {
-		return ApiResult::json($this->service->ping((string) ($request->string('url') ?? '')));
+		return ApiResult::json($this->service->ping($this->settings->url($request->userId())));
 	}
 
-	/** GET /api/admin/report-backend */
+	/** GET /api/admin/report-backend: url, user, hasPassword */
 	public function adminShow(ApiRequest $request): ApiResult {
-		return ApiResult::json(['url' => $this->settings->url($request->userId())]);
+		return ApiResult::json($this->settings->adminView($request->userId()));
 	}
 
-	/** PUT /api/admin/report-backend: url ('' = keine Meldungen) */
+	/**
+	 * PUT /api/admin/report-backend: url ('' = keine Meldungen), user,
+	 * password (leer = gespeichertes Passwort behalten)
+	 */
 	public function adminUpdate(ApiRequest $request): ApiResult {
-		$this->settings->setUrl((string) ($request->string('url') ?? ''));
+		$this->settings->save(
+			$request->userId(),
+			(string) ($request->string('url') ?? ''),
+			(string) ($request->string('user') ?? ''),
+			$request->string('password'),
+		);
 		return $this->adminShow($request);
 	}
 

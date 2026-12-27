@@ -43,7 +43,7 @@ class AdminSettings implements ISettings {
 	public function getForm(): TemplateResponse {
 		$userId = $this->userSession->getUser()?->getUID() ?? '';
 		$this->initialState->provideInitialState('retentionAdmin', $this->retentionService->getAdminLimits());
-		$this->initialState->provideInitialState('reportAdmin', ['url' => $this->reportBackend->url($userId)]);
+		$this->initialState->provideInitialState('reportAdmin', $this->reportBackend->adminView($userId));
 
 		// Erststand mitgeben, damit die Oberfläche nicht erst nach einem
 		// Roundtrip die Filterliste zeigt. Kein storage-Block mehr: Custom-Filter

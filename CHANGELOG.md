@@ -12,8 +12,9 @@ All notable changes to Merlin are documented here. Format based on
   reporting and content filters, like on the standalone server.
 - The report backend URL moved from the settings to the administration and now
   applies to all users of the instance. An admin's previous value is taken over.
-  Credentials in the URL are only sent to admins; for other users the apps get
-  the URL without them.
+  Username and password for HTTP Basic Auth have their own fields, the password
+  is stored encrypted. Credentials entered in the URL before are moved into the
+  fields. Only admins get them in the apps; other users get the URL without them.
 - Sidebar menu at the bottom: reminders, content filters, administration
   (admins only), settings, account (standalone only), log out. The Nextcloud app
   now shows content filters, administration and log out there too.

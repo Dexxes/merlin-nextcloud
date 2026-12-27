@@ -200,14 +200,22 @@ try {
 	check($status === 403, 'Meldungs-URL nur für Admins', (string) $status);
 	$withLogin = 'http://melder:geheim@127.0.0.1:9/merlin-reports/';
 	[$status, $result] = $http('PUT', '/api/admin/report-backend', ['url' => $withLogin], $admin);
-	check($status === 200 && $result === ['url' => $withLogin], 'Admin speichert die Meldungs-URL', json_encode($result));
+	$plain = 'http://127.0.0.1:9/merlin-reports/';
+	check($status === 200 && $result === ['url' => $plain, 'user' => 'melder', 'hasPassword' => true], 'Anmeldung in der URL landet in den Feldern', json_encode($result));
+	[$status, $result] = $http('PUT', '/api/admin/report-backend', ['url' => $plain, 'user' => 'melder', 'password' => ''], $admin);
+	check($status === 200 && $result['hasPassword'] === true, 'leeres Passwort behält das gespeicherte');
 	[, $settings] = $http('GET', '/api/settings', null, $bea);
 	check(($settings['reportBackendUrl'] ?? '') === 'http://127.0.0.1:9/merlin-reports/', 'Nutzer sehen die URL ohne Zugangsdaten');
 	[, $settings] = $http('GET', '/api/settings', null, $admin);
 	check(($settings['reportBackendUrl'] ?? '') === $withLogin, 'Admins sehen die volle URL');
+	$http('PUT', '/api/admin/report-backend', ['url' => $plain, 'user' => 'me@x.de', 'password' => 'p@ss:w/$1'], $admin);
+	[, $settings] = $http('GET', '/api/settings', null, $admin);
+	check(($settings['reportBackendUrl'] ?? '') === 'http://me%40x.de:p%40ss%3Aw%2F%241@127.0.0.1:9/merlin-reports/', 'Sonderzeichen werden kodiert', json_encode($settings['reportBackendUrl'] ?? null));
+	[, $result] = $http('PUT', '/api/admin/report-backend', ['url' => $plain, 'user' => ''], $admin);
+	check($result === ['url' => $plain, 'user' => '', 'hasPassword' => false], 'ohne Benutzername kein Passwort', json_encode($result));
 	[$status, $result] = $http('POST', '/api/report-backend/report', ['url' => 'kein-link'], $bea);
 	check($status === 400 && $result['status'] === 'error', 'ungültiger Link: 400');
-	[$status, $result] = $http('GET', '/api/report-backend/ping?url=' . rawurlencode('http://127.0.0.1:9/'), null, $admin);
+	[$status, $result] = $http('GET', '/api/report-backend/ping', null, $admin);
 	check($status === 200 && in_array($result['status'] ?? null, ['error', 'auth', 'ok'], true), 'Ping liefert einen Status', json_encode($result));
 
 	echo "Genios\n";

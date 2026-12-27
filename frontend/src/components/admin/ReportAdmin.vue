@@ -27,6 +27,29 @@
 			{{ t('merlin', 'URL of your merlin-reports installation, e.g. https://cloud.example.com/merlin-reports/') }}
 		</p>
 
+		<label class="merlin-report__field">
+			<span>{{ t('merlin', 'Username') }}</span>
+			<input
+				v-model.trim="user"
+				type="text"
+				spellcheck="false"
+				autocapitalize="none"
+				autocomplete="off"
+				@keyup.enter="save">
+		</label>
+		<label class="merlin-report__field">
+			<span>{{ t('merlin', 'Password') }}</span>
+			<input
+				v-model="password"
+				type="password"
+				:placeholder="saved.hasPassword ? t('merlin', 'Saved, leave empty to keep it') : ''"
+				autocomplete="new-password"
+				@keyup.enter="save">
+		</label>
+		<p class="merlin-admin__intro">
+			{{ t('merlin', 'Only needed if the report backend is protected with a login (HTTP Basic Auth).') }}
+		</p>
+
 		<p v-if="status" role="status">
 			<template v-if="status === 'checking'">{{ t('merlin', 'Checking…') }}</template>
 			<template v-else-if="status === 'ok'">✓ {{ t('merlin', 'Reachable') }}</template>
@@ -35,10 +58,10 @@
 			<template v-else>✗ {{ t('merlin', 'Not reachable') }}</template>
 		</p>
 		<p v-if="status === 'auth'" class="merlin-admin__intro">
-			{{ t('merlin', 'The report backend asks for a login (HTTP Basic Auth). Add the credentials to the URL, e.g. https://user:password@example.com/merlin-reports/') }}
+			{{ t('merlin', 'The report backend asks for a login. Check username and password.') }}
 		</p>
 
-		<button class="primary" :disabled="saving || url === saved" @click="save">
+		<button class="primary" :disabled="saving || !changed" @click="save">
 			{{ t('merlin', 'Save') }}
 		</button>
 	</div>
@@ -52,8 +75,14 @@ export default {
 	name: 'ReportAdmin',
 
 	data() {
-		const { url } = loadState('reportAdmin', { url: '' })
-		return { url, saved: url, status: '', saving: false, error: '' }
+		const saved = loadState('reportAdmin', { url: '', user: '', hasPassword: false })
+		return { url: saved.url, user: saved.user, password: '', saved, status: '', saving: false, error: '' }
+	},
+
+	computed: {
+		changed() {
+			return this.url !== this.saved.url || this.user !== this.saved.user || this.password !== ''
+		},
 	},
 
 	mounted() {
@@ -62,22 +91,25 @@ export default {
 
 	methods: {
 		async check() {
-			const url = this.saved
-			if (!url) {
+			const saved = this.saved
+			if (!saved.url) {
 				this.status = ''
 				return
 			}
 			this.status = 'checking'
-			const status = await pingReportBackend(url)
-			if (url === this.saved) this.status = status
+			const status = await pingReportBackend()
+			if (saved === this.saved) this.status = status
 		},
 
 		async save() {
-			if (this.saving || this.url === this.saved) return
+			if (this.saving || !this.changed) return
 			this.saving = true
 			this.error = ''
 			try {
-				this.saved = this.url = await saveReportBackend(this.url)
+				this.saved = await saveReportBackend({ url: this.url, user: this.user, password: this.password })
+				this.url = this.saved.url
+				this.user = this.saved.user
+				this.password = ''
 				this.check()
 			} catch (e) {
 				this.error = this.t('merlin', 'Could not save the report backend URL.')
@@ -128,5 +160,9 @@ export default {
 	gap: 4px;
 	max-width: 70ch;
 	margin-bottom: 4px;
+}
+
+.merlin-report__field + .merlin-report__field {
+	margin-top: 12px;
 }
 </style>
