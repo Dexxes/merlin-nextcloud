@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Merlin\Core\Api;
 
 use Merlin\Core\Port\UserSettings;
-use Merlin\Core\Service\ReportBackendSettings;
+use Merlin\Core\Service\ReportService;
 use Merlin\Core\Service\RetentionPolicy;
 use Merlin\Core\Service\RetentionService;
 
@@ -87,13 +87,13 @@ final class SettingsApi {
 	public function __construct(
 		private UserSettings $settings,
 		private RetentionService $retention,
-		private ReportBackendSettings $reportBackend,
+		private ReportService $reports,
 	) {
 	}
 
 	/**
 	 * GET /api/settings: alle Einstellungen, dazu nur lesend die
-	 * Meldungs-Backend-URL der Instanz, Admin-Maximum, effektive Fristen und ob der einmalige Löschfrist-Hinweis fällig ist
+	 * Angabe, ob Meldungen öffentlich auf GitHub stehen, Admin-Maximum, effektive Fristen und ob der einmalige Löschfrist-Hinweis fällig ist
 	 * (werden beim PUT ignoriert, da sie nicht in DEFAULT_SETTINGS stehen).
 	 */
 	public function get(ApiRequest $request): ApiResult {
@@ -102,7 +102,7 @@ final class SettingsApi {
 		foreach (self::DEFAULT_SETTINGS as $key => $default) {
 			$settings[$key] = self::castForResponse($key, $this->settings->get($userId, self::SECTION, $key, $default));
 		}
-		$settings['reportBackendUrl'] = $this->reportBackend->urlForClient($userId);
+		$settings['reportsPublic'] = $this->reports->isPublic();
 		$settings += $this->retention->getSettingsInfo($userId);
 		return ApiResult::json($settings);
 	}
@@ -135,7 +135,7 @@ final class SettingsApi {
 				$saved[$key] = self::castForResponse($key, $stored);
 			}
 		}
-		$saved['reportBackendUrl'] = $this->reportBackend->urlForClient($userId);
+		$saved['reportsPublic'] = $this->reports->isPublic();
 		$saved += $this->retention->getSettingsInfo($userId);
 		return ApiResult::json(['success' => true, 'settings' => $saved]);
 	}

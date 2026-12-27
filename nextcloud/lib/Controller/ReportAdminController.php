@@ -9,7 +9,7 @@ use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
 
 /**
- * Meldungs-Backend der Instanz: dünner Controller über
+ * Meldungen in der Verwaltung: dünner Controller über
  * Merlin\Core\Api\ReportApi. Ohne NoAdminRequired/NoCSRFRequired: nur
  * Admins, nur aus der Weboberfläche mit requesttoken.
  */
@@ -23,15 +23,35 @@ class ReportAdminController extends CoreApiController {
 		parent::__construct($appName, $request, $userId);
 	}
 
-	public function ping(): Response {
-		return $this->respond($this->api->ping($this->apiRequest()));
-	}
-
-	public function show(): Response {
-		return $this->respond($this->api->adminShow($this->apiRequest()));
+	public function index(): Response {
+		return $this->respond($this->api->adminIndex($this->apiRequest()));
 	}
 
 	public function update(): Response {
 		return $this->respond($this->api->adminUpdate($this->apiRequest()));
+	}
+
+	public function destroy(): Response {
+		return $this->respond($this->api->adminDestroy($this->apiRequest()));
+	}
+
+	public function send(): Response {
+		return $this->respond($this->api->adminSend($this->apiRequest()));
+	}
+
+	public function settings(): Response {
+		return $this->respond($this->api->settings($this->apiRequest()));
+	}
+
+	public function saveSettings(): Response {
+		return $this->respond($this->api->saveSettings($this->apiRequest()));
+	}
+
+	public function createToken(): Response {
+		return $this->respond($this->api->createToken($this->apiRequest()));
+	}
+
+	public function deleteToken(): Response {
+		return $this->respond($this->api->deleteToken($this->apiRequest()));
 	}
 }

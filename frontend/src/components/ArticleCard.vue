@@ -263,6 +263,9 @@
 						:placeholder="t('merlin', 'What is wrong? (optional)')"
 						rows="3"
 						:disabled="reportDialog.sending" />
+					<p v-if="reportsPublic" class="report-dialog-notice">
+						{{ t('merlin', 'Your report is anonymous. The address and your comment are publicly visible on GitHub.') }}
+					</p>
 					<div class="report-dialog-actions">
 						<button
 							class="report-dialog-btn report-dialog-btn--cancel"
@@ -285,7 +288,7 @@
 
 <script>
 import { imageUrl, showError, showSuccess } from '../platform/index.js'
-import { sendArticleReport } from '../report-backend.js'
+import { sendArticleReport } from '../reports.js'
 import Account from 'vue-material-design-icons/Account.vue'
 import Web from 'vue-material-design-icons/Web.vue'
 import Clock from 'vue-material-design-icons/Clock.vue'
@@ -415,9 +418,9 @@ export default {
 			return flattenTree(this.allTags)
 		},
 
-		// URL aus den Merlin-Settings, gespeichert per SettingsController
-		reportBackendUrl() {
-			return (this.$store.state.settings?.reportBackendUrl || '').trim()
+		// Hinweis im Melde-Dialog, wenn Meldungen als öffentliches GitHub-Issue rausgehen.
+		reportsPublic() {
+			return !!this.$store.state.settings?.reportsPublic
 		},
 
 		// Akzentfarbe für den Fortschrittsbalken, wie in PreferencesStore.accentProgressColorHex (iOS)
@@ -593,10 +596,6 @@ export default {
 		},
 
 		async submitReport() {
-			if (!this.reportBackendUrl) {
-				showError(this.t('merlin', 'No report backend configured. An administrator can set it in Administration.'))
-				return
-			}
 			this.reportDialog.sending = true
 			try {
 				await sendArticleReport(this.article.url, this.reportDialog.comment.trim())
@@ -604,9 +603,7 @@ export default {
 				this.reportDialog.visible = false
 			} catch (err) {
 				console.error('Failed to report article:', err)
-				showError(err.reportStatus === 'auth'
-					? this.t('merlin', 'The report backend rejected the login. The URL is set in Administration.')
-					: this.t('merlin', 'Could not send report — please try again.'))
+				showError(this.t('merlin', 'Could not send report — please try again.'))
 			} finally {
 				this.reportDialog.sending = false
 			}
@@ -1134,6 +1131,13 @@ body[data-theme-dark-highcontrast] .article-context-menu li.context-menu-item--d
 
 .report-dialog-textarea:focus {
 	border-color: var(--color-primary, #0082c9);
+}
+
+.report-dialog-notice {
+	font-size: 12px;
+	line-height: 1.4;
+	color: var(--color-main-text);
+	margin: -4px 0 14px;
 }
 
 .report-dialog-actions {

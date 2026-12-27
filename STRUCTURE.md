@@ -389,7 +389,7 @@ core/                          # Composer-Paket merlin/core, Namespace Merlin\Co
 │   │   ├── PwaApi.php                    # PWA: Manifest und Service-Worker (öffentlich)
 │   │   ├── ContentFilterApi.php          # Content-Filter: Admin (/api/admin/content-filters…) und eigene Ebene (/api/user/…), Testlauf
 │   │   ├── SiteCredentialApi.php         # Paywall-Abo-Zugangsdaten (/api/user/site-credentials…)
-│   │   ├── ReportApi.php                 # Meldungsbackend: Ping, Artikel melden
+│   │   ├── ReportApi.php                 # Meldungen: annehmen, Verwaltung, Abruf mit Lese-Token
 │   │   ├── ExtensionApi.php              # Browser-Erweiterung, Pocket-kompatibel (/api/v1/add, /get, /send)
 │   │   └── CapabilitiesApi.php           # /api/capabilities
 │   ├── Persistence/                  # SQL-Stores gegen den Port Connection (Sql…Store, PdoConnection, RowMapper, SqlValue)
@@ -405,7 +405,7 @@ core/                          # Composer-Paket merlin/core, Namespace Merlin\Co
 │   │   ├── PdfProxyService.php           # PDF-Durchreichung für Api\ArticleStreamApi (eigener und geteilter Artikel) (SSRF-Guard je Hop, %PDF-Prüfung, Range, 100-MB-Limit)
 │   │   ├── TtsStreamService.php          # gemeinsamer Stream-Pfad für authentifizierten und öffentlichen (Share-)Endpunkt
 │   │   ├── ExportService.php             # Artikel als eigenständiges HTML
-│   │   ├── ReportBackendService.php / ReportBackendRules.php  # „Fehlerhaft dargestellt melden“
+│   │   ├── ReportService.php / GitHubIssues.php  # Meldungen: in Merlin oder als GitHub-Issue
 │   │   ├── ArticleExtractionService.php  # Inhalt nach der Antwort holen (Port Scheduler), Paywall-/Unsupported-Zustände
 │   │   ├── ShutdownScheduler.php         # Scheduler-Port: register_shutdown_function + fastcgi_finish_request
 │   │   ├── ArticleDeletionService.php    # Einziger Löschweg für Artikel (Port Database): mit Highlights, Kommentaren, Tag-Zuordnungen, Shares; Nutzerlöschung; Waisen
@@ -443,7 +443,7 @@ core/                          # Composer-Paket merlin/core, Namespace Merlin\Co
     ├── test-file-entries.php          # FileEntryService (Links, Inhalt je Dateiart, Ausliefern: Status, Header, Range, 404/416)
     ├── test-file-metadata.php         # FileMetadata (fixtures/metadata/)
     ├── test-comments.php              # CommentRules
-    └── test-report-backend.php        # ReportBackendRules
+    └── test-reports.php               # ReportService mit nachgestelltem GitHub
 
 content-filters/              # Mitgelieferte Filter, eine Datei je Domain (~55 Domains, z. B. spiegel.de, zeit.de, taz.de, youtube.com)
 ├── $sample.com.xml           # Kommentierte Referenz aller Regeltypen

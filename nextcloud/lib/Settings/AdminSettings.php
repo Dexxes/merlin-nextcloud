@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace OCA\Merlin\Settings;
 
 use Merlin\Core\ContentFilter\ContentFilterSchema;
-use Merlin\Core\Service\ReportBackendSettings;
+use Merlin\Core\Service\ReportService;
 use Merlin\Core\Service\RetentionService;
 use OCA\Merlin\AppInfo\Application;
 use OCA\Merlin\Service\ContentFilterRepository;
@@ -35,7 +35,7 @@ class AdminSettings implements ISettings {
 		private IInitialState $initialState,
 		private ContentFilterRepository $repository,
 		private RetentionService $retentionService,
-		private ReportBackendSettings $reportBackend,
+		private ReportService $reports,
 		private IUserSession $userSession,
 	) {
 	}
@@ -43,7 +43,7 @@ class AdminSettings implements ISettings {
 	public function getForm(): TemplateResponse {
 		$userId = $this->userSession->getUser()?->getUID() ?? '';
 		$this->initialState->provideInitialState('retentionAdmin', $this->retentionService->getAdminLimits());
-		$this->initialState->provideInitialState('reportAdmin', $this->reportBackend->adminView($userId));
+		$this->initialState->provideInitialState('reportAdmin', $this->reports->config());
 
 		// Erststand mitgeben, damit die Oberfläche nicht erst nach einem
 		// Roundtrip die Filterliste zeigt. Kein storage-Block mehr: Custom-Filter
