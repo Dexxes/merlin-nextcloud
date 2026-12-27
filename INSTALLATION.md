@@ -169,7 +169,20 @@ If `request_terminate_timeout` is set in the PHP-FPM pool (Synology default: 30 
 
 ### Important: request body size limit (HTTP 413 when saving an article)
 
-The browser extension sends the client-rendered page HTML for some sites instead of just the URL (`html` field on the save request, e.g. for JS-heavy SPAs where a server-side fetch alone wouldn't see the real content) – for a page like ARD Mediathek or ZDF this can easily be several MB. If saving such an article fails with `413 Payload Too Large`, Nextcloud's own web server/PHP-FPM in front of it is rejecting the request body before it reaches this app. Raise `client_max_body_size` in nginx (or the Apache equivalent) and `post_max_size`/`upload_max_filesize` in `php.ini` to a few times that (e.g. 20 MB), then reload/restart the web server and PHP-FPM.
+The browser extensions send the rendered page HTML along with a page save,
+which can be several MB. Merlin itself sets no limit, but the web server or a
+reverse proxy in front of it may refuse the request with `413 Payload Too
+Large` (nginx allows only 1 MB by default). The extensions then save the URL
+only, so paywalled or JavaScript pages may arrive incomplete. To remove the
+limit, set this in every layer and reload it:
+
+| Layer | Setting |
+|---|---|
+| nginx (also as reverse proxy) | `client_max_body_size 0;` |
+| Apache | `LimitRequestBody 0` |
+| ModSecurity, if active | raise `SecRequestBodyLimit` and `SecRequestBodyNoFilesLimit` |
+| PHP (`php.ini`) | `post_max_size = 0`, and a generous `memory_limit` |
+| Nextcloud Docker image | `APACHE_BODY_LIMIT=0` |
 
 ## Next steps
 
