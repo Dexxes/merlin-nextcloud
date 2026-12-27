@@ -62,7 +62,7 @@ der Container `/data/secret`), `MERLIN_LOG_LEVEL`, `MERLIN_PHP_WORKERS`
 `172.16.0.0/12`; erst damit zählen Rate-Limits und Login-Bremse je Client
 statt gemeinsam für alle), `MERLIN_USER_QUOTA` (Speicherkontingent je
 Konto für Merlin Dateien, Vorgabe `100M`, `0` = unbegrenzt) und
-`MERLIN_TTS_URL` (Adresse von merlin-tts, dazu `docker-compose.tts.yml`),
+`MERLIN_TTS_URL` (Adresse von merlin-tts, dazu der optionale Block in `docker-compose.yml`),
 `MERLIN_SESSION_IDLE_TIMEOUT` (Abmeldung nach so vielen Sekunden ohne
 Anfrage, Vorgabe `28800` = 8 Stunden). `MERLIN_SECRET` und die
 `MERLIN_ADMIN_*`-Variablen nimmt der Container nach dem Start aus der
@@ -92,14 +92,15 @@ erstellt wird (`docker compose up -d`). Beim Start landen die Passwörter in
 ### Content-Filter ohne neues Image aktualisieren
 
 Das Image auf ghcr.io wird nur bei einem Release gebaut. Wer neue Filter früher
-will, hängt `content-filters/` aus dem Checkout in den Container ein:
+will, hängt `content-filters/` aus dem Checkout in den Container ein: in
+`standalone/docker-compose.yml` die Zeile mit `../content-filters`
+einkommentieren und den Container neu anlegen:
 
 ```sh
-docker compose -f standalone/docker-compose.yml -f standalone/docker-compose.filters.yml up -d
+docker compose -f standalone/docker-compose.yml up -d
 ```
 
-Danach reicht `git pull`, ohne Neubau und Neustart. Beide `-f`-Angaben gehören
-auch zu jedem späteren `up`, sonst gelten wieder die Filter aus dem Image. Der
+Danach reicht `git pull`, ohne Neubau und Neustart. Der
 übrige Code im Container bleibt auf dem Stand des Images: Filter, die neue
 Funktionen des Servers brauchen, wirken erst mit einem neueren Image.
 

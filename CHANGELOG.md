@@ -11,8 +11,8 @@ All notable changes to Merlin are documented here. Format based on
   for offline listening in the apps and ends with a marker, so the app can tell
   that it is complete. The server does not keep any audio.
 - [standalone] The address of the TTS daemon is configurable (`MERLIN_TTS_URL`,
-  `tts_url`); `standalone/docker-compose.tts.yml` connects the container to
-  merlin-tts.
+  `tts_url`); optional lines in `standalone/docker-compose.yml` connect the
+  container to merlin-tts.
 
 ### Fixed
 - Tagesspiegel Plus login works again (the login page moved and the CSRF header
@@ -75,8 +75,8 @@ All notable changes to Merlin are documented here. Format based on
   from the browser instead of being fetched again.
 
 ### Added
-- [standalone] `standalone/docker-compose.filters.yml` mounts the content
-  filters of the checkout into the container, so `git pull` updates them
+- [standalone] An optional line in `standalone/docker-compose.yml` mounts the
+  content filters of the checkout into the container, so `git pull` updates them
   without a new image.
 - monde-diplomatique.de: new content filter with title, author, date, lead
   image with caption and credit, read-aloud audio and subscription link; page
