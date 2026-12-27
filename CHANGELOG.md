@@ -14,7 +14,8 @@ All notable changes to Merlin are documented here. Format based on
   by the theme colour instead of a filled row, and counters have no bubble. Tag
   buttons only show on hover (always on touch screens). The same
   spacing everywhere in the sidebar, in Nextcloud and standalone. The
-  sidebar takes the colours of the reading mode (light, dark, sepia).
+  sidebar takes the colours of the reading mode (light, dark, sepia), in
+  standalone the card view too.
 - The settings are grouped in tabs (reading, library, reminders, paywall, about).
 - [nextcloud] The administration settings are one page with tabs for retention,
   reporting and content filters, like on the standalone server.
