@@ -1,5 +1,5 @@
 <template>
-	<NcAppNavigation>
+	<NcAppNavigation class="merlin-sidebar">
 		<template #list>
 			<!-- Add article -->
 			<div class="sidebar-new-article">
@@ -533,6 +533,14 @@ export default {
 </script>
 
 <style scoped>
+/* Nextcloud's sidebar is translucent over the theme background, where its
+   opaque hover and border greys look white. Tints of the accent and the text
+   colour take on whatever lies behind, in light and dark. */
+.merlin-sidebar {
+	--color-background-hover: color-mix(in srgb, var(--color-primary-element) 10%, transparent);
+	--merlin-sidebar-line: color-mix(in srgb, var(--color-main-text) 15%, transparent);
+}
+
 /* All custom rows share the inset of NcAppNavigationItem (the list already
    pads by --app-navigation-padding), its height and its corner radius, so
    button, tabs, views and tags line up on the same edges. */
@@ -550,7 +558,7 @@ export default {
 	width: 100%;
 	padding-block: 15px;
 	margin-bottom: var(--default-grid-baseline, 4px);
-	border-bottom: 1px solid var(--color-border-dark);
+	border-bottom: 1px solid var(--merlin-sidebar-line);
 	list-style: none;
 }
 
@@ -569,7 +577,7 @@ export default {
 
 .media-tabs {
 	display: flex;
-	border-bottom: 1px solid var(--color-border-dark);
+	border-bottom: 1px solid var(--merlin-sidebar-line);
 }
 
 .media-tab {
@@ -633,7 +641,7 @@ export default {
 .sidebar-separator {
 	list-style: none;
 	margin: calc(var(--default-grid-baseline, 4px) * 3) calc(var(--default-grid-baseline, 4px) * 2) 0;
-	border-top: 1px solid var(--color-border);
+	border-top: 1px solid var(--merlin-sidebar-line);
 }
 
 /* The current entry is marked like the active tab, by the theme colour alone:
