@@ -80,7 +80,8 @@ test('log in, list and read an article', async ({ page }) => {
 	// Die Einstellungen bauen auf, samt Auswahl des Bibliotheksausweises.
 	await page.goto('/index.php/apps/merlin/')
 	await page.getByText(/^(Settings|Einstellungen)$/).first().click()
-	await expect(page.getByRole('heading', { name: /^(Library card|Bibliotheksausweis) \(Genios\)$/ })).toBeAttached()
+	await page.getByRole('tab', { name: 'Paywall' }).click()
+	await expect(page.getByRole('heading', { name: /^(Library card|Bibliotheksausweis) \(Genios\)$/ })).toBeVisible()
 
 	expect(errors, 'uncaught JavaScript errors').toEqual([])
 })
