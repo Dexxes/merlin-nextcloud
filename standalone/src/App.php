@@ -37,7 +37,6 @@ use Merlin\Standalone\Adapter\StandaloneUrlGenerator;
 use Merlin\Standalone\Adapter\StandaloneUserDirectory;
 use Merlin\Standalone\Adapter\StandaloneUserSettings;
 use Merlin\Standalone\Auth\PasswordResetService;
-use Merlin\Standalone\Adapter\LocalTtsCacheDirectory;
 use Merlin\Standalone\Cron\DailyJobs;
 use Merlin\Standalone\Db\Sqlite;
 use Merlin\Standalone\Mail\MailerInterface;
@@ -88,7 +87,6 @@ final class App {
 		Port\Throttler::class           => SqlThrottler::class,
 		Port\Translations::class        => StandaloneTranslations::class,
 		Port\Translator::class          => StandaloneTranslator::class,
-		Port\TtsCacheDirectory::class   => LocalTtsCacheDirectory::class,
 		Port\UrlGenerator::class        => StandaloneUrlGenerator::class,
 		Port\UserDirectory::class       => StandaloneUserDirectory::class,
 		Port\UserSettings::class        => StandaloneUserSettings::class,
@@ -152,8 +150,6 @@ final class App {
 			ConfigInstanceSecret::class => new ConfigInstanceSecret($this->config->string('secret')),
 			LocalFileStorage::class => new LocalFileStorage($this->connection(),
 				$this->config->string('files_path', dirname($this->config->string('db_path', $root . '/data/merlin.sqlite')) . '/files')),
-			LocalTtsCacheDirectory::class => new LocalTtsCacheDirectory(
-				$this->config->string('tts_cache_path', dirname($this->config->string('db_path', $root . '/data/merlin.sqlite')) . '/tts-cache')),
 			StandaloneUrlGenerator::class => new StandaloneUrlGenerator($this->config->string('base_url', 'http://localhost')),
 			\PDO::class => $this->connection()->pdo(),
 			MailerInterface::class => MailerFactory::create($this->config->section('mail')),

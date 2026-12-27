@@ -26,7 +26,6 @@ class ArticleDeletionService implements ArticleDeletion {
 
 	public function __construct(
 		private Database $db,
-		private ?TtsCacheService $ttsCache = null,
 	) {
 	}
 
@@ -52,7 +51,6 @@ class ArticleDeletionService implements ArticleDeletion {
 				foreach (self::ARTICLE_TABLES as $table) {
 					$this->db->delete($table, [], ['article_id' => $ownIds]);
 				}
-				$this->ttsCache?->forget(...array_map('intval', $ownIds));
 				return $this->db->delete('merlin_articles', [], ['id' => $ownIds]);
 			});
 		}
@@ -65,7 +63,6 @@ class ArticleDeletionService implements ArticleDeletion {
 	 * Tag-Zuordnungen und Shares, dazu seine Tags). Für UserDeletedListener.
 	 */
 	public function deleteAllForUser(string $userId): void {
-		$this->ttsCache?->forget(...array_map('intval', $this->db->selectIds('merlin_articles', 'id', ['user_id' => $userId])));
 		$this->db->transactional(function () use ($userId): void {
 			foreach (['merlin_highlights', 'merlin_comments', 'merlin_comment_guests', 'merlin_shares', 'merlin_reminders'] as $table) {
 				$this->db->delete($table, ['user_id' => $userId]);

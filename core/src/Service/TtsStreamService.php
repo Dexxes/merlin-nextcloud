@@ -14,6 +14,13 @@ use Merlin\Core\Domain\ArticleSnapshot;
  * sicherheitskritische curl-Proxy-Logik verwenden, statt sie zu duplizieren.
  */
 class TtsStreamService {
+	/**
+	 * Schlussmarke beim Download: Die Länge steht beim Streamen noch nicht
+	 * fest, die Apps erkennen an ihr, dass das Audio vollständig ist, und
+	 * schneiden sie ab.
+	 */
+	public const END_MARKER = 'MERLIN-AUDIO-END';
+
 	/** Piper-Daemon (nur localhost, kein Auth) */
 	private const DAEMON = 'http://127.0.0.1:5051';
 
@@ -37,36 +44,15 @@ class TtsStreamService {
 	 */
 	private const CHARS_PER_SECOND = 16;
 
-	/** So lange wartet ein Mitleser auf neue Daten des rendernden Requests. */
-	private const FOLLOW_TIMEOUT = 300;
-
-	public function __construct(
-		private ?TtsCacheService $cache = null,
-	) {
-	}
-
 	/**
 	 * Extrahiert Text aus dem Artikel, spricht ihn per Piper-Daemon und streamt
 	 * das Ergebnis direkt als MP3 an den Client. Beendet den PHP-Prozess selbst
 	 * per exit() – siehe Ablaufkommentar unten. Läuft daher NIE normal zurück.
 	 *
-	 * Mit $cacheId (Artikel-ID) wird das Audio des ganzen Artikels beim Streamen mitgeschrieben
-	 * (TtsCacheService) und beim nächsten Mal direkt ausgeliefert; das Rendern
-	 * läuft dann auch zu Ende, wenn der Client trennt. „Ab hier vorlesen“
-	 * ($from) wird nie gespeichert. $download liefert nur das fertige Audio.
+	 * $download: Audio des ganzen Artikels zum Speichern auf dem Gerät, am Ende
+	 * folgt END_MARKER. Auf dem Server wird nichts aufbewahrt.
 	 */
-	public function stream(
-		ArticleSnapshot $article,
-		string $lang = 'de',
-		int $speaker = -1,
-		string $from = '',
-		float $pos = 0.0,
-		int $cacheId = 0,
-		bool $download = false,
-	): void {
-		// Nur die Standardstimme speichern, sonst ließe sich der Ordner über
-		// beliebige speaker-Werte füllen.
-		$defaultVoice = $speaker === -1;
+	public function stream(ArticleSnapshot $article, string $lang = 'de', int $speaker = -1, string $from = '', float $pos = 0.0, bool $download = false): void {
 		if ($download) {
 			$from = '';
 		}
@@ -90,43 +76,6 @@ class TtsStreamService {
 			http_response_code(422);
 			header('Content-Type: application/json');
 			echo json_encode(['error' => 'Article has no readable text']);
-			exit();
-		}
-
-		// Geschätzte Länge in Sekunden: Der Stream selbst nennt keine, die Apps
-		// zeigen diesen Wert an, bis die MP3 vollständig geladen ist.
-		$seconds = max(1, (int) round(mb_strlen($plaintext) / self::CHARS_PER_SECOND));
-
-		// ── Gespeichertes Audio? ──────────────────────────────────────────────
-		$key  = null;
-		$lock = null;
-		if ($this->cache !== null && $cacheId > 0 && $from === '' && $defaultVoice) {
-			$key = $this->cache->key($cacheId, $lang, $speaker, $plaintext);
-			$file = $this->cache->ready($key);
-			if ($file === null) {
-				$lock = $this->cache->lock($key);
-				// Zwischen ready() und lock() kann ein anderer Request fertig
-				// geworden sein.
-				$file = $this->cache->ready($key);
-			}
-			if ($file !== null) {
-				if ($lock !== null) {
-					$this->cache->unlock($lock);
-				}
-				$this->sendFile($file, $seconds);
-			}
-			if ($lock === null && $this->cache->isRendering($key)) {
-				if ($download) {
-					$this->sendPending();
-					exit();
-				}
-				$this->follow($key, $seconds);
-			}
-		}
-		if ($download && $lock === null) {
-			http_response_code(503);
-			header('Content-Type: application/json');
-			echo json_encode(['error' => 'Audio cannot be stored on the server']);
 			exit();
 		}
 
@@ -171,23 +120,48 @@ class TtsStreamService {
 		$sessionId = $data['session_id'];
 
 		// ── 4. Output-Buffering deaktivieren + Timeouts anpassen ─────────────
-		$this->prepareOutput();
-		$part = $lock !== null ? $this->cache->createPart($key) : null;
+		// set_time_limit(0): PHP-Standard ist max_execution_time = 30 Sekunden.
+		// Ein langer Artikel (10+ Minuten Audio) würde mitten im Stream mit
+		// einem Fatal Error abgebrochen. ignore_user_abort() verhindert NUR den
+		// Abbruch bei Client-Disconnect – nicht den Execution-Timeout.
+		set_time_limit(0);
+
+		// ignore_user_abort: PHP weiterlaufen lassen wenn der Client trennt.
+		// Ohne dieses Flag beendet PHP das Script beim nächsten flush()-Aufruf,
+		// bevor connection_aborted() im WRITEFUNCTION überhaupt ausgewertet wird.
+		ignore_user_abort(true);
+		while (ob_get_level()) {
+			ob_end_clean();
+		}
+		ini_set('output_buffering', 'off');
+		ini_set('zlib.output_compression', 'off');
+		ob_implicit_flush(true);
 
 		// ── 5. Response-Header ────────────────────────────────────────────────
+		header('Content-Type: audio/mpeg');
+		// Geschätzte Länge in Sekunden: Der Stream selbst nennt keine, die Apps
+		// zeigen diesen Wert an, bis die MP3 vollständig geladen ist.
+		header('X-Merlin-Audio-Duration: ' . max(1, (int) round(mb_strlen($plaintext) / self::CHARS_PER_SECOND)));
+		header('Cache-Control: no-cache, no-store');
+		// X-Accel-Buffering: Deaktiviert Nginx-Proxy-Puffern (Synology Reverse Proxy).
+		// Für Apache mod_proxy_fcgi greift dieser Header NICHT – dort muss in der
+		// Apache-Konfiguration der Nextcloud-VHost ergänzt werden:
+		//   <LocationMatch "^/index\.php/apps/merlin/(api|s)/.*/tts">
+		//       ProxyFCGISetEnvIf "true" proxy-sendcl ""
+		//       SetEnv proxy-sendchunks 1
+		//   </LocationMatch>
+		header('X-Accel-Buffering: no');
+		header('Content-Encoding: identity');  // Apache mod_deflate deaktivieren
+		// Accept-Ranges: none → AVPlayer weiß, dass kein Seeking möglich ist
+		// und stellt keine Range-Requests – reduziert Sekundäranfragen.
+		header('Accept-Ranges: none');
 		if ($download) {
-			// Die App fragt erneut, gerendert wird nach dem Ende der Antwort.
-			$this->sendPending();
-		} else {
-			$this->sendAudioHeaders($seconds);
+			header('X-Merlin-Audio-Marker: 1');
 		}
-		$send = !$download;
 
 		// ── 6. MP3-Stream vom Daemon direkt an den Client pipen ──────────────
 		$url = self::DAEMON . '/stream/' . $sessionId;
 		$ch  = curl_init($url);
-		$written = 0;
-		$complete = true;
 		curl_setopt_array($ch, [
 			CURLOPT_TIMEOUT        => 3600,  // Lange Artikel können dauern
 			CURLOPT_CONNECTTIMEOUT => 5,
@@ -203,44 +177,31 @@ class TtsStreamService {
 			// Range-Header entfernen: AVPlayer sendet manchmal "Range: bytes=0-",
 			// was als zweiter Request ankäme. Für einen Live-Stream sinnlos.
 			CURLOPT_HTTPHEADER     => ['Range:'],
-			CURLOPT_WRITEFUNCTION  => function ($ch, string $data) use (&$part, &$written, &$complete, $send): int {
-				if ($part !== null) {
-					if (@fwrite($part, $data) === strlen($data)) {
-						fflush($part);
-						$written += strlen($data);
-					} else {
-						// Platte voll o. ä.: nicht speichern, aber weiter vorlesen.
-						$complete = false;
-					}
-				}
-				if ($send && !connection_aborted()) {
-					$this->emit($data);
-				} elseif ($part === null) {
-					// Client hat die Verbindung getrennt und es wird nichts
-					// gespeichert: -1 signalisiert curl, den Transfer
-					// abzubrechen; die Daemon-Session endet dadurch ebenfalls.
+			CURLOPT_WRITEFUNCTION  => static function ($ch, string $data): int {
+				if (connection_aborted()) {
+					// Client hat die Verbindung getrennt (z.B. zweiter Player-
+					// Request, der abgebrochen wurde). -1 signalisiert curl,
+					// den Transfer abzubrechen; der Daemon-Session wird dadurch
+					// ebenfalls sauber beendet (CancelledError im Python-Daemon).
 					return -1;
 				}
+				echo $data;
+				if (ob_get_level()) {
+					ob_flush();
+				}
+				flush();
 				return strlen($data);
 			},
 		]);
 
 		curl_exec($ch);
 		$streamErrno = curl_errno($ch);
-		$streamCode  = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
-		if ($lock !== null) {
-			if ($part !== null) {
-				fclose($part);
-				// Nur ein vollständiger Stream wird aufbewahrt. Bricht der Daemon
-				// intern ab, endet die Übertragung mit einem curl-Fehler.
-				if ($complete && $streamErrno === 0 && $streamCode === 200 && $written > 0) {
-					$this->cache->commit($key);
-				} else {
-					$this->cache->discard($key);
-				}
-			}
-			$this->cache->unlock($lock);
+		// Nur ein vollständiger Stream bekommt die Marke. Bricht der Daemon
+		// intern ab, endet die Übertragung mit einem curl-Fehler.
+		if ($download && $streamErrno === 0 && curl_getinfo($ch, CURLINFO_HTTP_CODE) === 200) {
+			echo self::END_MARKER;
+			flush();
 		}
 
 		// CURLE_WRITE_ERROR (23) = Client hat getrennt → normal, kein Cleanup nötig,
@@ -264,134 +225,6 @@ class TtsStreamService {
 		// Ohne exit() empfängt der Player ungültige Bytes am Ende des Streams
 		// und wirft CoreMediaErrorDomain -16830 (Format-Parsing-Fehler).
 		exit();
-	}
-
-	// ── Ausgabe ───────────────────────────────────────────────────────────────
-
-	private function prepareOutput(): void {
-		// set_time_limit(0): PHP-Standard ist max_execution_time = 30 Sekunden.
-		// Ein langer Artikel (10+ Minuten Audio) würde mitten im Stream mit
-		// einem Fatal Error abgebrochen. ignore_user_abort() verhindert NUR den
-		// Abbruch bei Client-Disconnect – nicht den Execution-Timeout.
-		set_time_limit(0);
-
-		// ignore_user_abort: PHP weiterlaufen lassen wenn der Client trennt.
-		// Ohne dieses Flag beendet PHP das Script beim nächsten flush()-Aufruf,
-		// bevor connection_aborted() im WRITEFUNCTION überhaupt ausgewertet wird.
-		ignore_user_abort(true);
-		while (ob_get_level()) {
-			ob_end_clean();
-		}
-		ini_set('output_buffering', 'off');
-		ini_set('zlib.output_compression', 'off');
-		ob_implicit_flush(true);
-	}
-
-	private function sendAudioHeaders(int $seconds): void {
-		header('Content-Type: audio/mpeg');
-		header('X-Merlin-Audio-Duration: ' . $seconds);
-		header('Cache-Control: no-cache, no-store');
-		// X-Accel-Buffering: Deaktiviert Nginx-Proxy-Puffern (Synology Reverse Proxy).
-		// Für Apache mod_proxy_fcgi greift dieser Header NICHT – dort muss in der
-		// Apache-Konfiguration der Nextcloud-VHost ergänzt werden:
-		//   <LocationMatch "^/index\.php/apps/merlin/(api|s)/.*/tts">
-		//       ProxyFCGISetEnvIf "true" proxy-sendcl ""
-		//       SetEnv proxy-sendchunks 1
-		//   </LocationMatch>
-		header('X-Accel-Buffering: no');
-		header('Content-Encoding: identity');  // Apache mod_deflate deaktivieren
-		// Accept-Ranges: none → AVPlayer weiß, dass kein Seeking möglich ist
-		// und stellt keine Range-Requests – reduziert Sekundäranfragen.
-		header('Accept-Ranges: none');
-	}
-
-	private function emit(string $data): void {
-		echo $data;
-		if (ob_get_level()) {
-			ob_flush();
-		}
-		flush();
-	}
-
-	/** Fertige Datei ausliefern. Die Apps speichern nur Antworten mit diesem Header. */
-	private function sendFile(string $file, int $seconds): never {
-		$handle = @fopen($file, 'r');
-		if ($handle === false) {
-			// Gerade gelöscht (archiviert); die App kann es erneut versuchen.
-			http_response_code(503);
-			header('Content-Type: application/json');
-			echo json_encode(['error' => 'Audio is no longer available']);
-			exit();
-		}
-		$this->prepareOutput();
-		$this->sendAudioHeaders($seconds);
-		header('X-Merlin-Audio-Complete: 1');
-		header('Content-Length: ' . (int) fstat($handle)['size']);
-		while (!feof($handle) && !connection_aborted()) {
-			$data = fread($handle, 65536);
-			if ($data === false || $data === '') {
-				break;
-			}
-			$this->emit($data);
-		}
-		fclose($handle);
-		exit();
-	}
-
-	/** Ein anderer Request rendert diese Fassung: dessen .part-Datei mitlesen. */
-	private function follow(string $key, int $seconds): never {
-		$handle = null;
-		$this->prepareOutput();
-		$this->sendAudioHeaders($seconds);
-		$lastData = time();
-		while (!connection_aborted() && time() - $lastData < self::FOLLOW_TIMEOUT) {
-			$rendering = $this->cache->isRendering($key);
-			$handle ??= $this->cache->openPart($key);
-			if ($handle === null && !$rendering) {
-				// Fertig, bevor wir lesen konnten.
-				$file = $this->cache->ready($key);
-				$handle = $file === null ? null : (@fopen($file, 'r') ?: null);
-			}
-			$data = '';
-			if ($handle !== null) {
-				// Setzt das Dateiende zurück, die Datei wächst noch.
-				fseek($handle, 0, SEEK_CUR);
-				$data = (string) fread($handle, 65536);
-			}
-			if ($data !== '') {
-				$this->emit($data);
-				$lastData = time();
-			} elseif (!$rendering) {
-				break;
-			} else {
-				usleep(100_000);
-			}
-		}
-		if ($handle !== null) {
-			fclose($handle);
-		}
-		exit();
-	}
-
-	/**
-	 * 202: Das Audio wird gerendert, die App fragt gleich noch einmal. Die
-	 * Antwort geht sofort raus, der Request kann danach weiterarbeiten.
-	 */
-	private function sendPending(): void {
-		$this->prepareOutput();
-		$body = (string) json_encode(['status' => 'rendering']);
-		http_response_code(202);
-		header('Content-Type: application/json');
-		header('Cache-Control: no-cache, no-store');
-		header('Retry-After: 3');
-		header('Content-Encoding: identity');
-		header('Content-Length: ' . strlen($body));
-		header('Connection: close');
-		echo $body;
-		flush();
-		if (function_exists('fastcgi_finish_request')) {
-			fastcgi_finish_request();
-		}
 	}
 
 	// ── Hilfsmethoden ─────────────────────────────────────────────────────────

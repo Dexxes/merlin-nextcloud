@@ -42,7 +42,6 @@ class RetentionService {
 		private RetentionStore $store,
 		private ArticleDeletion $deletionService,
 		private LoggerInterface $logger,
-		private ?TtsCacheService $ttsCache = null,
 	) {
 	}
 
@@ -177,7 +176,6 @@ class RetentionService {
 		$shares = 0;
 		if (!$dryRun && $onlyUserId === null) {
 			$shares = $this->store->deleteSharesExpiredBefore($now->modify('-' . self::SHARE_GRACE_DAYS . ' days'));
-			$this->ttsCache?->cleanup($now->getTimestamp());
 		}
 
 		return ['articles' => $total, 'shares' => $shares, 'users' => $perUser];

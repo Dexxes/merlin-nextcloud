@@ -17,9 +17,6 @@ eigenen Content-Filter und `/settings/admin` (nur Admins) Benutzer, Löschfrist 
 Content-Filter der Instanz. Der Reader lässt sich als App installieren (PWA,
 Manifest und Service-Worker wie in Nextcloud, noch ohne Offline-Cache).
 
-Vorlese-Audios liegen bis zu sieben Tage unter `tts_cache_path` (Vorgabe
-`tts-cache/` neben der Datenbank, im Docker-Image `/data/tts-cache`).
-
 Merlin Dateien (Uploads aus der iOS-Share-Extension) liegen unter
 `files_path` (Vorgabe `data/files/`, im Docker-Image `/data/files`), je Konto
 in den Ordnern Images, Videos, Audio, PDFs und Other files. Hochgeladen wird

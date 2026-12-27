@@ -23,7 +23,6 @@ final class ExtensionApi {
 		private ArticleExtractionService $extraction,
 		private ContentExtractorService $extractor,
 		private ArticleDeletion $deletion,
-		private \Merlin\Core\Service\TtsCacheService $ttsCache,
 		private LoggerInterface $logger,
 	) {
 	}
@@ -148,7 +147,6 @@ final class ExtensionApi {
 				switch ($action['action'] ?? null) {
 					case 'archive':
 						$article->applyArchived(true);
-						$this->ttsCache->forget((int) $article->getId());
 						break;
 					case 'readd':
 						$article->applyArchived(false);

@@ -81,7 +81,6 @@ use Merlin\Core\Port\SiteSessions;
 use Merlin\Core\Port\TagStore;
 use Merlin\Core\Port\Throttler;
 use Merlin\Core\Port\Translations;
-use Merlin\Core\Port\TtsCacheDirectory;
 use Merlin\Core\Port\UrlGenerator;
 use Merlin\Core\Port\UserDirectory;
 use Merlin\Core\Port\UserSettings;
@@ -98,7 +97,6 @@ use Merlin\Core\Service\ShareAccessService;
 use Merlin\Core\Service\ShutdownScheduler;
 use Merlin\Core\Service\SiteCredentialService;
 use Merlin\Core\Service\SupportBoxService;
-use Merlin\Core\Service\TtsCacheService;
 use Merlin\Core\Service\TtsStreamService;
 use OCA\Merlin\Adapter\NextcloudAppSettings;
 use OCA\Merlin\Adapter\NextcloudConnection;
@@ -114,7 +112,6 @@ use OCA\Merlin\Adapter\NextcloudSession;
 use OCA\Merlin\Adapter\NextcloudSiteCredentialStore;
 use OCA\Merlin\Adapter\NextcloudThrottler;
 use OCA\Merlin\Adapter\NextcloudTranslations;
-use OCA\Merlin\Adapter\NextcloudTtsCacheDirectory;
 use OCA\Merlin\Adapter\NextcloudUrlGenerator;
 use OCA\Merlin\Adapter\NextcloudUserDirectory;
 use OCA\Merlin\Adapter\NextcloudUserSettings;
@@ -167,7 +164,6 @@ class Application extends App implements IBootstrap {
 		TagStore::class            => SqlTagStore::class,
 		Throttler::class           => NextcloudThrottler::class,
 		Translations::class        => NextcloudTranslations::class,
-		TtsCacheDirectory::class   => NextcloudTtsCacheDirectory::class,
 		UrlGenerator::class        => NextcloudUrlGenerator::class,
 		UserDirectory::class       => NextcloudUserDirectory::class,
 		UserSettings::class        => NextcloudUserSettings::class,
@@ -209,7 +205,6 @@ class Application extends App implements IBootstrap {
 		ReportBackendService::class,
 		SupportBoxService::class,
 		TtsStreamService::class,
-		TtsCacheService::class,
 		RetentionService::class,
 		SiteCredentialService::class,
 		CommentService::class,

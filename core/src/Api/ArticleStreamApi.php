@@ -37,19 +37,12 @@ final class ArticleStreamApi {
 	/**
 	 * GET /api/articles/{id}/tts: lang (de, en, es, fr, it), speaker; für „Ab
 	 * hier vorlesen“ from (Artikeltext ab der Stelle) und pos (Lage, 0 bis 1).
-	 * download=1 liefert nur das fertige Audio des ganzen Artikels (zum
-	 * Speichern auf dem Gerät), bis dahin 202.
+	 * download=1 liefert das Audio des ganzen Artikels zum Speichern auf dem
+	 * Gerät (TtsStreamService::END_MARKER am Ende).
 	 */
 	public function synthesize(ApiRequest $request): ApiResult {
 		$article = $this->articles->find((int) $request->int('id'), $request->userId());
-		if ($article === null) {
-			return self::articleNotFound();
-		}
-		$download = (bool) $request->bool('download');
-		if ($download && $article->getIsArchived()) {
-			return ApiResult::error('Archived articles cannot be downloaded', 409);
-		}
-		return $this->speak($article, $request, $download);
+		return $article === null ? self::articleNotFound() : $this->speak($article, $request, (bool) $request->bool('download'));
 	}
 
 	/** GET /api/articles/{id}/pdf: PDF des Artikels (Quellserver oder Merlin Dateien). */
@@ -76,9 +69,7 @@ final class ArticleStreamApi {
 		$from = (string) $request->string('from', '');
 		$pos = (float) $request->string('pos', '0');
 		$snapshot = $article->toSnapshot();
-		// Audios archivierter Artikel werden nicht aufbewahrt.
-		$cacheId = $article->getIsArchived() ? 0 : (int) $article->getId();
-		return ApiResult::passthrough(fn () => $this->tts->stream($snapshot, $lang, $speaker, $from, $pos, $cacheId, $download));
+		return ApiResult::passthrough(fn () => $this->tts->stream($snapshot, $lang, $speaker, $from, $pos, $download));
 	}
 
 	private function servePdf(Article $article): ApiResult {
