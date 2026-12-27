@@ -112,6 +112,9 @@ export default {
 	},
 
 	computed: {
+		invalidUsername() {
+			return this.t('merlin', 'Usernames can have up to 64 letters, digits, spaces and . _ - @')
+		},
 		summary() {
 			const off = this.users.filter((user) => !user.isActive).length
 			const total = this.n('merlin', '%n account', '%n accounts', this.users.length)
@@ -156,6 +159,7 @@ export default {
 
 		errorText(code) {
 			if (code === 'username already taken') return this.t('merlin', 'This username is already taken')
+			if (code === 'invalid username') return this.invalidUsername
 			if (code === 'email already in use') return this.t('merlin', 'This email address is already in use')
 			if (code?.includes('last remaining admin')) return this.t('merlin', 'The last administrator cannot be deactivated or deleted')
 			return this.t('merlin', 'Could not save the change')

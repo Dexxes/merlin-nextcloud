@@ -7,6 +7,9 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Added
+- [standalone] On the account page users can change their password (other
+  browser sessions end, app tokens on request) and delete their account with
+  everything in it. The last active administrator cannot delete themselves.
 - `GET /api/articles/{id}/tts?download=1` streams the audio of the whole article
   for offline listening in the apps and ends with a marker, so the app can tell
   that it is complete. The server does not keep any audio.
@@ -15,6 +18,11 @@ All notable changes to Merlin are documented here. Format based on
   container to merlin-tts.
 
 ### Fixed
+- [standalone] IDs of deleted accounts are no longer given to new accounts
+  (migration `012_user_ids.sql`); a browser session of a deleted account could
+  end up in the new one. Deleting an account now removes its files at once.
+- [standalone] A deactivated administrator no longer counts when protecting the
+  last administrator.
 - [standalone] Without a language choice of their own, visitors whose browser
   asks for neither German nor English now get English instead of German.
   Confirmation, sign-up notice and password reset e-mails follow the browser
@@ -25,6 +33,9 @@ All notable changes to Merlin are documented here. Format based on
   paywall login was reported as "Connected", or blocked by ModSecurity with 403.
 
 ### Changed
+- [standalone] New user names allow up to 64 letters, digits, spaces and
+  `. _ - @` (a colon broke the sign-in of the apps) and must differ in more than
+  upper and lower case. Existing accounts are unchanged.
 - [nextcloud] New monochrome icon (dog above an open book) in the app menu.
 - [standalone] The Docker image no longer limits the request body size (page
   HTML sent by the browser extensions, previously 64 MB). INSTALLATION.md

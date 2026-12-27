@@ -6,6 +6,7 @@ namespace Merlin\Standalone\Controller;
 
 use Merlin\Standalone\Auth\PasswordHasher;
 use Merlin\Standalone\Account\UserDataCleaner;
+use Merlin\Standalone\Account\UsernameRules;
 use Merlin\Standalone\Db\ServerSettings;
 use Merlin\Standalone\Db\UserRepository;
 use Merlin\Standalone\Http\Request;
@@ -38,7 +39,10 @@ final class AdminController {
         if (!in_array($role, ['admin', 'user'], true)) {
             return Response::json(['error' => 'role must be admin or user'], 400);
         }
-        if ($this->users->findByUsername($username) !== null) {
+        if (!UsernameRules::isValid($username)) {
+            return Response::json(['error' => 'invalid username'], 400);
+        }
+        if ($this->users->isUsernameTaken($username)) {
             return Response::json(['error' => 'username already taken'], 409);
         }
         if ($this->users->findByEmail($email) !== null) {
@@ -67,8 +71,7 @@ final class AdminController {
         // Der letzte verbleibende Admin darf weder degradiert noch deaktiviert
         // werden - sonst gäbe es keinen Weg mehr zurück in die Verwaltung
         // (kein "physischer" Root-Zugriff auf die DB vorausgesetzt).
-        $losesAdminAccess = ($target['role'] === 'admin') && ($role !== 'admin' || !$isActive);
-        if ($losesAdminAccess && $this->users->countAdmins() <= 1) {
+        if (($role !== 'admin' || !$isActive) && $this->users->isLastActiveAdmin($target)) {
             return Response::json(['error' => 'Cannot demote or deactivate the last remaining admin'], 409);
         }
 
@@ -82,7 +85,7 @@ final class AdminController {
         if ($target === null) {
             return Response::json(['error' => 'Not found'], 404);
         }
-        if ($target['role'] === 'admin' && $this->users->countAdmins() <= 1) {
+        if ($this->users->isLastActiveAdmin($target)) {
             return Response::json(['error' => 'Cannot delete the last remaining admin'], 409);
         }
 

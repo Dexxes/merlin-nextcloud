@@ -232,6 +232,7 @@ The link is valid for {minutes} minutes. If you did not request this, ignore thi
     'register.heading' => 'Create account',
     'register.invalidEmail' => 'Please enter a valid email address.',
     'register.invalidInvite' => 'The invitation password is wrong.',
+    'register.invalidUsername' => 'Please use up to 64 letters, digits, spaces and . _ - @ for the username, starting with a letter or digit.',
     'register.invitePassword' => 'Invitation password',
     'register.mailFailed' => 'The confirmation email could not be sent. Please contact the administrator.',
     'register.pageTitle' => 'Register – Merlin',

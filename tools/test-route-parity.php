@@ -51,7 +51,7 @@ const PLATFORM_PAGES = ['page#index' => 'GET /', 'public_share#show' => 'GET /s/
 const STANDALONE_ONLY = [
 	'GET /login', 'POST /login', 'GET /logout', 'POST /logout', 'GET /register', 'POST /register', 'GET /register/confirm',
 	'GET /password/forgot', 'POST /password/forgot', 'GET /password/reset', 'POST /password/reset',
-	'GET /account', 'GET /admin', 'GET /lang/{code}', 'GET /img/{file}',
+	'GET /account', 'DELETE /account', 'PUT /account/password', 'GET /admin', 'GET /lang/{code}', 'GET /img/{file}',
 	'POST /login/v2', 'POST /login/v2/poll', 'GET /login/v2/flow/{token}', 'POST /login/v2/flow/{token}',
 	'GET /account/tokens', 'POST /account/tokens', 'DELETE /account/tokens/{id}',
 	'GET /admin/users', 'POST /admin/users', 'PUT /admin/users/{id}', 'DELETE /admin/users/{id}',

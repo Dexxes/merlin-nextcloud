@@ -24,6 +24,21 @@ final class UserRepository {
         return $row === false ? null : $row;
     }
 
+    /**
+     * Ist der Name vergeben? Groß-/Kleinschreibung egal, auch bei Umlauten
+     * (SQLite NOCASE kennt nur ASCII). Die Anmeldung bleibt beim genauen
+     * Namen: ältere Konten dürfen sich nur darin unterscheiden.
+     */
+    public function isUsernameTaken(string $username): bool {
+        $wanted = mb_strtolower($username);
+        foreach ($this->db->query('SELECT username FROM users')->fetchAll(PDO::FETCH_COLUMN) as $existing) {
+            if (mb_strtolower((string) $existing) === $wanted) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Groß-/Kleinschreibung egal: ADMIN@example.org ist dieselbe Adresse. */
     public function findByEmail(string $email): ?array {
         $stmt = $this->db->prepare('SELECT * FROM users WHERE email = :email COLLATE NOCASE ORDER BY id LIMIT 1');
@@ -38,11 +53,19 @@ final class UserRepository {
 
     public function create(string $username, string $email, string $passwordHash, string $role, bool $isActive = true): array {
         $now = gmdate('c');
+        // ID aus der Zähltabelle (Migration 012): nie die eines gelöschten Kontos.
+        $this->db->exec(
+            'INSERT INTO user_ids (id) SELECT 1 + MAX('
+            . "IFNULL((SELECT seq FROM sqlite_sequence WHERE name = 'user_ids'), 0), "
+            . 'IFNULL((SELECT MAX(id) FROM users), 0))'
+        );
+        $id = (int) $this->db->lastInsertId();
         $stmt = $this->db->prepare(
-            'INSERT INTO users (username, email, password_hash, role, is_active, created_at, updated_at)
-             VALUES (:username, :email, :password_hash, :role, :is_active, :created_at, :updated_at)'
+            'INSERT INTO users (id, username, email, password_hash, role, is_active, created_at, updated_at)
+             VALUES (:id, :username, :email, :password_hash, :role, :is_active, :created_at, :updated_at)'
         );
         $stmt->execute([
+            'id' => $id,
             'is_active' => $isActive ? 1 : 0,
             'username' => $username,
             'email' => $email,
@@ -52,7 +75,7 @@ final class UserRepository {
             'updated_at' => $now,
         ]);
 
-        return $this->findById((int) $this->db->lastInsertId());
+        return $this->findById($id);
     }
 
     public function updatePassword(int $userId, string $passwordHash): void {
@@ -84,8 +107,10 @@ final class UserRepository {
         $stmt->execute(['id' => $userId]);
     }
 
-    public function countAdmins(): int {
-        return (int) $this->db->query("SELECT COUNT(*) FROM users WHERE role = 'admin'")->fetchColumn();
+    /** Ist das Konto der einzige Admin, der sich noch anmelden kann? */
+    public function isLastActiveAdmin(array $user): bool {
+        return $user['role'] === 'admin' && (bool) $user['is_active']
+            && (int) $this->db->query("SELECT COUNT(*) FROM users WHERE role = 'admin' AND is_active = 1")->fetchColumn() <= 1;
     }
 
     public static function toPublicArray(array $user): array {

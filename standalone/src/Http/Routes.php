@@ -104,6 +104,10 @@ final class Routes {
 		$router->add('MOVE', '/remote.php/dav/uploads/{user}/{transfer}/.file', $dav->assemble(...), $auth);
 		$router->add('PUT', '/remote.php/dav/uploads/{user}/{transfer}/{chunk}', $dav->putChunk(...), $auth, ['chunk' => '[A-Za-z0-9_-]+']);
 
+		// Konto: Passwort ändern und Konto löschen (nur Browser-Sitzung)
+		$router->add('PUT', '/account/password', $account->changePassword(...), $auth);
+		$router->add('DELETE', '/account', $account->deleteAccount(...), $auth);
+
 		// Konto: API-Tokens (Session oder Basic Auth mit Token)
 		$router->add('GET', '/account/tokens', $account->listTokens(...), $auth);
 		$router->add('POST', '/account/tokens', $account->createToken(...), $auth);

@@ -232,6 +232,7 @@ Der Link ist {minutes} Minuten gültig. Falls du das nicht angefordert hast, ign
     'register.heading' => 'Konto erstellen',
     'register.invalidEmail' => 'Bitte eine gültige E-Mail-Adresse angeben.',
     'register.invalidInvite' => 'Das Einladungspasswort ist falsch.',
+    'register.invalidUsername' => 'Der Benutzername darf bis zu 64 Buchstaben, Ziffern, Leerzeichen und . _ - @ enthalten und beginnt mit einem Buchstaben oder einer Ziffer.',
     'register.invitePassword' => 'Einladungspasswort',
     'register.mailFailed' => 'Die Bestätigungsmail konnte nicht verschickt werden. Bitte wende dich an den Administrator.',
     'register.pageTitle' => 'Registrieren – Merlin',
