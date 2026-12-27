@@ -33,6 +33,8 @@ All notable changes to Merlin are documented here. Format based on
   same host, their own port mapping.
 
 ### Fixed
+- kuketz-blog.de: new content filter with donation link, author box, image
+  captions and info boxes.
 - [standalone] Signing in no longer needs a hard reload: the service worker turned
   form posts into GET requests, so sign-in did nothing and no error message showed.
 - [standalone] Revoked API tokens no longer stay in the list on the account
