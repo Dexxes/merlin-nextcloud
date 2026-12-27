@@ -12,9 +12,9 @@ use Merlin\Standalone\I18n\LocaleResolver;
 
 /**
  * Translations-Port: Texte des Kerns in der Sprache eines Nutzers (z. B.
- * Datei-Einträge, die ohne Request im Hintergrund entstehen). Sprache aus
- * den Nutzereinstellungen core/lang wie LocaleResolver, Texte aus
- * I18n\AppTranslations (nextcloud/l10n).
+ * Datei-Einträge). Sprache aus den Nutzereinstellungen core/lang, sonst nach
+ * dem Accept-Language-Header des laufenden Requests (wie LocaleResolver;
+ * ohne Request DEFAULT), Texte aus I18n\AppTranslations (nextcloud/l10n).
  */
 final class StandaloneTranslations implements Translations {
 	public function __construct(private UserSettings $settings) {
@@ -23,7 +23,7 @@ final class StandaloneTranslations implements Translations {
 	public function forUser(string $userId): Translator {
 		$locale = $this->settings->get($userId, LocaleResolver::SETTINGS_SECTION, LocaleResolver::SETTINGS_KEY);
 		if (!in_array($locale, LocaleResolver::SUPPORTED, true)) {
-			$locale = LocaleResolver::DEFAULT;
+			$locale = LocaleResolver::fromAcceptLanguage((string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''));
 		}
 		$messages = array_filter(AppTranslations::load($locale) ?? [], 'is_string');
 		return new StandaloneTranslator($messages);

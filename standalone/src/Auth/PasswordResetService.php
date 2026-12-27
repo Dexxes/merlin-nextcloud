@@ -7,6 +7,7 @@ namespace Merlin\Standalone\Auth;
 use Merlin\Standalone\Db\ApiTokenRepository;
 use Merlin\Standalone\Db\PasswordResetRepository;
 use Merlin\Standalone\Db\UserRepository;
+use Merlin\Standalone\I18n\Translator;
 use Merlin\Standalone\Mail\MailerInterface;
 
 final class PasswordResetService {
@@ -27,7 +28,7 @@ final class PasswordResetService {
      * war - der Aufrufer antwortet dem Client immer identisch, damit sich
      * die Existenz von Accounts nicht per Timing/Response erraten lässt.
      */
-    public function requestReset(string $email): void {
+    public function requestReset(string $email, Translator $t): void {
         $user = $this->users->findByEmail($email);
         if ($user === null || !(bool) $user['is_active']) {
             return;
@@ -40,11 +41,12 @@ final class PasswordResetService {
         $link = rtrim($this->baseUrl, '/') . '/password/reset?token=' . $plainText;
         $this->mailer->send(
             $user['email'],
-            'Merlin – Passwort zurücksetzen',
-            "Hallo {$user['username']},\n\n"
-            . "über folgenden Link kannst du dein Passwort zurücksetzen:\n{$link}\n\n"
-            . "Der Link ist " . (int) ($this->ttlSeconds / 60) . " Minuten gültig. "
-            . "Falls du das nicht angefordert hast, ignoriere diese E-Mail.\n"
+            $t->t('mail.passwordReset.subject'),
+            $t->t('mail.passwordReset.body', [
+                'name' => $user['username'],
+                'link' => $link,
+                'minutes' => (int) ($this->ttlSeconds / 60),
+            ])
         );
     }
 
