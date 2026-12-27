@@ -191,24 +191,76 @@ try {
 	check($status === 404, 'Domain außerhalb der requirements: 404');
 
 	echo "Meldungen\n";
-	[$status, $result] = $http('POST', '/api/report-backend/report', ['url' => 'https://example.org/a', 'comment' => 'x'], $bea);
-	check($status === 400 && $result === ['status' => 'unconfigured'], 'ohne Backend: 400 unconfigured', json_encode($result));
-	$http('PUT', '/api/settings', ['reportBackendUrl' => 'http://127.0.0.1:9/eigen/'], $bea);
-	[, $settings] = $http('GET', '/api/settings', null, $bea);
-	check(($settings['reportBackendUrl'] ?? null) === '', 'Nutzer setzen keine Meldungs-URL mehr');
-	[$status] = $http('PUT', '/api/admin/report-backend', ['url' => 'http://127.0.0.1:9/eigen/'], $bea);
-	check($status === 403, 'Meldungs-URL nur für Admins', (string) $status);
-	$withLogin = 'http://melder:geheim@127.0.0.1:9/merlin-reports/';
-	[$status, $result] = $http('PUT', '/api/admin/report-backend', ['url' => $withLogin], $admin);
-	check($status === 200 && $result === ['url' => $withLogin], 'Admin speichert die Meldungs-URL', json_encode($result));
-	[, $settings] = $http('GET', '/api/settings', null, $bea);
-	check(($settings['reportBackendUrl'] ?? '') === 'http://127.0.0.1:9/merlin-reports/', 'Nutzer sehen die URL ohne Zugangsdaten');
-	[, $settings] = $http('GET', '/api/settings', null, $admin);
-	check(($settings['reportBackendUrl'] ?? '') === $withLogin, 'Admins sehen die volle URL');
+	// Zuerst auf "selbst bearbeiten": sonst ginge die Testmeldung an die Entwickler.
+	[, $config] = $http('GET', '/api/admin/report-settings', null, $admin);
+	check(($config['target'] ?? null) === 'developers', 'Voreinstellung: an die Entwickler', json_encode($config));
+	$http('PUT', '/api/admin/report-settings', ['target' => 'merlin'], $admin);
+	[$status, $result] = $http('POST', '/api/report-backend/report', ['url' => 'https://example.org/a', 'comment' => ' Bild fehlt '], $bea);
+	check($status === 200 && $result === ['status' => 'ok'], 'Meldung ohne Einrichtung', json_encode($result));
 	[$status, $result] = $http('POST', '/api/report-backend/report', ['url' => 'kein-link'], $bea);
-	check($status === 400 && $result['status'] === 'error', 'ungültiger Link: 400');
-	[$status, $result] = $http('GET', '/api/report-backend/ping?url=' . rawurlencode('http://127.0.0.1:9/'), null, $admin);
-	check($status === 200 && in_array($result['status'] ?? null, ['error', 'auth', 'ok'], true), 'Ping liefert einen Status', json_encode($result));
+	check($status === 400 && $result['reason'] === 'url', 'ungültiger Link: 400', json_encode($result));
+	[$status] = $http('GET', '/api/admin/reports', null, $bea);
+	check($status === 403, 'Liste nur für Admins', (string) $status);
+	[$status, $list] = $http('GET', '/api/admin/reports', null, $admin);
+	$report = $list['reports'][0] ?? [];
+	check($status === 200 && $list['open'] === 1 && ($report['comment'] ?? '') === 'Bild fehlt', 'Admin sieht die Meldung', json_encode($list));
+	check(array_keys($report) === ['id', 'url', 'comment', 'createdAt', 'done', 'unsent', 'instance'], 'ohne Melder', json_encode(array_keys($report)));
+	$id = (int) ($report['id'] ?? 0);
+	[$status, $updated] = $http('PUT', "/api/admin/reports/{$id}", ['done' => true], $admin);
+	check($status === 200 && $updated['done'] === true && $updated['comment'] === 'Bild fehlt', 'abhaken lässt den Rest stehen', json_encode($updated));
+	[, $list] = $http('GET', '/api/admin/reports?filter=done', null, $admin);
+	check(count($list['reports']) === 1 && $list['open'] === 0 && $list['done'] === 1, 'Filter erledigt', json_encode($list));
+
+	[$status] = $http('GET', '/api/reports');
+	check($status === 401, 'Abruf ohne Token: 401', (string) $status);
+	[$status] = $http('POST', '/api/admin/report-token', null, $bea);
+	check($status === 403, 'Token nur für Admins', (string) $status);
+	[, $result] = $http('POST', '/api/admin/report-token', null, $admin);
+	$token = (string) ($result['token'] ?? '');
+	foreach (['Authorization' => "Bearer {$token}", 'X-Merlin-Report-Token' => $token] as $name => $value) {
+		[$status, $list] = $http('GET', '/api/reports?filter=all', null, [$name => $value]);
+		check($status === 200 && count($list['reports'] ?? []) === 1, "Abruf mit Token ({$name})", json_encode($list));
+	}
+	$http('DELETE', '/api/admin/report-token', null, $admin);
+	[$status] = $http('GET', '/api/reports', null, ['X-Merlin-Report-Token' => $token]);
+	check($status === 401, 'gelöschtes Token gilt nicht mehr', (string) $status);
+
+	[, $config] = $http('GET', '/api/admin/report-settings', null, $admin);
+	check($config === ['target' => 'merlin', 'inbox' => false, 'inboxAllowed' => false, 'blocked' => [], 'hasReadToken' => false], 'selbst bearbeiten', json_encode($config));
+	[, $config] = $http('PUT', '/api/admin/report-settings', ['target' => 'merlin', 'inbox' => true], $admin);
+	[$status] = $http('POST', '/api/reports/inbox', ['instance' => '11111111-2222-4333-8444-555555555555', 'url' => "https://{$domain}/fremd"], []);
+	check(($config['inbox'] ?? null) === false && $status === 404, 'kein Briefkasten außerhalb von merlin.dexxes.de', "{$status}");
+	[, $settings] = $http('GET', '/api/settings', null, $bea);
+	check(($settings['reportsForwarded'] ?? null) === false, 'selbst bearbeiten: nichts geht raus', json_encode($settings['reportsForwarded'] ?? null));
+	[$status] = $http('DELETE', "/api/admin/reports/{$id}", null, $admin);
+	[$again] = $http('DELETE', "/api/admin/reports/{$id}", null, $admin);
+	check($status === 200 && $again === 404, 'löschen, danach 404', "{$status}/{$again}");
+
+	echo "Briefkasten (Server mit base_url merlin.dexxes.de)\n";
+	$post = new TestServer('merlin-inbox', ['base_url' => 'https://merlin.dexxes.de']);
+	$post->cli('migrate');
+	$post->cli('create-admin --username=admin --email=admin@example.org --password=geheim123');
+	$post->start();
+	try {
+		$send = $post->http(...);
+		$boss = $post->tokenFor('admin', 'geheim123');
+		$instance = '11111111-2222-4333-8444-555555555555';
+		$inbox = ['instance' => $instance, 'url' => 'https://example.org/fremd', 'comment' => 'aus einer anderen Instanz'];
+		[$status] = $send('POST', '/api/reports/inbox', $inbox, []);
+		check($status === 404, 'erst einmal zu', (string) $status);
+		[, $config] = $send('PUT', '/api/admin/report-settings', ['target' => 'merlin', 'inbox' => true], $boss);
+		[$status] = $send('POST', '/api/reports/inbox', $inbox, []);
+		[, $list] = $send('GET', '/api/admin/reports?filter=all', null, $boss);
+		check(($config['inbox'] ?? null) === true && $status === 200 && ($list['reports'][0]['instance'] ?? '') === $instance, 'nimmt ohne Anmeldung an', "{$status}");
+		[$status] = $send('POST', '/api/reports/inbox', ['url' => 'https://example.org/ohne'], []);
+		check($status === 400, 'ohne Kennung: 400', (string) $status);
+		[$status, $config] = $send('PUT', "/api/admin/report-instances/{$instance}", ['blocked' => true], $boss);
+		check($status === 200 && ($config['blocked'] ?? null) === [$instance], 'Instanz sperren', json_encode($config));
+		[$status, $result] = $send('DELETE', "/api/admin/report-instances/{$instance}/reports", null, $boss);
+		check($status === 200 && ($result['deleted'] ?? null) === 1, 'alle der Instanz löschen', json_encode($result));
+	} finally {
+		$post->stop();
+	}
 
 	echo "Genios\n";
 	[$status, $result] = $http('GET', '/api/genios-libraries', null, $bea);

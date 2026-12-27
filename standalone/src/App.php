@@ -12,6 +12,7 @@ use Merlin\Core\Persistence\SqlContentFilterStore;
 use Merlin\Core\Persistence\SqlDatabase;
 use Merlin\Core\Persistence\SqlHighlightStore;
 use Merlin\Core\Persistence\SqlReminderStore;
+use Merlin\Core\Persistence\SqlReportStore;
 use Merlin\Core\Persistence\SqlRetentionStore;
 use Merlin\Core\Persistence\SqlShareStore;
 use Merlin\Core\Persistence\SqlSiteCredentialStore;
@@ -77,6 +78,7 @@ final class App {
 		Port\InstanceSecret::class      => ConfigInstanceSecret::class,
 		Port\Platform::class            => StandalonePlatform::class,
 		Port\ReminderStore::class       => SqlReminderStore::class,
+		Port\ReportStore::class         => SqlReportStore::class,
 		Port\RetentionStore::class      => SqlRetentionStore::class,
 		Port\Scheduler::class           => ShutdownScheduler::class,
 		Port\Session::class             => PhpSession::class,
