@@ -403,6 +403,7 @@ core/                          # Composer-Paket merlin/core, Namespace Merlin\Co
 │   ├── Service/
 │   │   ├── SupportBoxService.php         # Daten der Support-Infobox (<paywall><subscribe> + <metadata><donations>, Seiten-Icon, Akzentfarbe); Reader: entfällt bei aktivem Abo-Login, Share: immer
 │   │   ├── PdfProxyService.php           # PDF-Durchreichung für Api\ArticleStreamApi (eigener und geteilter Artikel) (SSRF-Guard je Hop, %PDF-Prüfung, Range, 100-MB-Limit)
+│   │   ├── TtsCacheService.php           # Vorlese-Audios, sieben Tage, gelöscht beim Archivieren
 │   │   ├── TtsStreamService.php          # gemeinsamer Stream-Pfad für authentifizierten und öffentlichen (Share-)Endpunkt
 │   │   ├── ExportService.php             # Artikel als eigenständiges HTML
 │   │   ├── ReportBackendService.php / ReportBackendRules.php  # „Fehlerhaft dargestellt melden“

@@ -6,6 +6,14 @@ All notable changes to Merlin are documented here. Format based on
 
 ## [Unreleased]
 
+### Added
+- Read aloud keeps the rendered audio on the server for up to seven days, so
+  playing an article again no longer renders it again. Rendering finishes even
+  if listening is stopped. The audio is deleted when the article is archived or
+  deleted. "Read from here" is not stored.
+- `GET /api/articles/{id}/tts?download=1` returns the finished audio of the whole
+  article for offline listening in the apps (202 while it is still rendering).
+
 ### Changed
 - The settings are grouped in tabs (reading, library, reminders, paywall, about).
 - [nextcloud] The administration settings are one page with tabs for retention,

@@ -18,6 +18,7 @@ use Merlin\Core\Service\ArticleExtractionService;
 use Merlin\Core\Service\ExportService;
 use Merlin\Core\Service\SupportBoxService;
 use Merlin\Core\Service\TagTree;
+use Merlin\Core\Service\TtsCacheService;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -38,6 +39,7 @@ final class ArticleApi {
 		private ExportService $export,
 		private SupportBoxService $supportBox,
 		private ArticleDeletion $deletion,
+		private TtsCacheService $ttsCache,
 		private ArticleFiles $files,
 		private UrlGenerator $urls,
 		private LoggerInterface $logger,
@@ -269,6 +271,9 @@ final class ArticleApi {
 			}
 			$article->setUpdatedAt(new \DateTime());
 			$article = $this->articles->update($article);
+			if ($isArchived) {
+				$this->ttsCache->forget((int) $article->getId());
+			}
 
 			// Wie bisher ohne Platzhalterbild (imageUrl so wie gespeichert).
 			return ApiResult::json($this->present($article, false));
@@ -311,8 +316,11 @@ final class ArticleApi {
 
 	/** PUT /api/articles/{id}/archive: Antwort {isArchived: 0|1, archivedAt}. */
 	public function toggleArchive(ApiRequest $request): ApiResult {
-		return $this->change($request, static function (Article $article): array {
+		return $this->change($request, function (Article $article): array {
 			$article->applyArchived(!$article->getIsArchived());
+			if ($article->getIsArchived()) {
+				$this->ttsCache->forget((int) $article->getId());
+			}
 			$article->setUpdatedAt(new \DateTime());
 			return [
 				'isArchived' => $article->getIsArchived(),
