@@ -7,6 +7,8 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Changed
+- [nextcloud] The administration settings are one page with tabs for retention,
+  reporting and content filters, like on the standalone server.
 - The report backend URL moved from the settings to the administration and now
   applies to all users of the instance. An admin's previous value is taken over.
   Credentials in the URL are only sent to admins; for other users the apps get

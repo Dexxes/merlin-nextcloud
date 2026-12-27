@@ -1,13 +1,13 @@
 <!--
-	Verwaltung im Standalone-Server: Benutzer, Löschfrist, Meldungen und
-	Content-Filter in vier Reitern. Die letzten drei sind dieselben Oberflächen wie
-	in Nextclouds Verwaltungseinstellungen.
+	Verwaltung: Benutzer, Löschfrist, Meldungen und Content-Filter in Tabs.
+	Standalone als Ansicht der App; in Nextcloud (embedded) als Seite der
+	Verwaltungseinstellungen, ohne „Benutzer“.
 -->
 <template>
-	<div class="administration-scroll">
+	<div :class="['administration-scroll', { 'administration-scroll--embedded': embedded }]">
 		<div class="administration">
 			<h2 class="administration__title">{{ t('merlin', 'Administration') }}</h2>
-			<p class="administration__subtitle">{{ t('merlin', 'Users and rules for this server.') }}</p>
+			<p v-if="!embedded" class="administration__subtitle">{{ t('merlin', 'Users and rules for this server.') }}</p>
 
 			<div class="tabs" role="tablist">
 				<button v-for="item in tabs"
@@ -23,7 +23,7 @@
 			</div>
 
 			<!-- v-show: ungespeicherte Eingaben bleiben beim Wechsel erhalten -->
-			<AdminUsers v-show="tab === 'users'" />
+			<AdminUsers v-if="!embedded" v-show="tab === 'users'" />
 			<div v-show="tab === 'retention'" class="card">
 				<RetentionAdmin />
 			</div>
@@ -53,18 +53,23 @@ export default {
 
 	components: { AdminUsers, ContentFilterAdmin, RetentionAdmin, ReportAdmin },
 
+	props: {
+		embedded: { type: Boolean, default: false },
+	},
+
 	data() {
-		return { tab: 'users' }
+		return { tab: this.embedded ? 'retention' : 'users' }
 	},
 
 	computed: {
 		tabs() {
-			return [
+			const tabs = [
 				{ id: 'users', label: this.t('merlin', 'Users'), icon: markRaw(AccountGroupOutline) },
 				{ id: 'retention', label: this.t('merlin', 'Retention'), icon: markRaw(ArchiveClockOutline) },
 				{ id: 'reports', label: this.t('merlin', 'Reporting'), icon: markRaw(AlertCircleOutline) },
 				{ id: 'filters', label: this.t('merlin', 'Content filters'), icon: markRaw(FilterCogOutline) },
 			]
+			return this.embedded ? tabs.filter(tab => tab.id !== 'users') : tabs
 		},
 	},
 }
@@ -78,6 +83,9 @@ export default {
 	box-sizing: border-box;
 }
 .administration { max-width: 900px; margin: 0 auto; }
+/* In Nextcloud scrollt die Einstellungsseite selbst; links ausgerichtet wie dort. */
+.administration-scroll--embedded { height: auto; overflow: visible; padding: 24px 28px; }
+.administration-scroll--embedded .administration { margin: 0; max-width: 1100px; }
 .administration__title { font-size: 28px; font-weight: 700; margin: 0 0 8px; letter-spacing: -0.2px; }
 .administration__subtitle { color: var(--color-text-lighter); font-size: 14px; margin: 0 0 20px; }
 
@@ -96,6 +104,10 @@ export default {
 	border-bottom: 2px solid transparent;
 	border-radius: 0;
 }
+/* Nextclouds Knopfstile hinterlegen Hover und Fokus sonst grau mit dunklem Rand. */
+.tab:hover, .tab:focus, .tab:active { background: var(--color-background-hover) !important; }
+.tab:not(.tab--active):hover, .tab:not(.tab--active):focus, .tab:not(.tab--active):active { border-bottom-color: transparent !important; }
+.tab--active:hover, .tab--active:focus, .tab--active:active { border-bottom-color: var(--color-primary-element) !important; }
 .tab--active { color: var(--color-primary-element); border-bottom-color: var(--color-primary-element); }
 
 /* Die Überschrift steht schon im Reiter. */

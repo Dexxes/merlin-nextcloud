@@ -116,6 +116,12 @@ export default {
 	background-color: var(--color-success, #46ba61);
 }
 
+/* Nextcloud gibt Eingabefeldern sonst nur die Standardbreite. */
+.merlin-report__field input {
+	width: 100%;
+	box-sizing: border-box;
+}
+
 .merlin-report__field {
 	display: flex;
 	flex-direction: column;

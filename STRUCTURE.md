@@ -311,8 +311,7 @@ nextcloud/
 │   │   └── ContentFilterRepository.php   # Kern-Repository mit Ablage und Bundle-Orten der App (Logik im Kern, siehe unten)
 │   ├── Settings/             # Verwaltungs- und persönliche Einstellungen
 │   │   ├── AdminSection.php
-│   │   ├── AdminSettings.php
-│   │   ├── RetentionAdminSettings.php    # Admin: Löschfrist (eigener Abschnitt vor den Content-Filtern)
+│   │   ├── AdminSettings.php                # Admin: Löschfrist, Meldungen, Content-Filter (Tabs)
 │   │   ├── PersonalSection.php
 │   │   └── PersonalSettings.php
 │   ├── Listener/

@@ -5,16 +5,20 @@ declare(strict_types=1);
 namespace OCA\Merlin\Settings;
 
 use Merlin\Core\ContentFilter\ContentFilterSchema;
+use Merlin\Core\Service\ReportBackendSettings;
+use Merlin\Core\Service\RetentionService;
 use OCA\Merlin\AppInfo\Application;
 use OCA\Merlin\Service\ContentFilterRepository;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\IL10N;
+use OCP\IUserSession;
 use OCP\Settings\ISettings;
 use OCP\Util;
 
 /**
- * Verwaltungseinstellungen für Merlin: Pflege der Content-Filter.
+ * Verwaltungseinstellungen für Merlin: Löschfrist, Meldungs-Backend und
+ * Content-Filter als Tabs einer Seite (Administration.vue, wie standalone).
  *
  * Bewusst ISettings und nicht IDelegatedSettings: Die API dahinter
  * (ContentFilterController) verlässt sich auf den Admin-Default des
@@ -30,10 +34,17 @@ class AdminSettings implements ISettings {
 		private IL10N $l,
 		private IInitialState $initialState,
 		private ContentFilterRepository $repository,
+		private RetentionService $retentionService,
+		private ReportBackendSettings $reportBackend,
+		private IUserSession $userSession,
 	) {
 	}
 
 	public function getForm(): TemplateResponse {
+		$userId = $this->userSession->getUser()?->getUID() ?? '';
+		$this->initialState->provideInitialState('retentionAdmin', $this->retentionService->getAdminLimits());
+		$this->initialState->provideInitialState('reportAdmin', ['url' => $this->reportBackend->url($userId)]);
+
 		// Erststand mitgeben, damit die Oberfläche nicht erst nach einem
 		// Roundtrip die Filterliste zeigt. Kein storage-Block mehr: Custom-Filter
 		// liegen seit der DB-Umstellung in merlin_cfilter, nicht mehr in einem
@@ -60,6 +71,6 @@ class AdminSettings implements ISettings {
 	}
 
 	public function getName(): ?string {
-		return $this->l->t('Content filters');
+		return $this->l->t('Administration');
 	}
 }
