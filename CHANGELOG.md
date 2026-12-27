@@ -7,6 +7,9 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Changed
+- [standalone] The Docker image no longer limits the request body size (page
+  HTML sent by the browser extensions, previously 64 MB). INSTALLATION.md
+  explains how to remove the limit in nginx, Apache, ModSecurity and PHP.
 - Sidebar: the media type tabs use the underline style of the settings tabs,
   with icons and the name on the active tab only; "Add article" is a flat
   button; lines separate the views from the tags and
