@@ -55,6 +55,8 @@ namespace Merlin\RetentionServiceTest {
 
 		public function getInt(string $key, int $default = 0): int { return $this->app[$key] ?? $default; }
 		public function setInt(string $key, int $value): void { $this->app[$key] = $value; }
+		public function getString(string $key, ?string $default = null): ?string { return $default; }
+		public function setString(string $key, string $value): void {}
 		public function get(string $userId, string $section, string $key, string $default = ''): string { return $this->user["$userId/$section/$key"] ?? $default; }
 		public function set(string $userId, string $section, string $key, string $value): void { $this->user["$userId/$section/$key"] = $value; }
 	}

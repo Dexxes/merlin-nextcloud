@@ -6,6 +6,7 @@ namespace Merlin\Standalone\Controller;
 
 use Merlin\Core\Api\ApiRequest;
 use Merlin\Core\Api\ContentFilterApi;
+use Merlin\Core\Api\ReportApi;
 use Merlin\Core\Api\RetentionApi;
 use Merlin\Core\Port\UserSettings;
 use Merlin\Standalone\Auth\RegistrationService;
@@ -40,6 +41,7 @@ final class AppController {
 		private readonly UserRepository $users,
 		private readonly ContentFilterApi $contentFilters,
 		private readonly RetentionApi $retention,
+		private readonly ReportApi $report,
 		private readonly DailyJobs $dailyJobs,
 		private readonly RegistrationService $registration,
 	) {
@@ -129,6 +131,7 @@ final class AppController {
 				'inviteRequired' => $this->registration->requiresInvite(),
 			],
 			'retentionAdmin' => $this->retention->adminShow($apiRequest)->data,
+			'reportAdmin' => $this->report->adminShow($apiRequest)->data,
 			'contentFilters' => $this->contentFilters->index($apiRequest)->data,
 		]);
 	}

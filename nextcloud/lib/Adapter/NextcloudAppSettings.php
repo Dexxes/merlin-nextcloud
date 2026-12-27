@@ -24,4 +24,14 @@ class NextcloudAppSettings implements AppSettings {
 	public function setInt(string $key, int $value): void {
 		$this->appConfig->setValueInt(Application::APP_ID, $key, $value);
 	}
+
+	public function getString(string $key, ?string $default = null): ?string {
+		return $this->appConfig->hasKey(Application::APP_ID, $key)
+			? $this->appConfig->getValueString(Application::APP_ID, $key)
+			: $default;
+	}
+
+	public function setString(string $key, string $value): void {
+		$this->appConfig->setValueString(Application::APP_ID, $key, $value);
+	}
 }

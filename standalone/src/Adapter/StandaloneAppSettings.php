@@ -28,6 +28,14 @@ final class StandaloneAppSettings implements AppSettings {
 		$this->set(self::PREFIX . $key, (string) $value);
 	}
 
+	public function getString(string $key, ?string $default = null): ?string {
+		return $this->get(self::PREFIX . $key) ?? $default;
+	}
+
+	public function setString(string $key, string $value): void {
+		$this->set(self::PREFIX . $key, $value);
+	}
+
 	public function get(string $key): ?string {
 		$value = $this->db->fetchValue('SELECT value FROM *PREFIX*settings WHERE name = :name', ['name' => $key]);
 		return $value === null ? null : (string) $value;

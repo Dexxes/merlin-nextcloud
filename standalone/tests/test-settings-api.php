@@ -193,10 +193,21 @@ try {
 	echo "Meldungen\n";
 	[$status, $result] = $http('POST', '/api/report-backend/report', ['url' => 'https://example.org/a', 'comment' => 'x'], $bea);
 	check($status === 400 && $result === ['status' => 'unconfigured'], 'ohne Backend: 400 unconfigured', json_encode($result));
-	$http('PUT', '/api/settings', ['reportBackendUrl' => 'http://127.0.0.1:9/merlin-reports/'], $bea);
+	$http('PUT', '/api/settings', ['reportBackendUrl' => 'http://127.0.0.1:9/eigen/'], $bea);
+	[, $settings] = $http('GET', '/api/settings', null, $bea);
+	check(($settings['reportBackendUrl'] ?? null) === '', 'Nutzer setzen keine Meldungs-URL mehr');
+	[$status] = $http('PUT', '/api/admin/report-backend', ['url' => 'http://127.0.0.1:9/eigen/'], $bea);
+	check($status === 403, 'Meldungs-URL nur für Admins', (string) $status);
+	$withLogin = 'http://melder:geheim@127.0.0.1:9/merlin-reports/';
+	[$status, $result] = $http('PUT', '/api/admin/report-backend', ['url' => $withLogin], $admin);
+	check($status === 200 && $result === ['url' => $withLogin], 'Admin speichert die Meldungs-URL', json_encode($result));
+	[, $settings] = $http('GET', '/api/settings', null, $bea);
+	check(($settings['reportBackendUrl'] ?? '') === 'http://127.0.0.1:9/merlin-reports/', 'Nutzer sehen die URL ohne Zugangsdaten');
+	[, $settings] = $http('GET', '/api/settings', null, $admin);
+	check(($settings['reportBackendUrl'] ?? '') === $withLogin, 'Admins sehen die volle URL');
 	[$status, $result] = $http('POST', '/api/report-backend/report', ['url' => 'kein-link'], $bea);
 	check($status === 400 && $result['status'] === 'error', 'ungültiger Link: 400');
-	[$status, $result] = $http('GET', '/api/report-backend/ping?url=' . rawurlencode('http://127.0.0.1:9/'), null, $bea);
+	[$status, $result] = $http('GET', '/api/report-backend/ping?url=' . rawurlencode('http://127.0.0.1:9/'), null, $admin);
 	check($status === 200 && in_array($result['status'] ?? null, ['error', 'auth', 'ok'], true), 'Ping liefert einen Status', json_encode($result));
 
 	echo "Genios\n";

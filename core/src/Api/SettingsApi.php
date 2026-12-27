@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Merlin\Core\Api;
 
 use Merlin\Core\Port\UserSettings;
+use Merlin\Core\Service\ReportBackendSettings;
 use Merlin\Core\Service\RetentionPolicy;
 use Merlin\Core\Service\RetentionService;
 
@@ -30,7 +31,6 @@ final class SettingsApi {
 		// progressEdge ersetzt showProgress: 'left', 'right', 'top', 'bottom', 'off'
 		// 'off' bedeutet keinen Fortschrittsbalken; im Web-Reader wird immer bottom verwendet.
 		'progressEdge' => 'left',
-		'reportBackendUrl' => '', // URL des merlin-reports-Backends (z.B. https://cloud.example.com/merlin-reports/)
 		'accentColor' => '#FF3B30', // Akzentfarbe für Fortschrittsbalken (iOS/Android), siehe PreferencesStore
 		'excludedTagIds' => '[]', // JSON-Array von Tag-IDs, die aus der Artikelliste ausgeblendet werden (Pendant zu iOS/Android TagFilterSheet)
 		// Löschfrist archivierter Artikel in Tagen, 0 = so lange wie der Admin erlaubt
@@ -69,7 +69,6 @@ final class SettingsApi {
 		'saveProgress' => 'bool',
 		'resumeOnOpen' => 'bool',
 		'progressEdge' => 'string',
-		'reportBackendUrl' => 'string',
 		'accentColor' => 'string',
 		'excludedTagIds' => 'string', // bleibt JSON-Array-String; wird clientseitig geparst
 		'retentionDays' => 'int',
@@ -88,12 +87,13 @@ final class SettingsApi {
 	public function __construct(
 		private UserSettings $settings,
 		private RetentionService $retention,
+		private ReportBackendSettings $reportBackend,
 	) {
 	}
 
 	/**
-	 * GET /api/settings: alle Einstellungen, dazu nur lesend Admin-Maximum,
-	 * effektive Fristen und ob der einmalige Löschfrist-Hinweis fällig ist
+	 * GET /api/settings: alle Einstellungen, dazu nur lesend die
+	 * Meldungs-Backend-URL der Instanz, Admin-Maximum, effektive Fristen und ob der einmalige Löschfrist-Hinweis fällig ist
 	 * (werden beim PUT ignoriert, da sie nicht in DEFAULT_SETTINGS stehen).
 	 */
 	public function get(ApiRequest $request): ApiResult {
@@ -102,6 +102,7 @@ final class SettingsApi {
 		foreach (self::DEFAULT_SETTINGS as $key => $default) {
 			$settings[$key] = self::castForResponse($key, $this->settings->get($userId, self::SECTION, $key, $default));
 		}
+		$settings['reportBackendUrl'] = $this->reportBackend->urlForClient($userId);
 		$settings += $this->retention->getSettingsInfo($userId);
 		return ApiResult::json($settings);
 	}
@@ -134,6 +135,7 @@ final class SettingsApi {
 				$saved[$key] = self::castForResponse($key, $stored);
 			}
 		}
+		$saved['reportBackendUrl'] = $this->reportBackend->urlForClient($userId);
 		$saved += $this->retention->getSettingsInfo($userId);
 		return ApiResult::json(['success' => true, 'settings' => $saved]);
 	}

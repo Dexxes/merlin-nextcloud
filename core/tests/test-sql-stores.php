@@ -21,6 +21,7 @@ namespace Merlin\SqlStoresTest {
 
 	final class Users implements UserDirectory {
 		public function displayName(string $userId): string { return $userId === '1' ? 'Anna' : ''; }
+		public function isAdmin(string $userId): bool { return false; }
 	}
 }
 

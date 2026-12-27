@@ -28,4 +28,11 @@ final class StandaloneUserDirectory implements UserDirectory {
 			['id' => (int) $userId],
 		) ?? '');
 	}
+
+	public function isAdmin(string $userId): bool {
+		return ctype_digit($userId) && $this->db->fetchValue(
+			'SELECT role FROM *PREFIX*users WHERE id = :id',
+			['id' => (int) $userId],
+		) === 'admin';
+	}
 }
