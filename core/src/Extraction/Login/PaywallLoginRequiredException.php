@@ -14,6 +14,16 @@ namespace Merlin\Core\Extraction\Login;
  * Clients einen Login-Dialog aufbauen können - siehe PLATFORMS.md.
  */
 class PaywallLoginRequiredException extends \Exception {
+	/**
+	 * Überschrift, Anreißer, Bild & Co. der öffentlich sichtbaren Seite
+	 * (Schlüssel wie ContentExtractorService::extract(), ohne Artikeltext),
+	 * damit die Karte auch ohne Login wie ein Artikel aussieht. Leer, wenn
+	 * sich aus der Seite nichts lesen ließ.
+	 *
+	 * @var array<string,mixed>
+	 */
+	public array $preview = [];
+
 	public function __construct(
 		public readonly string $domain,
 		public readonly string $loginPage,

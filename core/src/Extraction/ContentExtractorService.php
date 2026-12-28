@@ -224,7 +224,15 @@ class ContentExtractorService {
 				return $this->buildPdfResult($url);
 			}
 
-			$this->assertNotPaywalled($url, $rawHtml);
+			try
+			{
+				$this->assertNotPaywalled($url, $rawHtml);
+			}
+			catch (PaywallLoginRequiredException $e)
+			{
+				$e->preview = $this->buildPaywallPreview($url, $rawHtml, $httpCharset);
+				throw $e;
+			}
 
 			return $this->processHtml($url, $rawHtml, $httpCharset, $trace);
 		}
@@ -251,6 +259,31 @@ class ContentExtractorService {
 			$this->logger->error('Failed to fetch article: ' . $e->getMessage(), ['url' => $url]);
 			throw new \Exception('Failed to fetch article: ' . $e->getMessage());
 		}
+	}
+
+	/**
+	 * Metadaten der öffentlichen Seite für einen Artikel, dessen Text erst nach
+	 * dem Abo-Login abrufbar ist. Der (gekürzte) Text selbst wird verworfen.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function buildPaywallPreview(string $url, string $rawHtml, ?string $httpCharset): array
+	{
+		try
+		{
+			$article = $this->processHtml($url, $rawHtml, $httpCharset);
+		}
+		catch (\Throwable $e)
+		{
+			// Die Vorschau ist Zugabe: der Login-Hinweis darf daran nicht scheitern.
+			$this->logger->info('ContentExtractor: no preview for paywalled page', ['url' => $url, 'exception' => $e]);
+			return [];
+		}
+
+		return array_intersect_key($article, array_flip([
+			'url', 'title', 'excerpt', 'author', 'authorUrl', 'authors', 'siteName',
+			'imageUrl', 'siteIconUrl', 'siteSubscribeUrl', 'publishedAt',
+		]));
 	}
 
 	/**

@@ -460,6 +460,7 @@ OC.L10N.register(
     "Stored: the URL of the article and your comment. Your name and account are not stored with it." : "Gespeichert werden: die URL des Artikels und dein Kommentar. Dein Name und dein Konto werden nicht mitgespeichert.",
     "Subscribe" : "Abo abschließen",
     "Subscribe URL" : "Abo-URL",
+    "Subscription" : "Abo",
     "Subscriptions" : "Abonnements",
     "Switch to dark mode" : "Zum dunklen Modus wechseln",
     "Switch to light mode" : "Zum hellen Modus wechseln",
