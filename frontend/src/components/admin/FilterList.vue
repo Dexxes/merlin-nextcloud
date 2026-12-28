@@ -45,7 +45,7 @@
 						id="merlin-new-domain"
 						v-model="newDomain"
 						type="text"
-						placeholder="beispiel.de oder *.beispiel.de">
+						:placeholder="t('merlin', 'example.com or *.example.com')">
 					<button type="submit" :disabled="!newDomain.trim()">
 						<Plus :size="18" />
 					</button>

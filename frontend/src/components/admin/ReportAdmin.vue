@@ -8,7 +8,7 @@
 	<div class="merlin-admin merlin-report">
 		<h2>{{ t('merlin', 'Reporting') }}</h2>
 		<p class="merlin-report__muted merlin-report__intro">
-			{{ t('merlin', 'Faulty rendered articles. Reports are anonymous.') }}
+			{{ t('merlin', 'Incorrectly displayed articles. Reports are anonymous.') }}
 		</p>
 
 		<div v-if="error" class="merlin-admin__error">
@@ -244,11 +244,11 @@ export default {
 				{
 					id: 'developers',
 					label: this.t('merlin', 'Send to the developers'),
-					hint: this.t('merlin', 'Goes to merlin.dexxes.de: address, comment and a random ID of this server'),
+					hint: this.t('merlin', 'Goes to merlin.dexxes.de: URL, comment and a random ID of this server'),
 				},
 				{
 					id: 'merlin',
-					label: this.t('merlin', 'Handle myself'),
+					label: this.t('merlin', 'Handle them myself'),
 					hint: this.t('merlin', 'Reports stay on this server'),
 				},
 			]
@@ -312,7 +312,7 @@ export default {
 			const messages = {
 				limit: this.t('merlin', 'The limit of 10 reports per hour is reached. The report waits and is sent later.'),
 				unreachable: this.t('merlin', 'The developers\' server is not reachable right now.'),
-				url: this.t('merlin', 'The address must start with http:// or https://.'),
+				url: this.t('merlin', 'The URL must start with http:// or https://.'),
 			}
 			return messages[e?.response?.data?.reason] || this.t('merlin', 'That did not work. Please try again.')
 		},

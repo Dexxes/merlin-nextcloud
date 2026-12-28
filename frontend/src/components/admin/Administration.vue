@@ -55,7 +55,7 @@ export default {
 		tabs() {
 			const tabs = [
 				{ id: 'users', label: this.t('merlin', 'Users'), icon: markRaw(AccountGroupOutline) },
-				{ id: 'retention', label: this.t('merlin', 'Retention'), icon: markRaw(ArchiveClockOutline) },
+				{ id: 'retention', label: this.t('merlin', 'Retention period'), icon: markRaw(ArchiveClockOutline) },
 				{ id: 'reports', label: this.t('merlin', 'Reporting'), icon: markRaw(AlertCircleOutline) },
 				{ id: 'filters', label: this.t('merlin', 'Content filters'), icon: markRaw(FilterCogOutline) },
 			]

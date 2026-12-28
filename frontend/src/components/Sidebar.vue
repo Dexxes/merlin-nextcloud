@@ -159,7 +159,7 @@
 
 				<!-- Empty state -->
 				<li v-if="tagQuery && filteredTags.length === 0" class="tags-empty">
-					{{ t('merlin', 'No tags matching "{query}"', { query: tagQuery }) }}
+					{{ t('merlin', 'No tags matching “{query}”', { query: tagQuery }) }}
 				</li>
 			</template>
 		</template>
@@ -483,7 +483,7 @@ export default {
 			const unreadLabel = {
 				pages: this.t('merlin', 'Unread'),
 				videos: this.t('merlin', 'Unwatched'),
-				audio: this.t('merlin', 'Not listened'),
+				audio: this.t('merlin', 'Unplayed'),
 				files: this.t('merlin', 'Not opened'),
 			}[group]
 			const unreadIcon = {
