@@ -23,7 +23,9 @@ declare(strict_types=1);
  * (Regex je Platzhalter), csrf true für Routen nur der Weboberfläche:
  * Nextcloud verlangt dort den requesttoken (kein #[NoCSRFRequired]), 'admin'
  * ist immer so. Reihenfolge zählt: feste Pfade
- * vor Platzhaltern (/api/articles/search vor /api/articles/{id}).
+ * vor Platzhaltern (/api/articles/search vor /api/articles/{id}). maxBody: größter
+ * Body einer öffentlichen Route im Standalone-Server (Vorgabe 1 MB; inbox wie
+ * ReportService::MAX_REQUEST_BYTES).
  *
  * Die Datei ist ein reines Array (::class braucht keinen Autoloader), damit
  * Nextcloud sie beim Lesen der Routen ohne die App laden kann.
@@ -179,7 +181,7 @@ return [
 
 	// Meldungen fehlerhaft dargestellter Artikel: annehmen, Lesen mit Token, Verwaltung
 	['name' => 'report#report', 'verb' => 'POST', 'url' => '/api/report-backend/report', 'handler' => [ReportApi::class, 'report'], 'access' => 'user', 'userRateLimit' => [20, 300]],
-	['name' => 'report#inbox', 'verb' => 'POST', 'url' => '/api/reports/inbox', 'handler' => [ReportApi::class, 'inbox'], 'access' => 'public', 'rateLimit' => [30, 3600]],
+	['name' => 'report#inbox', 'verb' => 'POST', 'url' => '/api/reports/inbox', 'handler' => [ReportApi::class, 'inbox'], 'access' => 'public', 'rateLimit' => [40, 86400], 'maxBody' => 30 * 1024 * 1024],
 	['name' => 'report#feed', 'verb' => 'GET', 'url' => '/api/reports', 'handler' => [ReportApi::class, 'feed'], 'access' => 'public', 'rateLimit' => [60, 300]],
 	['name' => 'reportAdmin#index', 'verb' => 'GET', 'url' => '/api/admin/reports', 'handler' => [ReportApi::class, 'adminIndex'], 'access' => 'admin'],
 	['name' => 'reportAdmin#update', 'verb' => 'PUT', 'url' => '/api/admin/reports/{id}', 'handler' => [ReportApi::class, 'adminUpdate'], 'access' => 'admin', 'requirements' => ['id' => '\d+']],

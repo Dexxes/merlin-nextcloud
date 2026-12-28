@@ -21,6 +21,9 @@ interface Throttler {
 	/** @param array<string, string> $metadata */
 	public function registerFailure(string $action, string $address, array $metadata = []): void;
 
-	/** Nach Erfolg: Fehlversuche dieser IP für die Aktion vergessen. */
+	/**
+	 * Nach Erfolg. Nextcloud: Fehlversuche dieser IP für die Aktion vergessen;
+	 * Standalone: nur diesen Versuch nicht mitzählen.
+	 */
 	public function reset(string $action, string $address, array $metadata = []): void;
 }

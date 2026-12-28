@@ -11,7 +11,16 @@ final class Request {
     /** @var array<string, string> */
     private array $routeParams = [];
 
-    private readonly array $jsonBody;
+    private ?array $decodedBody = null;
+
+    /** Gelesener Body, null solange ihn noch niemand brauchte. */
+    private ?string $body = null;
+
+    /** @var \Closure(?int): string|null liest den Body, höchstens so viele Bytes */
+    private ?\Closure $bodyReader = null;
+
+    /** Größter Body auf Routen ohne Anmeldung (siehe Routes). */
+    public const MAX_PUBLIC_BODY = 1024 * 1024;
 
     /** Vom jeweiligen Auth-Middleware gesetzt: die users-Zeile des angemeldeten Accounts. */
     private ?array $authUser = null;
@@ -24,13 +33,60 @@ final class Request {
         private readonly string $path,
         private readonly array $query,
         private readonly array $headers,
-        private readonly string $rawBody,
+        string|\Closure $rawBody,
         private readonly bool $isHttps = false,
         private readonly string $remoteAddress = '',
         private readonly bool $streamBody = false,
     ) {
-        $decoded = json_decode($this->rawBody, true);
-        $this->jsonBody = is_array($decoded) ? $decoded : [];
+        if ($rawBody instanceof \Closure) {
+            $this->bodyReader = $rawBody;
+        } else {
+            $this->body = $rawBody;
+        }
+    }
+
+    /**
+     * Liest den Body, wenn er höchstens $max Bytes groß ist. Sonst false, und
+     * es wurde nicht mehr als das gelesen.
+     */
+    public function limitBody(int $max): bool {
+        if ((int) $this->header('content-length') > $max) {
+            return false;
+        }
+        $body = $this->body ?? ($this->bodyReader)($max + 1);
+        if (strlen($body) > $max) {
+            return false;
+        }
+        $this->body = $body;
+        return true;
+    }
+
+    /** @return array<mixed> */
+    private function jsonBody(): array {
+        if ($this->decodedBody === null) {
+            $decoded = json_decode($this->rawBody(), true);
+            $this->decodedBody = is_array($decoded) ? $decoded : [];
+        }
+        return $this->decodedBody;
+    }
+
+    /**
+     * Kommt das Formular von einer fremden Seite? Moderne Browser sagen es mit
+     * Sec-Fetch-Site. Ohne den Header zählt Origin; "null" (unsere Seiten
+     * senden wegen Referrer-Policy no-referrer keinen) gilt nicht als fremd.
+     */
+    public function isCrossSite(): bool {
+        $site = $this->header('sec-fetch-site');
+        if ($site !== null) {
+            return !in_array($site, ['same-origin', 'none'], true);
+        }
+        $origin = $this->header('origin');
+        if ($origin === null || $origin === 'null') {
+            return false;
+        }
+        $host = (string) parse_url($origin, PHP_URL_HOST);
+        $port = parse_url($origin, PHP_URL_PORT);
+        return strcasecmp($port === null ? $host : "{$host}:{$port}", (string) $this->host()) !== 0;
     }
 
     /**
@@ -80,7 +136,8 @@ final class Request {
             $path,
             $_GET,
             $headers,
-            $streamBody ? '' : (string) file_get_contents('php://input'),
+            // Erst bei Bedarf: ohne Anmeldung liest eine geschützte Route nichts.
+            $streamBody ? '' : static fn (?int $max = null): string => (string) file_get_contents('php://input', false, null, 0, $max),
             ($_SERVER['HTTPS'] ?? '') !== ''
                 || ($_SERVER['SERVER_PORT'] ?? '') === '443'
                 || (self::forwardedHeadersTrusted($remote, $trustedProxies)
@@ -164,7 +221,7 @@ final class Request {
         } else {
             $stream = fopen('php://memory', 'w+b');
             if ($stream !== false) {
-                fwrite($stream, $this->rawBody);
+                fwrite($stream, $this->rawBody());
                 rewind($stream);
             }
         }
@@ -217,8 +274,9 @@ final class Request {
 
     /** Body-Feld: unterstützt sowohl JSON- als auch Form-Requests (letzteres für einfache HTML-Formulare). */
     public function input(string $name, ?string $default = null): ?string {
-        if (array_key_exists($name, $this->jsonBody)) {
-            return (string) $this->jsonBody[$name];
+        $json = $this->jsonBody();
+        if (array_key_exists($name, $json)) {
+            return (string) $json[$name];
         }
         if (isset($_POST[$name])) {
             return (string) $_POST[$name];
@@ -227,8 +285,9 @@ final class Request {
     }
 
     public function inputArray(string $name): array {
-        if (isset($this->jsonBody[$name]) && is_array($this->jsonBody[$name])) {
-            return $this->jsonBody[$name];
+        $json = $this->jsonBody();
+        if (isset($json[$name]) && is_array($json[$name])) {
+            return $json[$name];
         }
         return [];
     }
@@ -240,12 +299,13 @@ final class Request {
      * @return array<string, mixed>
      */
     public function params(): array {
-        $body = $this->jsonBody !== [] ? $this->jsonBody : $_POST;
+        $json = $this->jsonBody();
+        $body = $json !== [] ? $json : $_POST;
         return array_merge($this->query, $body, $this->routeParams);
     }
 
     public function rawBody(): string {
-        return $this->rawBody;
+        return $this->body ??= ($this->bodyReader)(null);
     }
 
     public function header(string $name): ?string {
