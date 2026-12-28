@@ -19,7 +19,7 @@ All notable changes to Merlin are documented here. Format based on
 
 ### Security
 - [standalone] Parallel requests no longer get past the brute-force delay, and
-  a login name is limited to 50 failed passwords per hour across all addresses.
+  a login name is limited to 10 failed passwords per hour across all addresses.
   Failed logins answer with status 401. IPv6 addresses are counted per /64.
 - [standalone] Without a login, requests are limited to 1 MB (report inbox:
   30 MB, also with a trailing slash), and protected routes no longer read the

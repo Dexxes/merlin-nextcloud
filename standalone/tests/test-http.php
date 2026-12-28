@@ -440,7 +440,7 @@ try {
 	// Bremse je Anmeldename, unabhängig von der IP.
 	$pdo->exec("DELETE FROM security_attempts");
 	$insert = $pdo->prepare("INSERT INTO security_attempts (action, address, created_at) VALUES ('login_account', ?, ?)");
-	for ($i = 0; $i < 50; $i++) {
+	for ($i = 0; $i < 10; $i++) {
 		$insert->execute([hash('sha256', 'bea'), time()]);
 	}
 	[$status] = $http('POST', '/login', null, [], ['username' => 'Bea', 'password' => 'passwort1']);

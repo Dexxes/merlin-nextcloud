@@ -37,9 +37,9 @@ final class PageController {
 
     /**
      * So viele Fehlversuche je Anmeldename und Stunde, von allen IPs zusammen.
-     * Hoch genug, dass sich ein Konto nicht nebenbei aussperren lässt.
+     * Ein paar Tippfehler sperren noch nicht aus.
      */
-    private const ACCOUNT_FAILURES_PER_HOUR = 50;
+    private const ACCOUNT_FAILURES_PER_HOUR = 10;
 
     /**
      * Hash eines zufälligen Passworts: unbekannte Anmeldenamen brauchen so
