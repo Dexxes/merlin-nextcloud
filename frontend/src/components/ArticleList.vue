@@ -111,7 +111,7 @@ export default {
 		},
 		emptyTitle() {
 			if (this.searchQuery.trim()) {
-				return t('merlin', 'No results for "{query}"', { query: this.searchQuery.trim() })
+				return t('merlin', 'No results for “{query}”', { query: this.searchQuery.trim() })
 			}
 			if (this.filterCategory && this.filterCategory.startsWith('videos-')) {
 				return t('merlin', 'No videos yet')

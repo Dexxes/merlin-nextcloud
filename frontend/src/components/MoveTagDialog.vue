@@ -5,8 +5,8 @@
 		@close="$emit('close', undefined)">
 		<p class="move-tag__intro">
 			{{ hasSubTags
-				? t('merlin', 'Move "{name}" with its sub-tags below:', { name: tag.name })
-				: t('merlin', 'Move "{name}" below:', { name: tag.name }) }}
+				? t('merlin', 'Move “{name}” with its sub-tags below:', { name: tag.name })
+				: t('merlin', 'Move “{name}” below:', { name: tag.name }) }}
 		</p>
 		<ul class="move-tag__list" role="listbox" :aria-label="t('merlin', 'New parent tag')">
 			<li role="option"

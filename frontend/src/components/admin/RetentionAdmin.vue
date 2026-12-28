@@ -1,6 +1,6 @@
 <template>
 	<div class="merlin-admin merlin-retention">
-		<h2>{{ t('merlin', 'Retention') }}</h2>
+		<h2>{{ t('merlin', 'Retention period') }}</h2>
 		<p class="merlin-admin__intro">
 			{{ t('merlin', 'Archived articles are deleted automatically once they have been in the archive longer than the period set here. Articles that are not archived are never deleted. Users can choose a shorter period for themselves. 0 means no limit.') }}
 		</p>
@@ -126,7 +126,7 @@ export default {
 				this.days = result.days
 				this.favoritesDays = result.favoritesDays
 				this.pendingCount = null
-				this.notice = this.t('merlin', 'Retention saved')
+				this.notice = this.t('merlin', 'Retention period saved')
 			} catch (e) {
 				this.error = this.t('merlin', 'Could not save the retention period.')
 			} finally {

@@ -113,7 +113,7 @@ export default {
 
 	computed: {
 		invalidUsername() {
-			return this.t('merlin', 'Usernames can have up to 64 letters, digits, spaces and . _ - @')
+			return this.t('merlin', 'Usernames can have up to 64 characters: letters, digits, spaces and . _ - @')
 		},
 		summary() {
 			const off = this.users.filter((user) => !user.isActive).length

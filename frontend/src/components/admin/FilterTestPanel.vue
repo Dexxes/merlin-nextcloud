@@ -2,7 +2,7 @@
 	<section class="test-panel">
 		<h4>{{ t('merlin', 'Test run') }}</h4>
 		<p class="test-panel__hint">
-			{{ t('merlin', 'Fetches an article of this website with the rules currently shown — including unsaved changes — and reports how many elements each rule matched. Nothing is saved.') }}
+			{{ t('merlin', 'Fetches an article of this website with the rules currently shown — including your unsaved changes — and reports how many elements each rule matched. Nothing is saved.') }}
 		</p>
 
 		<form class="test-panel__form" @submit.prevent="run">
