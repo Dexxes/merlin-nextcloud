@@ -134,7 +134,11 @@ try {
 	check($status === 404, 'Login Flow v2: poll vor dem Login 404');
 	$flowPath = substr($loginUrl, strlen($base));
 	[$status, , $body] = $http('POST', $flowPath, null, [], ['username' => 'admin', 'password' => 'falsch']);
-	check($status === 200 && str_contains($body, 'class="error"'), 'Login Flow v2: falsches Passwort');
+	check($status === 401 && str_contains($body, 'class="error"'), 'Login Flow v2: falsches Passwort');
+	[$status, , $body] = $http('GET', $flowPath);
+	check($status === 200 && str_contains($body, '127.0.0.1'), 'Login Flow: Seite nennt die Adresse, die ihn gestartet hat');
+	[$status] = $http('POST', $flowPath, null, ['Sec-Fetch-Site' => 'cross-site'], ['username' => 'admin', 'password' => 'geheim123']);
+	check($status === 403, 'Login Flow: fremdes Formular abgewiesen', (string) $status);
 	[$status, , $body] = $http('POST', $flowPath, null, [], ['username' => 'admin', 'password' => 'geheim123']);
 	check($status === 200 && str_contains($body, 'class="success"'), 'Login Flow v2: Formular');
 	[$status, $result] = $http('POST', '/login/v2/poll', ['token' => $flow['poll']['token'] ?? '']);
@@ -296,12 +300,35 @@ try {
 	// Sicherheits-Header der HTML-Seiten.
 	$failedBefore = (int) $pdo->query("SELECT COUNT(*) FROM security_attempts WHERE action = 'throttle:merlin_login'")->fetchColumn();
 	[$status, , $body] = $http('POST', '/login', null, [], ['username' => 'admin', 'password' => 'falsch'], $dir . '/cookies4.txt');
-	check($status === 200 && str_contains($body, 'class="error"'), 'falsches Passwort: Login-Seite mit Fehler');
+	check($status === 401 && str_contains($body, 'class="error"'), 'falsches Passwort: Login-Seite mit Fehler (401)');
 	$http('POST', '/login', null, [], ['username' => 'gibt-es-nicht', 'password' => 'falsch'], $dir . '/cookies4.txt');
 	$failed = (int) $pdo->query("SELECT COUNT(*) FROM security_attempts WHERE action = 'throttle:merlin_login'")->fetchColumn();
 	check($failed === $failedBefore + 2, 'Fehlversuche (auch unbekannter Name) für die Bremse gemerkt', "{$failedBefore} -> {$failed}");
 	[, , , $headers] = $http('GET', '/login');
 	check(($headers['x-frame-options'] ?? '') === 'DENY' && str_contains($headers['content-security-policy'] ?? '', "frame-ancestors 'none'"), 'Login-Seite nicht einbettbar');
+
+	// Login-CSRF: fremde Seiten dürfen den Browser nicht einloggen.
+	$good = ['username' => 'admin', 'password' => 'geheim123'];
+	foreach ([['Sec-Fetch-Site' => 'cross-site'], ['Sec-Fetch-Site' => 'same-site'], ['Origin' => 'https://evil.example']] as $foreign) {
+		[$status, , , $headers] = $http('POST', '/login', null, $foreign, $good, $dir . '/cookies-csrf.txt');
+		check($status === 403 && !isset($headers['location']), 'fremdes Login-Formular abgewiesen: ' . implode(' ', $foreign), (string) $status);
+	}
+	foreach ([['Sec-Fetch-Site' => 'same-origin', 'Origin' => 'null'], ['Origin' => $base]] as $own) {
+		[$status] = $http('POST', '/login', null, $own, $good, $dir . '/cookies-own.txt');
+		check($status === 303, 'eigenes Login-Formular: ' . implode(' ', $own), (string) $status);
+	}
+
+	// Größe: ohne Anmeldung höchstens 1 MB, geschützte Routen prüfen zuerst
+	// die Anmeldung.
+	$big = str_repeat('a', 1024 * 1024 + 1);
+	foreach (['/login', '/login/v2/poll', '/password/reset'] as $path) {
+		[$status] = $http('POST', $path, ['x' => $big]);
+		check($status === 413, "zu große Anfrage ohne Anmeldung: {$path}", (string) $status);
+	}
+	[$status] = $http('POST', '/api/articles', ['x' => $big]);
+	check($status === 401, 'geschützte Route ohne Anmeldung: 401', (string) $status);
+	[$status] = $http('POST', '/api/reports/inbox/', ['x' => $big]);
+	check($status !== 413, 'Briefkasten behält seine eigene Grenze', (string) $status);
 
 	[$status, , $body, $headers] = $http('GET', '/img/x-preview.png');
 	check($status === 200 && ($headers['content-type'] ?? '') === 'image/png' && strlen($body) > 100, 'Bild aus nextcloud/img unter /img/');
@@ -317,11 +344,16 @@ try {
 	$http('POST', '/login', null, [], ['username' => 'admin', 'password' => 'geheim123'], $oldJar);
 	[$status] = $http('GET', '/account', null, [], null, $oldJar);
 	check($status === $appStatus, 'Admin-Session vor dem Reset');
+	$olderToken = bin2hex(random_bytes(16));
+	$pdo->prepare('INSERT INTO password_reset_tokens (user_id, token_hash, created_at, expires_at) VALUES (1, ?, ?, ?)')
+		->execute([hash('sha256', $olderToken), gmdate('c'), gmdate('c', time() + 600)]);
 	$resetToken = bin2hex(random_bytes(16));
 	$pdo->prepare('INSERT INTO password_reset_tokens (user_id, token_hash, created_at, expires_at) VALUES (1, ?, ?, ?)')
 		->execute([hash('sha256', $resetToken), gmdate('c'), gmdate('c', time() + 600)]);
 	[$status, , , $headers] = $http('POST', '/password/reset', null, [], ['token' => $resetToken, 'password' => 'neues-passwort-1']);
 	check($status === 303 && str_ends_with($headers['location'] ?? '', '/login'), 'Passwort zurückgesetzt');
+	[$status, , $body] = $http('POST', '/password/reset', null, [], ['token' => $olderToken, 'password' => 'fremdes-passwort-1']);
+	check($status === 200 && str_contains($body, 'class="error"'), 'älterer Reset-Link verfällt mit', (string) $status);
 	[$status, , , $headers] = $http('GET', '/account', null, [], null, $oldJar);
 	check($status === 303 && str_ends_with($headers['location'] ?? '', '/login?return=%2Faccount'), 'alte Session nach dem Reset abgemeldet');
 	[$status] = $http('GET', '/account/tokens', null, [], null, $oldJar);
@@ -404,6 +436,37 @@ try {
 	[$status, , $body, $headers] = $http('POST', '/login', null, [], ['username' => 'admin', 'password' => 'falsch']);
 	check($status === 429 && (int) ($headers['retry-after'] ?? 0) > 0 && str_contains($body, 'class="error"') && microtime(true) - $started < 2,
 		'Login-Bremse: 429 mit Retry-After ohne langes Warten', $status . ' ' . json_encode($headers));
+
+	// Bremse je Anmeldename, unabhängig von der IP.
+	$pdo->exec("DELETE FROM security_attempts");
+	$insert = $pdo->prepare("INSERT INTO security_attempts (action, address, created_at) VALUES ('login_account', ?, ?)");
+	for ($i = 0; $i < 10; $i++) {
+		$insert->execute([hash('sha256', 'bea'), time()]);
+	}
+	[$status] = $http('POST', '/login', null, [], ['username' => 'Bea', 'password' => 'passwort1']);
+	check($status === 429, 'zu viele Fehlversuche für einen Namen: 429', (string) $status);
+	check((int) $pdo->query("SELECT COUNT(*) FROM security_attempts WHERE action = 'throttle:merlin_login'")->fetchColumn() === 0, 'und zählt nicht gegen die IP');
+
+	// Gleichzeitige Versuche: jeder ist schon eingetragen, bevor das Passwort
+	// geprüft ist, die nächsten sehen ihn also.
+	$pdo->exec("DELETE FROM security_attempts");
+	$log = new \Merlin\Standalone\Security\AttemptLog(\Merlin\Standalone\Db\Sqlite::open($dir . '/merlin.sqlite'));
+	$passed = 0;
+	for ($i = 0; $i < 30; $i++) {
+		try {
+			(new \Merlin\Standalone\Adapter\SqlThrottler($log))->sleepDelay('parallel', '192.0.2.1');
+			$passed++;
+		} catch (\Merlin\Core\Port\ThrottledException) {
+		}
+	}
+	check($passed === 5, 'von 30 gleichzeitigen Versuchen kommen 5 durch', (string) $passed);
+	$ok = new \Merlin\Standalone\Adapter\SqlThrottler($log);
+	$ok->sleepDelay('erfolg', '192.0.2.2');
+	$ok->reset('erfolg', '192.0.2.2');
+	check($log->count('throttle:erfolg', '192.0.2.2', 60) === 0, 'ein erfolgreicher Versuch zählt nicht');
+	check(\Merlin\Standalone\Security\AttemptLog::key('2001:db8:1:2:3:4:5:6') === '2001:db8:1:2::/64'
+		&& \Merlin\Standalone\Security\AttemptLog::key('::ffff:192.0.2.7') === '192.0.2.7'
+		&& \Merlin\Standalone\Security\AttemptLog::key('192.0.2.7') === '192.0.2.7', 'IPv6 zählt je /64');
 
 	$log = (string) @file_get_contents($dir . '/merlin.log');
 	check(!str_contains($log, 'ERROR'), 'keine Fehler im Log', $log);

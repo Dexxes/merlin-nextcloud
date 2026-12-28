@@ -16,16 +16,20 @@ final class LoginFlowRepository {
     public function __construct(private readonly PDO $db) {
     }
 
-    /** @param string|null $clientName User-Agent beim Start, für die Anmeldeseite */
-    public function create(string $flowToken, string $pollToken, string $expiresAt, ?string $clientName = null): void {
+    /**
+     * @param string|null $clientName User-Agent beim Start, für die Anmeldeseite
+     * @param string $clientAddress IP beim Start, ebenfalls nur für die Anmeldeseite
+     */
+    public function create(string $flowToken, string $pollToken, string $expiresAt, ?string $clientName = null, string $clientAddress = ''): void {
         $stmt = $this->db->prepare(
-            'INSERT INTO login_flow_tokens (flow_token, poll_token, client_name, created_at, expires_at)
-             VALUES (:flow_token, :poll_token, :client_name, :created_at, :expires_at)'
+            'INSERT INTO login_flow_tokens (flow_token, poll_token, client_name, client_address, created_at, expires_at)
+             VALUES (:flow_token, :poll_token, :client_name, :client_address, :created_at, :expires_at)'
         );
         $stmt->execute([
             'flow_token' => $flowToken,
             'poll_token' => $pollToken,
             'client_name' => $clientName,
+            'client_address' => $clientAddress,
             'created_at' => gmdate('c'),
             'expires_at' => $expiresAt,
         ]);

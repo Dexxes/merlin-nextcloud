@@ -62,7 +62,8 @@ final class PasswordResetService {
 
         $userId = (int) $resetToken['user_id'];
         $this->users->updatePassword($userId, $this->hasher->hash($newPassword));
-        $this->resetTokens->markUsed((int) $resetToken['id']);
+        // Auch ältere, noch nicht benutzte Links verfallen.
+        $this->resetTokens->deleteForUser($userId);
         // Ein zurückgesetztes Passwort deutet auf ein kompromittiertes Konto
         // hin - alle bestehenden API-Tokens (Basic-Auth-Zugänge der Clients)
         // werden deshalb ebenfalls entwertet, nicht nur die Web-Session.

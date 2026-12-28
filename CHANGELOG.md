@@ -17,6 +17,20 @@ All notable changes to Merlin are documented here. Format based on
   `tts_url`); optional lines in `standalone/docker-compose.yml` connect the
   container to merlin-tts.
 
+### Security
+- [standalone] Parallel requests no longer get past the brute-force delay, and
+  a login name is limited to 10 failed passwords per hour across all addresses.
+  Failed logins answer with status 401. IPv6 addresses are counted per /64.
+- [standalone] Without a login, requests are limited to 1 MB (report inbox:
+  30 MB, also with a trailing slash), and protected routes no longer read the
+  body before checking the login.
+- [standalone] A password reset invalidates all other reset links.
+- [standalone] Other websites can no longer sign the browser in (login CSRF).
+- [standalone] The login flow page shows which address started the connection
+  and how long ago (migration `013_login_flow_client_address.sql`).
+- The report inbox accepts at most 40 reports per day and address instead of
+  30 per hour, so new instance IDs no longer get around the limit.
+
 ### Fixed
 - [standalone] IDs of deleted accounts are no longer given to new accounts
   (migration `012_user_ids.sql`); a browser session of a deleted account could

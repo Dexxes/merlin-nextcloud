@@ -42,9 +42,4 @@ final class PasswordResetRepository {
     public function deleteForUser(int $userId): void {
         $this->db->prepare('DELETE FROM password_reset_tokens WHERE user_id = :user_id')->execute(['user_id' => $userId]);
     }
-
-    public function markUsed(int $id): void {
-        $stmt = $this->db->prepare('UPDATE password_reset_tokens SET used_at = :now WHERE id = :id');
-        $stmt->execute(['now' => gmdate('c'), 'id' => $id]);
-    }
 }

@@ -10,6 +10,10 @@ include __DIR__ . '/partials/header.php';
 <?php else: ?>
     <p class="muted"><?= $e($t->t('loginFlow.hint')) ?></p>
     <p><?= $e($t->t('loginFlow.client')) ?> <strong><?= $e((string) (($clientName ?? '') !== '' ? $clientName : $t->t('loginFlow.unknownClient'))) ?></strong></p>
+    <?php if (($startedFrom ?? '') !== ''): ?>
+        <p class="muted"><?= $e($t->t('loginFlow.started', ['address' => $startedFrom, 'minutes' => $startedMinutes])) ?><br>
+        <?= $e($t->t('loginFlow.yourAddress', ['address' => $yourAddress])) ?></p>
+    <?php endif; ?>
     <p class="warning"><?= $e($t->t('loginFlow.warning')) ?></p>
     <?php if (!empty($error)): ?>
         <p class="error" role="alert"><?= $e($error) ?></p>

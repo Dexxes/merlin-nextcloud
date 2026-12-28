@@ -19,6 +19,7 @@ use Merlin\Standalone\Http\Request;
 use Merlin\Standalone\Http\Response;
 use Merlin\Standalone\I18n\LocaleResolver;
 use Merlin\Standalone\I18n\Translator;
+use Merlin\Standalone\Security\AttemptLog;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -33,6 +34,12 @@ final class PageController {
 
     /** Throttler-Aktion für Passwortprüfungen (Login und Login Flow), je IP. */
     public const THROTTLE_LOGIN = 'merlin_login';
+
+    /**
+     * So viele Fehlversuche je Anmeldename und Stunde, von allen IPs zusammen.
+     * Ein paar Tippfehler sperren noch nicht aus.
+     */
+    private const ACCOUNT_FAILURES_PER_HOUR = 10;
 
     /**
      * Hash eines zufälligen Passworts: unbekannte Anmeldenamen brauchen so
@@ -65,6 +72,7 @@ final class PageController {
         private readonly LoginFlowController $loginFlowApi,
         private readonly RegistrationService $registration,
         private readonly LoggerInterface $logger,
+        private readonly AttemptLog $attempts,
     ) {
     }
 
@@ -84,13 +92,20 @@ final class PageController {
         $return = self::safeReturn($request->input('return'));
         $t = $this->translator($request);
 
+        // Login-CSRF: eine fremde Seite darf den Browser nicht in ein Konto
+        // ihrer Wahl einloggen.
+        if ($request->isCrossSite()) {
+            return $this->render('login', $request, ['return' => $return], [], 403);
+        }
+
         try {
             $user = $this->checkPassword($request, $username, $password);
         } catch (ThrottledException $e) {
             return $this->throttled('login', $request, $e, ['return' => $return]);
         }
         if ($user === null) {
-            return $this->render('login', $request, ['error' => $t->t('login.invalidCredentials'), 'return' => $return]);
+            // 401, damit auch fail2ban und Co. Fehlversuche sehen.
+            return $this->render('login', $request, ['error' => $t->t('login.invalidCredentials'), 'return' => $return], [], 401);
         }
         if (!(bool) $user['is_active']) {
             return $this->render('login', $request, ['error' => $t->t('login.accountDisabled'), 'return' => $return]);
@@ -272,7 +287,24 @@ final class PageController {
             return $this->render('login_flow', $request, ['state' => 'done']);
         }
 
-        return $this->render('login_flow', $request, ['state' => 'form', 'flowToken' => $flowToken, 'clientName' => $flow['client_name'] ?? null]);
+        return $this->render('login_flow', $request, ['state' => 'form', 'flowToken' => $flowToken] + $this->flowDetails($request, $flow));
+    }
+
+    /**
+     * Wer den Login Flow gestartet hat: der Name ist frei wählbar (User-Agent),
+     * Adresse und Alter dagegen nicht.
+     *
+     * @param array<string, mixed> $flow
+     * @return array<string, mixed>
+     */
+    private function flowDetails(Request $request, array $flow): array {
+        $started = strtotime((string) $flow['created_at']);
+        return [
+            'clientName' => $flow['client_name'] ?? null,
+            'startedFrom' => (string) ($flow['client_address'] ?? ''),
+            'startedMinutes' => $started === false ? 0 : max(0, intdiv(time() - $started, 60)),
+            'yourAddress' => $request->remoteAddress(),
+        ];
     }
 
     public function loginFlowSubmit(Request $request): Response {
@@ -286,31 +318,22 @@ final class PageController {
         $username = (string) $request->input('username', '');
         $password = (string) $request->input('password', '');
         $t = $this->translator($request);
+        $form = ['state' => 'form', 'flowToken' => $flowToken] + $this->flowDetails($request, $flow);
+
+        if ($request->isCrossSite()) {
+            return $this->render('login_flow', $request, $form, [], 403);
+        }
 
         try {
             $user = $this->checkPassword($request, $username, $password);
         } catch (ThrottledException $e) {
-            return $this->throttled('login_flow', $request, $e, [
-                'state' => 'form',
-                'flowToken' => $flowToken,
-                'clientName' => $flow['client_name'] ?? null,
-            ]);
+            return $this->throttled('login_flow', $request, $e, $form);
         }
         if ($user === null) {
-            return $this->render('login_flow', $request, [
-                'state' => 'form',
-                'flowToken' => $flowToken,
-                'clientName' => $flow['client_name'] ?? null,
-                'error' => $t->t('login.invalidCredentials'),
-            ]);
+            return $this->render('login_flow', $request, $form + ['error' => $t->t('login.invalidCredentials')], [], 401);
         }
         if (!(bool) $user['is_active']) {
-            return $this->render('login_flow', $request, [
-                'state' => 'form',
-                'flowToken' => $flowToken,
-                'clientName' => $flow['client_name'] ?? null,
-                'error' => $t->t('login.accountDisabled'),
-            ]);
+            return $this->render('login_flow', $request, $form + ['error' => $t->t('login.accountDisabled')]);
         }
 
         $client = trim((string) ($flow['client_name'] ?? ''));
@@ -336,12 +359,28 @@ final class PageController {
     private function checkPassword(Request $request, string $username, string $password): ?array {
         $address = $request->remoteAddress();
         $this->throttler->sleepDelay(self::THROTTLE_LOGIN, $address);
+
+        // Zweite Bremse je Anmeldename, gegen Raten über viele IPs. Erst
+        // eintragen, dann zählen (wie SqlThrottler). Auch unbekannte Namen
+        // zählen, die Antwort verrät also keine Konten.
+        $account = hash('sha256', mb_strtolower($username));
+        $attempt = $this->attempts->record('login_account', $account);
+        [$failures] = $this->attempts->before($attempt, 'login_account', $account, 3600);
+        if ($failures >= self::ACCOUNT_FAILURES_PER_HOUR) {
+            $this->attempts->remove($attempt);
+            // Die Anfrage zählt auch nicht gegen die IP.
+            $this->throttler->reset(self::THROTTLE_LOGIN, $address);
+            throw new ThrottledException(3600);
+        }
+
         $user = $username === '' ? null : $this->users->findByUsername($username);
         $valid = $this->hasher->verify($password, $user['password_hash'] ?? self::DUMMY_HASH);
         if ($user === null || !$valid) {
             $this->throttler->registerFailure(self::THROTTLE_LOGIN, $address);
             return null;
         }
+        $this->attempts->remove($attempt);
+        $this->throttler->reset(self::THROTTLE_LOGIN, $address);
         return $user;
     }
 
