@@ -19,14 +19,6 @@
 			{{ t('merlin', 'Page unavailable') }}
 		</div>
 
-		<!-- requiresLoginDomain/isPaywalled: Extractor ist auf eine Paywall
-			 gestoßen (siehe Article.php-Docblock), analog zum Schloss-Icon in
-			 ArticleRowView/ArticleCardView (iOS). -->
-		<div v-else-if="article.requiresLoginDomain || article.isPaywalled" class="article-paywall-badge">
-			<Lock :size="12" />
-			{{ t('merlin', 'Paywall') }}
-		</div>
-
 		<div class="article-image">
 			<img
 				ref="heroImage"
@@ -45,6 +37,13 @@
 			<span v-if="isMarkedArchived" class="article-archived-badge">
 				<ArchiveArrowDown :size="14" />
 				{{ t('merlin', 'Archived') }}
+			</span>
+			<!-- requiresLoginDomain/isPaywalled: Extractor ist auf eine Paywall
+				 gestoßen (siehe Article.php-Docblock). Plakette oben rechts,
+				 gegenüber der Archiv-Plakette. -->
+			<span v-if="isPaywalled" class="article-paywall-badge">
+				<Lock :size="12" />
+				{{ t('merlin', 'Subscription') }}
 			</span>
 			<!-- Lese-Fortschrittsbalken, analog zur Karten-Anzeige in den Mobile-Apps;
 			     Farbe kommt aus den Settings (accentColor), wie bei iOS/Android -->
@@ -411,6 +410,11 @@ export default {
 	},
 
 	computed: {
+		isPaywalled() {
+			return !this.article.isProcessing && !this.article.unsupportedSiteDomain
+				&& !!(this.article.requiresLoginDomain || this.article.isPaywalled)
+		},
+
 		isMarkedArchived() {
 			return this.showArchivedState && !!this.article.isArchived
 		},
@@ -677,6 +681,27 @@ export default {
 	display: flex;
 }
 
+/* Abo-Plakette. Feste Farben statt --color-warning, das im Standard-Theme ein
+   blasses Gelb ist. */
+.article-paywall-badge {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 10px;
+	font-size: 12px;
+	font-weight: 700;
+	color: #241a00;
+	background: #f5c451;
+	border-radius: var(--border-radius-pill, 12px);
+}
+
+.article-paywall-badge .material-design-icon {
+	display: flex;
+}
+
 /* Small badge shown at the top of a card while content is being extracted */
 .article-processing-badge {
 	display: flex;
@@ -718,26 +743,6 @@ export default {
 	background: #8a5300;
 	border-radius: var(--border-radius-large) var(--border-radius-large) 0 0;
 }
-
-/* Small badge shown at the top of a card whose article text is incomplete
-   because the source site sits behind a paywall (requiresLoginDomain /
-   isPaywalled - see Article model docblock). Same fixed-color reasoning as
-   the unsupported badge above; a distinct amber tone keeps the two apart. */
-.article-paywall-badge {
-	display: flex;
-	align-items: center;
-	gap: 4px;
-	padding: 4px 10px;
-	font-size: 11px;
-	color: #fff;
-	background: #b45309;
-	border-radius: var(--border-radius-large) var(--border-radius-large) 0 0;
-}
-
-.article-paywall-badge .material-design-icon {
-	display: flex;
-}
-
 
 .article-image {
 	width: 100%;

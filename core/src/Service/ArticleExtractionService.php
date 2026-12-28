@@ -87,6 +87,7 @@ final class ArticleExtractionService {
 			$this->finish($articleId, $userId, static function (Article $a) use ($e): void {
 				$a->setRequiresLoginDomain($e->domain);
 				$a->setRequiresLoginPage($e->loginPage);
+				self::applyPreview($a, $e->preview);
 			});
 		} catch (UnsupportedSiteException $e) {
 			// Domain steht in $unsupported.xml: Hinweis statt „Erneut versuchen“.
@@ -97,6 +98,24 @@ final class ArticleExtractionService {
 			// Fehlgeschlagen (der Extraktor protokolliert selbst): Spinner beenden.
 			$this->finish($articleId, $userId, static function (): void {
 			});
+		}
+	}
+
+	/** Was die öffentliche Seite hergibt; leere Werte überschreiben nichts. */
+	private static function applyPreview(Article $a, array $preview): void {
+		$setters = [
+			'url' => 'setUrl', 'title' => 'setTitle', 'excerpt' => 'setExcerpt',
+			'author' => 'setAuthor', 'authorUrl' => 'setAuthorUrl', 'siteName' => 'setSiteName',
+			'imageUrl' => 'setImageUrl', 'siteIconUrl' => 'setSiteIconUrl',
+			'siteSubscribeUrl' => 'setSiteSubscribeUrl', 'publishedAt' => 'setPublishedAt',
+		];
+		foreach ($setters as $key => $setter) {
+			if (!empty($preview[$key])) {
+				$a->$setter($preview[$key]);
+			}
+		}
+		if (!empty($preview['authors'])) {
+			$a->setAuthors(Article::encodeAuthors($preview['authors']));
 		}
 	}
 

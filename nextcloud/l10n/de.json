@@ -425,6 +425,7 @@
         "Store your own subscription login for supported paywalled websites (like Tagesspiegel Plus) so Merlin can save the full article instead of the paywalled excerpt. Your password is stored encrypted and only used to log in on your behalf.": "Für Websites mit Paywall (z. B. Tagesspiegel Plus): eigene Zugangsdaten hinterlegen, damit Merlin auch bezahlpflichtige Artikel vollständig speichern kann. Das Passwort wird verschlüsselt gespeichert und nur zum Einloggen verwendet.",
         "Stored: the address of the article and your comment. Your name and account are not stored with it.": "Gespeichert werden: die Adresse des Artikels und dein Kommentar. Dein Name und dein Konto werden nicht mitgespeichert.",
         "Subscribe": "Abo abschließen",
+        "Subscription": "Abo",
         "Subscriptions": "Abos",
         "Switch to dark mode": "Zum dunklen Modus wechseln",
         "Switch to light mode": "Zum hellen Modus wechseln",
