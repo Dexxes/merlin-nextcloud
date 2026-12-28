@@ -94,6 +94,7 @@ final class AccountController {
             // Nicht 401: die Weboberfläche hielte das für eine abgelaufene Sitzung.
             return Response::json(['error' => 'wrong password'], 403);
         }
+        $this->throttler->reset(PageController::THROTTLE_LOGIN, $address);
         return $user;
     }
 

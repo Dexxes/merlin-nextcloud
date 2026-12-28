@@ -62,7 +62,7 @@ final class LoginFlowController {
         $flowToken = bin2hex(random_bytes(32));
         $pollToken = bin2hex(random_bytes(32));
         $expiresAt = gmdate('c', time() + self::TTL_SECONDS);
-        $this->flows->create($flowToken, $pollToken, $expiresAt, self::clientName($request));
+        $this->flows->create($flowToken, $pollToken, $expiresAt, self::clientName($request), $request->remoteAddress());
 
         $base = $this->baseUrl($request);
 

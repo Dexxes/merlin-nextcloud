@@ -41,6 +41,11 @@ final class Routes {
 		$auth = [$authOnly, $csrf];
 		$adminOnly = $app->get(AdminOnlyMiddleware::class)->handle(...);
 		$rateLimit = $app->get(RateLimitMiddleware::class);
+		// Ohne Anmeldung nur kleine Anfragen; angemeldet bleibt die Größe frei
+		// (ganze Seiten beim Speichern, Uploads).
+		$limit = static fn (int $max = Request::MAX_PUBLIC_BODY): \Closure => static fn (Request $request): ?Response
+			=> $request->limitBody($max) ? null : Response::json(['error' => 'Request too large'], 413);
+		$small = $limit();
 
 		$router = new Router();
 
@@ -50,7 +55,7 @@ final class Routes {
 		// angemeldetem Nutzer; 'requirements' engt Platzhalter ein.
 		foreach (CoreApi::routes() as $route) {
 			$middleware = match ($route['access']) {
-				'public' => [],
+				'public' => [$limit($route['maxBody'] ?? Request::MAX_PUBLIC_BODY)],
 				'admin' => [...$auth, $adminOnly],
 				default => $auth,
 			};
@@ -72,29 +77,29 @@ final class Routes {
 		$router->add('GET', '/settings', $vueApp->personalSettings(...));
 		$router->add('GET', '/settings/admin', $vueApp->adminSettings(...));
 		$router->add('GET', '/login', $pages->loginForm(...));
-		$router->add('POST', '/login', $pages->login(...));
+		$router->add('POST', '/login', $pages->login(...), [$small]);
 		$router->add('GET', '/logout', $pages->logout(...));
-		$router->add('POST', '/logout', $pages->logout(...));
+		$router->add('POST', '/logout', $pages->logout(...), [$small]);
 		$router->add('GET', '/register', $pages->registerForm(...));
 		// Öffentliche Formulare je IP begrenzen: Registrierung (Massenkonten)
 		// und Passwort vergessen (Mailflut). Passwortprüfungen bremst der
 		// Throttler in PageController.
-		$router->add('POST', '/register', $pages->register(...), [$rateLimit->for('register', 10, 3600)]);
+		$router->add('POST', '/register', $pages->register(...), [$small, $rateLimit->for('register', 10, 3600)]);
 		$router->add('GET', '/register/confirm', $pages->registerConfirm(...), [$rateLimit->for('register_confirm', 30, 3600)]);
 		$router->add('GET', '/password/forgot', $pages->passwordForgotForm(...));
-		$router->add('POST', '/password/forgot', $pages->passwordForgot(...), [$rateLimit->for('password_forgot', 5, 900)]);
+		$router->add('POST', '/password/forgot', $pages->passwordForgot(...), [$small, $rateLimit->for('password_forgot', 5, 900)]);
 		$router->add('GET', '/password/reset', $pages->passwordResetForm(...));
-		$router->add('POST', '/password/reset', $pages->passwordReset(...));
+		$router->add('POST', '/password/reset', $pages->passwordReset(...), [$small]);
 		$router->add('GET', '/account', $vueApp->account(...));
 		$router->add('GET', '/admin', $vueApp->adminSettings(...));
 		$router->add('GET', '/lang/{code}', $pages->setLanguage(...));
 		$router->add('GET', '/img/{file}', $assets->image(...));
 
 		// Nachbau von Nextclouds Login Flow v2 für die nativen Clients
-		$router->add('POST', '/login/v2', $loginFlow->start(...), [$rateLimit->for('login_flow_start', 30, 300)]);
-		$router->add('POST', '/login/v2/poll', $loginFlow->poll(...));
+		$router->add('POST', '/login/v2', $loginFlow->start(...), [$small, $rateLimit->for('login_flow_start', 30, 300)]);
+		$router->add('POST', '/login/v2/poll', $loginFlow->poll(...), [$small]);
 		$router->add('GET', '/login/v2/flow/{token}', $pages->loginFlowForm(...));
-		$router->add('POST', '/login/v2/flow/{token}', $pages->loginFlowSubmit(...));
+		$router->add('POST', '/login/v2/flow/{token}', $pages->loginFlowSubmit(...), [$small]);
 
 		// Merlin Dateien: Upload über dieselben WebDAV-Pfade wie in Nextcloud
 		// (Ziel aus POST /api/files/target), siehe DavController.
