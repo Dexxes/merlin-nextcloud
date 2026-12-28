@@ -16,7 +16,7 @@
 
 			<div class="tts-main">
 				<button type="button" class="tts-title" @click="$emit('open-article', state.article)">
-					{{ state.status === 'loading' ? t('merlin', 'Preparing audio …') : state.article.title }}
+					{{ state.status === 'loading' ? t('merlin', 'Preparing audio…') : state.article.title }}
 				</button>
 				<div class="tts-progress">
 					<span>{{ format(state.elapsed) }}</span>

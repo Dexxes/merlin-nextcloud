@@ -8,7 +8,7 @@
 					<span v-else>{{ t('merlin', 'No built-in or admin rules') }}</span>
 					·
 					<span v-if="detail.own">{{ t('merlin', 'your own rules present') }}</span>
-					<span v-else>{{ t('merlin', 'no own rules yet') }}</span>
+					<span v-else>{{ t('merlin', 'no custom rules yet') }}</span>
 				</p>
 			</div>
 			<div class="filter-editor__actions">

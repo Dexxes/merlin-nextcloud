@@ -190,7 +190,7 @@
 				<div class="field">
 					<div class="field__label">
 						{{ t('merlin', 'Progress bar position') }}
-						<div class="field__hint">{{ t('merlin', 'Where the reading-progress bar appears. "Off" hides it entirely.') }}</div>
+						<div class="field__hint">{{ t('merlin', 'Where the reading-progress bar appears. “Off” hides it entirely.') }}</div>
 					</div>
 					<div class="field__control">
 						<div
@@ -291,7 +291,7 @@
 				<header class="section__head">
 					<span class="section__icon"><ArchiveClockOutline :size="18" /></span>
 					<div>
-						<h2 class="section__title">{{ t('merlin', 'Retention') }}</h2>
+						<h2 class="section__title">{{ t('merlin', 'Retention period') }}</h2>
 						<p class="section__desc">{{ t('merlin', 'Archived articles can be deleted automatically. The period counts from the day you archive an article; articles that are not archived are kept.') }}</p>
 					</div>
 				</header>

@@ -82,7 +82,7 @@
 					<span class="icon"><Web :size="18" /></span>
 					<div>
 						<h3>{{ t('merlin', 'Sign-in details for the apps') }}</h3>
-						<p>{{ t('merlin', 'Enter these in the app or extension: server address, username and a token instead of your password.') }}</p>
+						<p>{{ t('merlin', 'Enter these in the app or extension: server URL, username and a token instead of your password.') }}</p>
 					</div>
 				</header>
 
@@ -195,7 +195,7 @@ export default {
 	computed: {
 		connection() {
 			return [
-				{ label: this.t('merlin', 'Server address'), value: window.location.origin + appUrl('') },
+				{ label: this.t('merlin', 'Server URL'), value: window.location.origin + appUrl('') },
 				{ label: this.t('merlin', 'Username'), value: this.account.username },
 			]
 		},

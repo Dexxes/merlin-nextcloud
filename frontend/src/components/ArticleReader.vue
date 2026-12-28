@@ -156,7 +156,7 @@
 					</li>
 					<li role="menuitem" @click="openReportDialog(); moreMenuOpen = false">
 						<AlertCircleOutline :size="16" />
-						<span>{{ t('merlin', 'Report faulty rendered article') }}</span>
+						<span>{{ t('merlin', 'Report incorrectly displayed article') }}</span>
 					</li>
 					<li role="menuitem" class="more-menu-danger" @click="confirmDelete(); moreMenuOpen = false">
 						<Delete :size="16" /><span>{{ t('merlin', 'Delete article') }}</span>
@@ -304,7 +304,7 @@
 				</li>
 				<li role="menuitem" @click="openReportDialog(); mobileMoreOpen = false">
 					<AlertCircleOutline :size="16" />
-					<span>{{ t('merlin', 'Report faulty rendered article') }}</span>
+					<span>{{ t('merlin', 'Report incorrectly displayed article') }}</span>
 				</li>
 				<li role="menuitem" class="more-menu-danger" @click="confirmDelete(); mobileMoreOpen = false">
 					<Delete :size="16" /><span>{{ t('merlin', 'Delete article') }}</span>
@@ -319,7 +319,7 @@
 				<div class="report-dialog" role="dialog" aria-modal="true" @click.stop>
 					<h3 class="report-dialog-title">
 						<AlertCircleOutline :size="18" />
-						{{ t('merlin', 'Report faulty rendered article') }}
+						{{ t('merlin', 'Report incorrectly displayed article') }}
 					</h3>
 					<p class="report-dialog-url">{{ article.url }}</p>
 					<textarea
@@ -334,8 +334,8 @@
 							: t('merlin', 'Goes to: the administrator of this server') }}
 						<br>
 						{{ reportsForwarded
-							? t('merlin', 'Sent: the address of the article, your comment and a random ID of this server. Your name and account are not sent.')
-							: t('merlin', 'Stored: the address of the article and your comment. Your name and account are not stored with it.') }}
+							? t('merlin', 'Sent: the URL of the article, your comment and a random ID of this server. Your name and account are not sent.')
+							: t('merlin', 'Stored: the URL of the article and your comment. Your name and account are not stored with it.') }}
 					</p>
 					<div class="report-dialog-actions">
 						<button

@@ -6,6 +6,11 @@ All notable changes to Merlin are documented here. Format based on
 
 ## [Unreleased]
 
+### Changed
+- Revised German and English UI texts: typos, clearer wording and consistent
+  terms (“URL”, “Log in”, “Markierung”). The paywall heading in the settings is
+  now translated.
+
 ### Added
 - [standalone] On the account page users can change their password (other
   browser sessions end, app tokens on request) and delete their account with

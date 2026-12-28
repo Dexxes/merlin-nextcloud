@@ -26,11 +26,11 @@ return [
     'account.updateLogin' => 'Update login',
     'adminCf.badgeCustom' => 'Custom',
     'adminCf.bundleLabel' => 'Bundle (read-only, shipped with the app)',
-    'adminCf.confirmDeleteCustom' => 'Really delete the admin custom filter for "{domain}"?',
+    'adminCf.confirmDeleteCustom' => 'Really delete the admin custom filter for “{domain}”?',
     'adminCf.customRulesLabel' => 'Your own rules (admin custom, overrides/extends the bundle)',
     'adminCf.exportLink' => 'Export',
     'adminCf.heading' => 'Content filters (admin)',
-    'adminCf.intro' => 'Instance-wide custom rules on top of the bundled filter, per domain. Personal overrides per user are managed under “My account”.',
+    'adminCf.intro' => 'Instance-wide custom rules per domain, in addition to the bundled filter. Users manage their personal rules under “My account”.',
     'adminCf.navLibrary' => 'Reading list',
     'adminCf.navUserManagement' => 'User management',
     'adminCf.noBundle' => '(no bundle filter for this domain)',
@@ -63,7 +63,7 @@ return [
     'articleReader.passwordNoProtectionPlaceholder' => 'Password (empty = no protection)',
     'articleReader.pdf.document' => 'PDF document',
     'articleReader.pdf.open' => 'Open PDF',
-    'articleReader.regenerate' => 'Regenerate',
+    'articleReader.regenerate' => 'Regenerate link',
     'articleReader.removeFavorite' => 'Remove from favorites',
     'articleReader.removeHighlight' => 'Remove highlight',
     'articleReader.restore' => 'Restore',
@@ -77,7 +77,7 @@ return [
     'cfApi.noFilterForDomain' => 'No filter exists for this domain.',
     'cfApi.noTestUrl' => 'No test URL was provided.',
     'cfApi.testFilterInvalid' => 'The filter being tested is invalid.',
-    'cfApi.urlDomainMismatch' => 'The URL belongs to "{urlDomain}", but the filter being tested is for "{domain}".',
+    'cfApi.urlDomainMismatch' => 'The URL belongs to “{urlDomain}”, but the filter being tested is for “{domain}”.',
     'cfApi.urlNoHostname' => 'The URL does not contain a hostname.',
     'common.backToLogin' => 'Back to login',
     'common.email' => 'Email',
@@ -106,7 +106,7 @@ return [
     'contentFilters.testSummary' => '{rules} rules, {misses} without a match, {errors} errors',
     'library.addArticle' => 'Add article',
     'library.addArticleFailed' => 'Could not add article.',
-    'library.addFavorite' => 'Add favorite',
+    'library.addFavorite' => 'Add to favorites',
     'library.addSubmit' => 'Add',
     'library.addedHoursAgo' => 'added {hours} h ago',
     'library.addedMinutesAgo' => 'added {minutes} min ago',
@@ -127,7 +127,7 @@ return [
     'library.pageTitle' => 'Reading list – Merlin',
     'library.processing' => 'loading…',
     'library.remainingMinutes' => 'about {minutes} min left',
-    'library.removeFavorite' => 'Remove favorite',
+    'library.removeFavorite' => 'Remove from favorites',
     'library.restore' => 'Restore',
     'library.searchAriaLabel' => 'Search articles',
     'library.searchPlaceholder' => 'Search…',
@@ -157,8 +157,8 @@ return [
     'login.submit' => 'Log in',
     'login.tagline' => 'Your reading list, on your server.',
     'login.throttled' => 'Too many failed attempts. Please try again in {seconds} seconds.',
-    'loginFlow.client' => 'Requesting access:',
-    'loginFlow.doneBody' => 'Merlin is now connected to your account. You can close this window now.',
+    'loginFlow.client' => 'Access requested by:',
+    'loginFlow.doneBody' => 'Merlin is now connected to your account. You can close this window.',
     'loginFlow.doneHeading' => 'Successfully connected',
     'loginFlow.heading' => 'Log in to Merlin',
     'loginFlow.hint' => 'This login connects an app or extension to your Merlin account.',
@@ -166,13 +166,13 @@ return [
     'loginFlow.invalidHeading' => 'Link invalid',
     'loginFlow.submit' => 'Connect',
     'loginFlow.unknownClient' => 'unknown app',
-    'loginFlow.warning' => 'Only log in if you just started this connection yourself in an app or extension. Otherwise someone else gets access to your account.',
+    'loginFlow.warning' => 'Only log in if you just started this connection yourself in an app or extension. Otherwise someone else may get access to your account.',
     'logout.heading' => 'Log out',
     'logout.pageTitle' => 'Log out – Merlin',
     'logout.submit' => 'Log out',
     'mail.alreadyRegistered.body' => 'Hello {name},
 
-someone tried to create a new Merlin account with your email address. You already have an account. If you forgot your password:
+Someone tried to create a new Merlin account with your email address. You already have an account. If you forgot your password:
 {link}
 
 If this was not you, ignore this email.
@@ -180,7 +180,7 @@ If this was not you, ignore this email.
     'mail.alreadyRegistered.subject' => 'Merlin – Sign-up with your email address',
     'mail.confirm.body' => 'Hello {name},
 
-please confirm your new Merlin account with this link:
+Please confirm your new Merlin account with this link:
 {link}
 
 The link is valid for 24 hours. If you did not sign up, ignore this email.
@@ -188,14 +188,14 @@ The link is valid for 24 hours. If you did not sign up, ignore this email.
     'mail.confirm.subject' => 'Merlin – Confirm your email address',
     'mail.passwordReset.body' => 'Hello {name},
 
-you can reset your password with this link:
+You can reset your password with this link:
 {link}
 
 The link is valid for {minutes} minutes. If you did not request this, ignore this email.
 ',
     'mail.passwordReset.subject' => 'Merlin – Reset your password',
     'passwordForgot.heading' => 'Forgot password',
-    'passwordForgot.noMail' => 'This server cannot send e-mail. Please ask the admin to reset your password.',
+    'passwordForgot.noMail' => 'This server cannot send email. Please ask the admin to reset your password.',
     'passwordForgot.pageTitle' => 'Forgot password – Merlin',
     'passwordForgot.sentIfKnown' => 'If this email address is known to us, a reset link has been sent.',
     'passwordForgot.submit' => 'Send link',
@@ -206,9 +206,9 @@ The link is valid for {minutes} minutes. If you did not request this, ignore thi
     'passwordReset.submit' => 'Set password',
     'passwordReset.tooShort' => 'The password must be at least 8 characters long.',
     'personalCf.badgeOwnOverride' => 'Own override',
-    'personalCf.confirmDeleteOwn' => 'Really delete your own override for "{domain}"?',
+    'personalCf.confirmDeleteOwn' => 'Really delete your own override for “{domain}”?',
     'personalCf.heading' => 'Content filters (personal)',
-    'personalCf.intro' => 'Your own private rules on top of the bundle and (if present) instance-wide admin rules, per domain. These overrides only apply to your own account.',
+    'personalCf.intro' => 'Your own private rules per domain, in addition to the bundled rules and (if present) the instance-wide admin rules. They only apply to your account.',
     'personalCf.navLibrary' => 'Reading list',
     'personalCf.navMyAccount' => 'My account',
     'personalCf.noReference' => '(no bundle/admin filter for this domain)',

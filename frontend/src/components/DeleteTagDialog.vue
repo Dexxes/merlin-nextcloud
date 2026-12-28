@@ -5,11 +5,11 @@
 		@close="$emit('close', false)">
 		<div class="delete-tag">
 			<p v-if="subTags.length === 0">
-				{{ t('merlin', 'Delete the tag "{name}"?', { name: tag.name }) }}
+				{{ t('merlin', 'Delete the tag “{name}”?', { name: tag.name }) }}
 			</p>
 			<template v-else>
 				<p class="delete-tag__warning">
-					{{ n('merlin', 'Delete the tag "{name}" and its {count} sub-tag?', 'Delete the tag "{name}" and its {count} sub-tags?', subTags.length, { name: tag.name, count: subTags.length }) }}
+					{{ n('merlin', 'Delete the tag “{name}” and its {count} sub-tag?', 'Delete the tag “{name}” and its {count} sub-tags?', subTags.length, { name: tag.name, count: subTags.length }) }}
 				</p>
 				<ul class="delete-tag__list">
 					<li v-for="sub in subTags" :key="sub.id">
@@ -18,7 +18,7 @@
 					</li>
 				</ul>
 			</template>
-			<p>{{ t('merlin', 'The articles are kept, only the tags are removed from them.') }}</p>
+			<p>{{ t('merlin', 'The articles are kept; only the tags are removed from them.') }}</p>
 		</div>
 
 		<template #actions>
