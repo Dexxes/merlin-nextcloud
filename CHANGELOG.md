@@ -10,6 +10,8 @@ All notable changes to Merlin are documented here. Format based on
 - Revised German and English UI texts: typos, clearer wording and consistent
   terms (“URL”, “Log in”, “Markierung”). The paywall heading in the settings is
   now translated.
+- The public link dialog, the public article page and a few further texts of
+  the web app are now available in German.
 
 ### Added
 - [standalone] On the account page users can change their password (other
