@@ -20,6 +20,8 @@ namespace Merlin\SqlStoresTest {
 	use Merlin\Core\Port\UserDirectory;
 
 	final class Users implements UserDirectory {
+		public function findByLogin(string $identifier): ?string { return null; }
+		public function canShare(string $ownerId, string $recipientId): bool { return true; }
 		public function displayName(string $userId): string { return $userId === '1' ? 'Anna' : ''; }
 		public function isAdmin(string $userId): bool { return false; }
 	}

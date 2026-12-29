@@ -72,7 +72,7 @@ foreach (glob(dirname(__DIR__, 2) . '/core/src/Port/*.php') ?: [] as $file) {
 foreach ([
 	ContentFilterMerger::class, ContentFilterSerializer::class, ContentFilterValidator::class,
 	ContentExtractorService::class, MediaResolverService::class, CommentService::class, ShareAccessService::class,
-	RetentionService::class, SiteCredentialService::class, ArticleDeletionService::class, SupportBoxService::class,
+	RetentionService::class, SiteCredentialService::class, \Merlin\Core\Service\SiteShareService::class, ArticleDeletionService::class, SupportBoxService::class,
 	ExportService::class, PdfProxyService::class, ReportService::class, TtsStreamService::class,
 	// Handler der gemeinsamen API (core/src/Api/routes.php)
 	...array_values(array_unique(array_map(static fn (array $r) => $r['handler'][0], \Merlin\Standalone\Http\CoreApi::routes()))),

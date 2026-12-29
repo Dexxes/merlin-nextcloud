@@ -402,6 +402,7 @@
 					<div>
 						<h2 class="section__title">{{ t('merlin', 'Paywall subscriptions') }}</h2>
 						<p class="section__desc">{{ t('merlin', 'Store your own subscription login for supported paywalled websites (like Tagesspiegel Plus) so Merlin can save the full article instead of the paywalled excerpt. Your password is stored encrypted and only used to log in on your behalf.') }}</p>
+						<p v-if="sharingEnabled" class="section__desc">{{ t('merlin', 'You can share a connected subscription with other accounts on this server. They can use it to save articles but never see your username or password. Publishers often do not allow sharing a subscription.') }}</p>
 					</div>
 				</header>
 
@@ -424,6 +425,14 @@
 								{{ entry.credential ? t('merlin', 'Update login') : t('merlin', 'Connect') }}
 							</button>
 							<button
+								v-if="entry.credential && sharingEnabled"
+								class="btn btn--ghost"
+								:disabled="credSaving"
+								:aria-expanded="shareDomain === entry.domain"
+								@click="toggleShareForm(entry.domain)">
+								{{ t('merlin', 'Share') }}
+							</button>
+							<button
 								v-if="entry.credential"
 								class="btn btn--ghost btn--danger"
 								:disabled="credSaving"
@@ -432,6 +441,47 @@
 							</button>
 						</div>
 					</div>
+
+					<div v-for="share in entry.incoming" :key="share.id" class="share-row">
+						<span :class="{ 'toggle-row__hint--error': !share.usable }">
+							{{ share.usable
+								? t('merlin', 'Shared by {name}', { name: share.owner }, undefined, { escape: false })
+								: t('merlin', 'Shared by {name} – currently not usable', { name: share.owner }, undefined, { escape: false }) }}
+						</span>
+						<button class="btn btn--ghost btn--danger" :disabled="credSaving" @click="removeShare(share.id)">
+							{{ t('merlin', 'Remove') }}
+						</button>
+					</div>
+
+					<template v-if="entry.outgoing.length">
+						<div v-for="share in entry.outgoing" :key="share.id" class="share-row">
+							<span>{{ t('merlin', 'Shared with {name}', { name: share.name }, undefined, { escape: false }) }}</span>
+							<button class="btn btn--ghost btn--danger" :disabled="credSaving" @click="removeShare(share.id)">
+								{{ t('merlin', 'Stop sharing') }}
+							</button>
+						</div>
+					</template>
+
+					<form
+						v-if="shareDomain === entry.domain"
+						class="credential-form"
+						@submit.prevent="addShare(entry.domain)">
+						<label :for="`merlin-share-${entry.domain}`">{{ t('merlin', 'Username or email address of the other account') }}</label>
+						<input
+							:id="`merlin-share-${entry.domain}`"
+							v-model="shareRecipient"
+							type="text"
+							autocomplete="off"
+							required>
+						<div class="credential-form__actions">
+							<button type="submit" class="btn btn--primary" :disabled="credSaving">
+								{{ t('merlin', 'Share') }}
+							</button>
+							<button type="button" class="btn btn--ghost" :disabled="credSaving" @click="shareDomain = null">
+								{{ t('merlin', 'Cancel') }}
+							</button>
+						</div>
+					</form>
 
 					<form
 						v-if="credentialFormDomain === entry.domain"
@@ -568,8 +618,10 @@ import TabBar from './TabBar.vue'
 import { markRaw } from 'vue'
 import {
 	deleteSiteCredential,
+	deleteSiteShare,
 	listSiteCredentials,
 	saveSiteCredential,
+	shareSiteCredential,
 } from '../api/siteCredentials.js'
 import CardAccountDetailsOutline from 'vue-material-design-icons/CardAccountDetailsOutline.vue'
 import GeniosLibraryPicker from './GeniosLibraryPicker.vue'
@@ -687,6 +739,11 @@ export default {
 			credentialFormDomain: null,
 			credForm: { username: '', password: '' },
 			credSaving: false,
+			sharingEnabled: false,
+			shares: [],
+			sharedWithMe: [],
+			shareDomain: null,
+			shareRecipient: '',
 			credError: '',
 			credNotice: '',
 			_flashTimer: null,
@@ -821,7 +878,12 @@ export default {
 			const byDomain = new Map(this.credentials.map(c => [c.domain, c]))
 			return [...this.availableDomains]
 				.sort((a, b) => a.localeCompare(b))
-				.map(domain => ({ domain, credential: byDomain.get(domain) || null }))
+				.map(domain => ({
+					domain,
+					credential: byDomain.get(domain) || null,
+					outgoing: this.shares.filter(s => s.domain === domain),
+					incoming: this.sharedWithMe.filter(s => s.domain === domain),
+				}))
 				.sort((a, b) => (b.credential ? 1 : 0) - (a.credential ? 1 : 0))
 		},
 	},
@@ -1022,6 +1084,9 @@ export default {
 				const data = await listSiteCredentials()
 				this.credentials = data.credentials
 				this.availableDomains = data.availableDomains
+				this.sharingEnabled = Boolean(data.sharingEnabled)
+				this.shares = data.shares || []
+				this.sharedWithMe = data.sharedWithMe || []
 			} catch (e) {
 				// Still schweigen statt Fehlermeldung: die Sektion blendet sich bei
 				// leerem availableDomains ohnehin komplett aus (v-if="paywallDomains.length"),
@@ -1051,7 +1116,62 @@ export default {
 			return entry.credential.status === 'ok' ? 'toggle-row__hint--ok' : 'toggle-row__hint--error'
 		},
 
+		toggleShareForm(domain) {
+			this.shareDomain = this.shareDomain === domain ? null : domain
+			this.shareRecipient = ''
+			this.credentialFormDomain = null
+			this.credError = ''
+			this.credNotice = ''
+		},
+
+		shareErrorText(reason) {
+			switch (reason) {
+			case 'not_found':
+				return this.t('merlin', 'No account found with this username or email address.')
+			case 'self':
+				return this.t('merlin', 'This is your own account.')
+			case 'exists':
+				return this.t('merlin', 'You already share this subscription with that account.')
+			case 'disabled':
+				return this.t('merlin', 'Sharing subscriptions is turned off on this server.')
+			default:
+				return this.t('merlin', 'Could not share the subscription.')
+			}
+		},
+
+		async addShare(domain) {
+			this.credSaving = true
+			this.credError = ''
+			this.credNotice = ''
+			try {
+				await shareSiteCredential(domain, this.shareRecipient)
+				this.shareDomain = null
+				this.shareRecipient = ''
+				await this.refreshCredentials()
+			} catch (e) {
+				this.credError = this.shareErrorText(e.response?.data?.reason)
+			} finally {
+				this.credSaving = false
+			}
+		},
+
+		async removeShare(id) {
+			this.credSaving = true
+			this.credError = ''
+			this.credNotice = ''
+			try {
+				await deleteSiteShare(id)
+				await this.refreshCredentials()
+			} catch (e) {
+				this.credError = this.t('merlin', 'Could not remove the share.')
+			} finally {
+				this.credSaving = false
+				this.fetchLoginCapableDomains()
+			}
+		},
+
 		toggleCredentialForm(domain) {
+			this.shareDomain = null
 			if (this.credentialFormDomain === domain) {
 				this.cancelCredentialForm()
 				return
@@ -1092,6 +1212,10 @@ export default {
 			try {
 				await deleteSiteCredential(domain)
 				this.credentials = this.credentials.filter(c => c.domain !== domain)
+				this.shares = this.shares.filter(s => s.domain !== domain)
+				if (this.shareDomain === domain) {
+					this.shareDomain = null
+				}
 				this.credNotice = this.t('merlin', 'Login removed.')
 			} catch (e) {
 				const data = e.response ? e.response.data : null
@@ -1743,13 +1867,27 @@ export default {
 	border-bottom: 1px solid var(--color-border);
 }
 .credential-row:last-child { border-bottom: none; }
-.credential-row .toggle-row { border-bottom: none; padding: 12px 0; }
+.credential-row .toggle-row { border-bottom: none; padding: 12px 0; flex-wrap: wrap; }
+/* Drei Knöpfe passen nicht neben den Namen: dann rutschen sie darunter. */
+.credential-row .toggle-row__text { flex: 1 0 auto; }
 
 .credential-row__actions {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 8px;
-	flex-shrink: 0;
+	max-width: 100%;
 }
+
+.share-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 0 0 8px;
+	font-size: 13px;
+	overflow-wrap: anywhere;
+}
+.share-row .btn { flex-shrink: 0; }
 
 .toggle-row__hint--ok { color: var(--color-success, #46ba61); }
 .toggle-row__hint--error { color: var(--color-error, #d23232); }

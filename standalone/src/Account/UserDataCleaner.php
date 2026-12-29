@@ -36,6 +36,10 @@ final class UserDataCleaner {
 		foreach (['merlin_site_cred', 'merlin_settings', 'user_settings'] as $table) {
 			$this->db->execute("DELETE FROM *PREFIX*{$table} WHERE user_id = :user_id", ['user_id' => $userId]);
 		}
+		$this->db->execute(
+			'DELETE FROM *PREFIX*merlin_site_shares WHERE owner_user_id = :owner OR recipient_user_id = :recipient',
+			['owner' => $userId, 'recipient' => $userId],
+		);
 		$this->files->deleteAllForUser($userId);
 		$this->logger->info('Merlin-Daten des Kontos entfernt', ['userId' => $userId]);
 	}

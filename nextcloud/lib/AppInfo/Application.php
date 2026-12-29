@@ -54,6 +54,7 @@ use Merlin\Core\Persistence\SqlHighlightStore;
 use Merlin\Core\Persistence\SqlReminderStore;
 use Merlin\Core\Persistence\SqlReportStore;
 use Merlin\Core\Persistence\SqlShareStore;
+use Merlin\Core\Persistence\SqlSiteShareStore;
 use Merlin\Core\Persistence\SqlTagStore;
 use Merlin\Core\Port\AppSettings;
 use Merlin\Core\Port\ArticleDeletion;
@@ -79,6 +80,7 @@ use Merlin\Core\Port\Scheduler;
 use Merlin\Core\Port\Session;
 use Merlin\Core\Port\ShareStore;
 use Merlin\Core\Port\SiteCredentialStore;
+use Merlin\Core\Port\SiteShareStore;
 use Merlin\Core\Port\SiteSessions;
 use Merlin\Core\Port\TagStore;
 use Merlin\Core\Port\Throttler;
@@ -99,6 +101,7 @@ use Merlin\Core\Service\RetentionService;
 use Merlin\Core\Service\ShareAccessService;
 use Merlin\Core\Service\ShutdownScheduler;
 use Merlin\Core\Service\SiteCredentialService;
+use Merlin\Core\Service\SiteShareService;
 use Merlin\Core\Service\SupportBoxService;
 use Merlin\Core\Service\TtsStreamService;
 use OCA\Merlin\Adapter\NextcloudAppSettings;
@@ -165,6 +168,7 @@ class Application extends App implements IBootstrap {
 		ShareStore::class          => SqlShareStore::class,
 		SiteCredentialStore::class => NextcloudSiteCredentialStore::class,
 		SiteSessions::class        => SiteCredentialService::class,
+		SiteShareStore::class      => SqlSiteShareStore::class,
 		TagStore::class            => SqlTagStore::class,
 		Throttler::class           => NextcloudThrottler::class,
 		Translations::class        => NextcloudTranslations::class,
@@ -212,6 +216,7 @@ class Application extends App implements IBootstrap {
 		TtsStreamService::class,
 		RetentionService::class,
 		SiteCredentialService::class,
+		SiteShareService::class,
 		CommentService::class,
 		ShareAccessService::class,
 		ArticleDeletionService::class,
@@ -225,6 +230,7 @@ class Application extends App implements IBootstrap {
 		SqlCommentGuestStore::class,
 		SqlHighlightStore::class,
 		SqlShareStore::class,
+		SqlSiteShareStore::class,
 		SqlReminderStore::class,
 		SqlReportStore::class,
 		ArticleApi::class,

@@ -12,10 +12,13 @@ use Merlin\Core\Extraction\Login\LoginProviderInterface;
 use Merlin\Core\Extraction\Login\LoginResult;
 use Merlin\Core\Extraction\Login\LoginStatus;
 use Merlin\Core\Extraction\Login\PianoJsonFormLoginProvider;
+use Merlin\Core\Port\AppSettings;
 use Merlin\Core\Port\ContentFilterSource;
 use Merlin\Core\Port\Crypto;
 use Merlin\Core\Port\SiteCredentialStore;
 use Merlin\Core\Port\SiteSessions;
+use Merlin\Core\Port\SiteShareStore;
+use Merlin\Core\Port\UserDirectory;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -29,6 +32,11 @@ use Psr\Log\LoggerInterface;
  * Verschlüsselung über den Port Crypto (Nextcloud: ICrypto mit dem
  * Instanz-Secret; Standalone: eigene Klasse auf Basis von
  * sodium_crypto_secretbox). Ablage über den Port SiteCredentialStore.
+ *
+ * Geteilte Logins (SiteShareService): Zuerst gilt das eigene Login, dann die
+ * von anderen freigegebenen. Nach einem fehlgeschlagenen Login wird dasselbe
+ * Login erst nach RETRY_AFTER wieder automatisch versucht, damit mehrere
+ * Nutzer das Abo-Konto nicht sperren lassen.
  */
 class SiteCredentialService implements SiteSessions {
 	/** type-Attribut der <login>-Sektion => zuständiger Provider. */
@@ -37,11 +45,16 @@ class SiteCredentialService implements SiteSessions {
 		'keycloak-form-post' => KeycloakFormPostLoginProvider::class,
 	];
 
+	private const RETRY_AFTER = '-30 minutes';
+
 	public function __construct(
 		private SiteCredentialStore $store,
 		private ContentFilterSource $filterRepository,
 		private Crypto $crypto,
 		private LoggerInterface $logger,
+		private SiteShareStore $shares,
+		private UserDirectory $users,
+		private AppSettings $settings,
 	) {
 	}
 
@@ -73,16 +86,71 @@ class SiteCredentialService implements SiteSessions {
 	}
 
 	/**
-	 * Gültige, gecachte Session-Cookies für $userId/$domain, oder null wenn
-	 * es keine gibt (nie hinterlegt, abgelaufen, oder letzter Login-Versuch
-	 * fehlgeschlagen). Löst KEINEN Login aus - das übernimmt
-	 * ensureValidCookies().
+	 * Gültige, gecachte Session-Cookies des eigenen oder eines geteilten
+	 * Logins, oder null wenn es keine gibt (nie hinterlegt, abgelaufen, oder
+	 * letzter Login-Versuch fehlgeschlagen). Löst KEINEN Login aus - das
+	 * übernimmt ensureValidCookies().
 	 *
 	 * @return array<string,string>|null
 	 */
 	public function getCachedCookies(string $userId, string $domain): ?array {
-		$credential = $this->find($userId, $domain);
-		if ($credential === null || $credential->getSessionCookiesEnc() === null) {
+		foreach ($this->usableCredentials($userId, $domain) as $credential) {
+			$cookies = $this->cachedCookies($credential);
+			if ($cookies !== null) {
+				return $cookies;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Cookies aus dem Cache, oder - falls abgelaufen/fehlend - ein frischer
+	 * Login-Versuch, erst mit dem eigenen, dann mit geteilten Logins. Wird pro
+	 * Artikel-Fetch höchstens einmal aufgerufen (ContentExtractorService
+	 * cached selbst nicht erneut).
+	 *
+	 * @return array<string,string>|null null, wenn keine (nutzbaren)
+	 *         Zugangsdaten hinterlegt sind ODER jeder Login-Versuch fehlschlug
+	 *         (Grund steht dann in last_login_status, siehe find()).
+	 */
+	public function ensureValidCookies(string $userId, string $domain, LoginConfig $config): ?array {
+		foreach ($this->usableCredentials($userId, $domain) as $credential) {
+			$cookies = $this->cachedCookies($credential)
+				?? ($this->failedRecently($credential) ? null : $this->refreshCookies($credential, $config));
+			if ($cookies !== null) {
+				return $cookies;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Eigenes Login (falls vorhanden), danach die für $userId freigegebenen.
+	 *
+	 * @return iterable<SiteCredential>
+	 */
+	private function usableCredentials(string $userId, string $domain): iterable {
+		$own = $this->find($userId, $domain);
+		if ($own !== null) {
+			yield $own;
+		}
+		if ($this->settings->getInt(SiteShareService::SETTING, 1) !== 1) {
+			return;
+		}
+		foreach ($this->shares->findByRecipient($userId) as $share) {
+			if ($share['domain'] !== $domain || !$this->users->canShare($share['ownerId'], $userId)) {
+				continue;
+			}
+			$shared = $this->find($share['ownerId'], $domain);
+			if ($shared !== null) {
+				yield $shared;
+			}
+		}
+	}
+
+	/** @return array<string,string>|null */
+	private function cachedCookies(SiteCredential $credential): ?array {
+		if ($credential->getSessionCookiesEnc() === null) {
 			return null;
 		}
 		if ($credential->getLastLoginStatus() !== LoginStatus::OK) {
@@ -98,35 +166,22 @@ class SiteCredentialService implements SiteSessions {
 			return json_decode($decrypted, true, flags: JSON_THROW_ON_ERROR);
 		} catch (\Throwable $e) {
 			$this->logger->error('site-credentials: gespeicherte Session-Cookies konnten nicht entschlüsselt werden', [
-				'domain'    => $domain,
+				'domain'    => $credential->getDomain(),
 				'exception' => $e,
 			]);
 			return null;
 		}
 	}
 
-	/**
-	 * Cookies aus dem Cache, oder - falls abgelaufen/fehlend und
-	 * Zugangsdaten hinterlegt sind - ein frischer Login-Versuch. Wird pro
-	 * Artikel-Fetch höchstens einmal aufgerufen (ContentExtractorService
-	 * cached selbst nicht erneut), damit ein einzelner Extraktions-Request
-	 * nie mehrfach gegen die Paywall-Seite einloggt.
-	 *
-	 * @return array<string,string>|null null, wenn keine (nutzbaren)
-	 *         Zugangsdaten hinterlegt sind ODER der Login-Versuch fehlschlug
-	 *         (Grund steht dann in last_login_status, siehe find()).
-	 */
-	public function ensureValidCookies(string $userId, string $domain, LoginConfig $config): ?array {
-		$cached = $this->getCachedCookies($userId, $domain);
-		if ($cached !== null) {
-			return $cached;
-		}
+	private function failedRecently(SiteCredential $credential): bool {
+		return in_array($credential->getLastLoginStatus(), [LoginStatus::INVALID_CREDENTIALS, LoginStatus::LOGIN_FLOW_BROKEN], true)
+			&& $credential->getLastLoginAt() !== null
+			&& $credential->getLastLoginAt() > new \DateTime(self::RETRY_AFTER);
+	}
 
-		$credential = $this->find($userId, $domain);
-		if ($credential === null) {
-			return null;
-		}
-
+	/** @return array<string,string>|null */
+	private function refreshCookies(SiteCredential $credential, LoginConfig $config): ?array {
+		$domain = $credential->getDomain();
 		try {
 			$username = $this->crypto->decrypt($credential->getUsernameEnc());
 			$password = $this->crypto->decrypt($credential->getPasswordEnc());
@@ -203,20 +258,24 @@ class SiteCredentialService implements SiteSessions {
 	}
 
 	/**
-	 * true, wenn der Nutzer für $domain Zugangsdaten hinterlegt hat UND der
-	 * letzte Login-Versuch erfolgreich war (STATUS_OK). Abgelaufene Cookies
-	 * zählen bewusst als aktiv - ensureValidCookies() loggt beim nächsten
-	 * Abruf selbst neu ein. Fehlgeschlagene/ungeprüfte Zugangsdaten sind kein
-	 * aktives Abo (siehe SupportBoxService).
+	 * true, wenn für $domain ein eigenes oder geteiltes Login mit
+	 * erfolgreichem letzten Versuch (STATUS_OK) nutzbar ist. Abgelaufene
+	 * Cookies zählen bewusst als aktiv - ensureValidCookies() loggt beim
+	 * nächsten Abruf selbst neu ein. Fehlgeschlagene/ungeprüfte Zugangsdaten
+	 * sind kein aktives Abo (siehe SupportBoxService).
 	 */
 	public function hasActiveLogin(string $userId, string $domain): bool {
-		$credential = $this->find($userId, $domain);
-		return $credential !== null
-			&& $credential->getLastLoginStatus() === LoginStatus::OK;
+		foreach ($this->usableCredentials($userId, $domain) as $credential) {
+			if ($credential->getLastLoginStatus() === LoginStatus::OK) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public function delete(string $userId, string $domain): void {
 		$this->store->deleteByUserAndDomain($userId, $domain);
+		$this->shares->deleteByOwnerAndDomain($userId, $domain);
 	}
 
 	/**

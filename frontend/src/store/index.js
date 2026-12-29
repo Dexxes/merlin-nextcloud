@@ -413,9 +413,12 @@ export default createStore({
 		// übernehmen, verwaltet werden sie in Settings.vue (dort lokal geladen).
 		async fetchLoginCapableDomains({ commit }) {
 			try {
-				const { availableDomains, credentials } = await listSiteCredentials()
+				const { availableDomains, credentials, sharedWithMe = [] } = await listSiteCredentials()
 				commit('SET_LOGIN_CAPABLE_DOMAINS', availableDomains)
-				commit('SET_ACTIVE_LOGIN_DOMAINS', credentials.filter(c => c.status === 'ok').map(c => c.domain))
+				commit('SET_ACTIVE_LOGIN_DOMAINS', [...new Set([
+					...credentials.filter(c => c.status === 'ok').map(c => c.domain),
+					...sharedWithMe.filter(s => s.usable).map(s => s.domain),
+				])])
 			} catch (error) {
 				commit('SET_ACTIVE_LOGIN_DOMAINS', [])
 				console.error('Failed to fetch login-capable domains:', error)

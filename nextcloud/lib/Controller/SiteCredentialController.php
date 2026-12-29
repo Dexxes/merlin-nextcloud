@@ -45,4 +45,17 @@ class SiteCredentialController extends CoreApiController {
 	public function destroy(): Response {
 		return $this->respond($this->api->destroy($this->apiRequest()));
 	}
+
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	#[UserRateLimit(limit: 10, period: 300)]
+	public function share(): Response {
+		return $this->respond($this->api->share($this->apiRequest()));
+	}
+
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	public function unshare(): Response {
+		return $this->respond($this->api->unshare($this->apiRequest()));
+	}
 }

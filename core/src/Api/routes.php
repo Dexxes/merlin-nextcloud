@@ -178,6 +178,11 @@ return [
 	['name' => 'siteCredential#index', 'verb' => 'GET', 'url' => '/api/user/site-credentials', 'handler' => [SiteCredentialApi::class, 'index'], 'access' => 'user'],
 	['name' => 'siteCredential#update', 'verb' => 'PUT', 'url' => '/api/user/site-credentials/{domain}', 'handler' => [SiteCredentialApi::class, 'update'], 'access' => 'user', 'requirements' => $loginDomain, 'userRateLimit' => [10, 300]],
 	['name' => 'siteCredential#destroy', 'verb' => 'DELETE', 'url' => '/api/user/site-credentials/{domain}', 'handler' => [SiteCredentialApi::class, 'destroy'], 'access' => 'user', 'requirements' => $loginDomain],
+	// … mit anderen Konten teilen (Empfänger benutzen das Login, sehen es nicht)
+	['name' => 'siteCredential#share', 'verb' => 'POST', 'url' => '/api/user/site-credentials/{domain}/shares', 'handler' => [SiteCredentialApi::class, 'share'], 'access' => 'user', 'requirements' => $loginDomain, 'userRateLimit' => [10, 300]],
+	['name' => 'siteCredential#unshare', 'verb' => 'DELETE', 'url' => '/api/user/site-credential-shares/{id}', 'handler' => [SiteCredentialApi::class, 'unshare'], 'access' => 'user', 'requirements' => ['id' => '\d+']],
+	['name' => 'siteSharingAdmin#show', 'verb' => 'GET', 'url' => '/api/admin/site-sharing', 'handler' => [SiteCredentialApi::class, 'adminShow'], 'access' => 'admin'],
+	['name' => 'siteSharingAdmin#update', 'verb' => 'PUT', 'url' => '/api/admin/site-sharing', 'handler' => [SiteCredentialApi::class, 'adminUpdate'], 'access' => 'admin'],
 
 	// Meldungen fehlerhaft dargestellter Artikel: annehmen, Lesen mit Token, Verwaltung
 	['name' => 'report#report', 'verb' => 'POST', 'url' => '/api/report-backend/report', 'handler' => [ReportApi::class, 'report'], 'access' => 'user', 'userRateLimit' => [20, 300]],

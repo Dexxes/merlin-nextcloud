@@ -35,8 +35,12 @@ namespace Merlin\SiteCredentialTest {
 
 	use Merlin\Core\Domain\SiteCredential;
 	use Merlin\Core\Port\ContentFilterSource;
+	use Merlin\Core\Port\AppSettings;
 	use Merlin\Core\Port\Crypto;
+	use Merlin\Core\Port\DuplicateEntryException;
 	use Merlin\Core\Port\SiteCredentialStore;
+	use Merlin\Core\Port\SiteShareStore;
+	use Merlin\Core\Port\UserDirectory;
 	use Psr\Log\LoggerInterface;
 
 	final class Store implements SiteCredentialStore {
@@ -63,6 +67,50 @@ namespace Merlin\SiteCredentialTest {
 			}
 			return base64_decode(substr($ciphertext, 4));
 		}
+	}
+	final class Shares implements SiteShareStore {
+		/** @var array<int, array{id:int, ownerId:string, domain:string, recipientId:string}> */
+		public array $rows = [];
+		private int $nextId = 1;
+		public function add(string $ownerId, string $domain, string $recipientId): int {
+			foreach ($this->rows as $r) {
+				if ([$r['ownerId'], $r['domain'], $r['recipientId']] === [$ownerId, $domain, $recipientId]) {
+					throw new DuplicateEntryException('doppelt');
+				}
+			}
+			$id = $this->nextId++;
+			$this->rows[$id] = ['id' => $id, 'ownerId' => $ownerId, 'domain' => $domain, 'recipientId' => $recipientId];
+			return $id;
+		}
+		public function findById(int $id): ?array { return $this->rows[$id] ?? null; }
+		public function findByOwner(string $ownerId): array { return array_values(array_filter($this->rows, static fn ($r) => $r['ownerId'] === $ownerId)); }
+		public function findByRecipient(string $recipientId): array { return array_values(array_filter($this->rows, static fn ($r) => $r['recipientId'] === $recipientId)); }
+		public function delete(int $id): void { unset($this->rows[$id]); }
+		public function deleteByOwnerAndDomain(string $ownerId, string $domain): void {
+			$this->rows = array_filter($this->rows, static fn ($r) => $r['ownerId'] !== $ownerId || $r['domain'] !== $domain);
+		}
+		public function deleteAllForUser(string $userId): void {
+			$this->rows = array_filter($this->rows, static fn ($r) => $r['ownerId'] !== $userId && $r['recipientId'] !== $userId);
+		}
+	}
+	final class Users implements UserDirectory {
+		/** @var list<string> Konten, mit denen nicht geteilt werden darf */
+		public array $blocked = [];
+		public function displayName(string $userId): string { return ucfirst($userId); }
+		public function isAdmin(string $userId): bool { return false; }
+		public function findByLogin(string $identifier): ?string {
+			return ['anna' => 'anna', 'ben' => 'ben', 'ben@example.org' => 'ben', 'carl' => 'carl'][$identifier] ?? null;
+		}
+		public function canShare(string $ownerId, string $recipientId): bool {
+			return !in_array($recipientId, $this->blocked, true);
+		}
+	}
+	final class Settings implements AppSettings {
+		private array $values = [];
+		public function getInt(string $key, int $default = 0): int { return $this->values[$key] ?? $default; }
+		public function setInt(string $key, int $value): void { $this->values[$key] = $value; }
+		public function getString(string $key, ?string $default = null): ?string { return $default; }
+		public function setString(string $key, string $value): void {}
 	}
 	final class Filters implements ContentFilterSource {
 		public function normalizeUrlDomain(string $url): string { return ''; }
@@ -102,6 +150,11 @@ namespace {
 	use Merlin\Core\Domain\SiteCredential;
 	use Merlin\Core\Extraction\Login\LoginStatus;
 	use Merlin\Core\Service\SiteCredentialService;
+	use Merlin\Core\Service\SiteShareException;
+	use Merlin\Core\Service\SiteShareService;
+	use Merlin\SiteCredentialTest\Settings;
+	use Merlin\SiteCredentialTest\Shares;
+	use Merlin\SiteCredentialTest\Users;
 	use Merlin\SiteCredentialTest\FakeCrypto;
 	use Merlin\SiteCredentialTest\Filters;
 	use Merlin\SiteCredentialTest\Logger;
@@ -118,7 +171,7 @@ namespace {
 	$crypto = new FakeCrypto();
 	$store = new Store();
 	$logger = new Logger();
-	$service = new SiteCredentialService($store, new Filters(), $crypto, $logger);
+	$service = new SiteCredentialService($store, new Filters(), $crypto, $logger, $shares = new Shares(), $users = new Users(), $settings = new Settings());
 
 	$credential = static function (string $user, string $domain, string $status, ?string $cookiesEnc, ?\DateTimeInterface $expires) use ($crypto, $store): SiteCredential {
 		$c = new SiteCredential();
@@ -184,6 +237,57 @@ namespace {
 		$threw = true;
 	}
 	$check($threw && $store->find('alice', 'zeit.de') === null, 'saveAndLogin ohne <login>-Config: Fehler, nichts gespeichert');
+
+	echo "Teilen\n";
+	$sharing = new SiteShareService($shares, $store, $users, $settings);
+	$reason = static function (callable $fn): ?string {
+		try {
+			$fn();
+		} catch (SiteShareException $e) {
+			return $e->reason;
+		}
+		return null;
+	};
+	$credential('anna', 'tagesspiegel.de', LoginStatus::OK, $crypto->encrypt(json_encode($cookies)), new \DateTime('+1 day'));
+	$check($reason(fn () => $sharing->share('anna', 'morgenpost.de', 'ben')) === 'no_credential', 'ohne eigenes Login nichts zu teilen');
+	$check($reason(fn () => $sharing->share('anna', 'tagesspiegel.de', 'niemand')) === 'not_found', 'unbekanntes Konto');
+	$check($reason(fn () => $sharing->share('anna', 'tagesspiegel.de', 'anna')) === 'self', 'nicht mit sich selbst');
+	$check($reason(fn () => $sharing->share('anna', 'tagesspiegel.de', ' ben@example.org ')) === null, 'Freigabe per E-Mail');
+	$check($reason(fn () => $sharing->share('anna', 'tagesspiegel.de', 'ben')) === 'exists', 'doppelte Freigabe');
+	$check($service->ensureValidCookies('ben', 'tagesspiegel.de', $config) === $cookies, 'Empfänger benutzt die Cookies');
+	$check($service->hasActiveLogin('ben', 'tagesspiegel.de') === true, 'geteiltes Login zählt als aktiv');
+	$check($service->getCachedCookies('carl', 'tagesspiegel.de') === null, 'ohne Freigabe nichts');
+	$check($service->listForUser('ben') === [], 'Empfänger hat kein eigenes Login');
+	$incoming = $sharing->listIncoming('ben');
+	$check(count($incoming) === 1 && $incoming[0]['owner'] === 'Anna' && $incoming[0]['usable'] === true
+		&& array_keys($incoming[0]) === ['id', 'domain', 'owner', 'usable'], 'erhaltene Freigabe ohne Zugangsdaten');
+
+	$own = ['sso_token' => 'eigenes'];
+	$credential('ben', 'tagesspiegel.de', LoginStatus::OK, $crypto->encrypt(json_encode($own)), new \DateTime('+1 day'));
+	$check($service->ensureValidCookies('ben', 'tagesspiegel.de', $config) === $own, 'eigenes Login hat Vorrang');
+	$failedOwn = $credential('ben', 'tagesspiegel.de', LoginStatus::INVALID_CREDENTIALS, null, null);
+	$failedOwn->setLastLoginAt(new \DateTime('-1 minute'));
+	$lines = count($logger->lines);
+	$check($service->ensureValidCookies('ben', 'tagesspiegel.de', $config) === $cookies && count($logger->lines) === $lines,
+		'eigenes Login gerade gescheitert: kein neuer Versuch, geteiltes gilt');
+
+	$users->blocked = ['ben'];
+	$check($service->getCachedCookies('ben', 'tagesspiegel.de') === null && $sharing->listIncoming('ben')[0]['usable'] === false,
+		'nicht mehr teilbar (z. B. Konto gesperrt): Freigabe ruht');
+	$check($reason(fn () => $sharing->share('anna', 'tagesspiegel.de', 'ben')) === 'not_found', 'nicht teilbares Konto wie unbekannt');
+	$users->blocked = [];
+
+	$sharing->setEnabled(false);
+	$check($service->getCachedCookies('ben', 'tagesspiegel.de') === null, 'Admin-Schalter aus: Freigaben ruhen');
+	$check($reason(fn () => $sharing->share('anna', 'tagesspiegel.de', 'carl')) === 'disabled', '... und keine neuen');
+	$sharing->setEnabled(true);
+
+	$id = $sharing->listOutgoing('anna')[0]['id'];
+	$check($sharing->remove('carl', $id) === false, 'Fremde können eine Freigabe nicht entfernen');
+	$check($sharing->remove('ben', $id) === true && $service->getCachedCookies('ben', 'tagesspiegel.de') === null, 'Empfänger entfernt sie');
+	$sharing->share('anna', 'tagesspiegel.de', 'carl');
+	$service->delete('anna', 'tagesspiegel.de');
+	$check($shares->rows === [], 'Login löschen entfernt die Freigaben');
 
 	echo $failed === 0 ? "\nAlle Prüfungen bestanden.\n" : "\n$failed Prüfung(en) fehlgeschlagen.\n";
 	exit($failed === 0 ? 0 : 1);

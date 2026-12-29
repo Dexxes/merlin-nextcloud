@@ -13,4 +13,16 @@ interface UserDirectory {
 
 	/** Ob das Konto die Instanz verwaltet. */
 	public function isAdmin(string $userId): bool;
+
+	/**
+	 * Aktives Konto zu genau diesem Anmeldenamen oder dieser E-Mail-Adresse,
+	 * null ohne eindeutigen Treffer.
+	 */
+	public function findByLogin(string $identifier): ?string;
+
+	/**
+	 * Ob $ownerId etwas mit $recipientId teilen darf: beide Konten aktiv,
+	 * Nextcloud zusätzlich nach den Teilen-Einstellungen des Admins.
+	 */
+	public function canShare(string $ownerId, string $recipientId): bool;
 }
