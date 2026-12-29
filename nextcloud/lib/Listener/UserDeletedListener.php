@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Merlin\Listener;
 
 use Merlin\Core\Service\ArticleDeletionService;
+use Merlin\Core\Port\SiteShareStore;
 use OCA\Merlin\Db\SiteCredentialMapper;
 use OCA\Merlin\Service\ContentFilterRepository;
 use OCP\EventDispatcher\Event;
@@ -30,6 +31,7 @@ class UserDeletedListener implements IEventListener {
 	public function __construct(
 		private ContentFilterRepository $repository,
 		private SiteCredentialMapper $siteCredentialMapper,
+		private SiteShareStore $siteShares,
 		private ArticleDeletionService $deletionService,
 		private LoggerInterface $logger,
 	) {
@@ -65,6 +67,7 @@ class UserDeletedListener implements IEventListener {
 		}
 
 		try {
+			$this->siteShares->deleteAllForUser($userId);
 			$this->siteCredentialMapper->deleteAllForUser($userId);
 		} catch (\Throwable $e) {
 			// Gleiches Fail-open-Prinzip wie oben: verwaiste, aber verschlüsselte

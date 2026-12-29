@@ -2500,7 +2500,10 @@ class ContentExtractorService {
 			}
 		}
 
-		$this->appendSiteCredentialCookies($domain, $headers);
+		// Session-Cookies nie unverschlüsselt übertragen.
+		if (strtolower((string) parse_url($url, PHP_URL_SCHEME)) === 'https') {
+			$this->appendSiteCredentialCookies($domain, $headers);
+		}
 
 		return $headers;
 	}
@@ -2510,7 +2513,7 @@ class ContentExtractorService {
 	 * AUFRUFENDEN Nutzers ($currentUserId) an den Cookie-Header an, sofern die
 	 * Domain eine <login>-Sektion hat. Löst bei Bedarf einen frischen Login
 	 * aus (SiteCredentialService::ensureValidCookies() cached selbst), holt
-	 * aber NIE Zugangsdaten eines anderen Nutzers – ohne Nutzerkontext
+	 * nur Logins, die ihm gehören oder für ihn freigegeben sind – ohne Nutzerkontext
 	 * (anonymer/System-Aufruf) bleibt die Cookie-Injektion aus.
 	 *
 	 * @param array<string,string> $headers

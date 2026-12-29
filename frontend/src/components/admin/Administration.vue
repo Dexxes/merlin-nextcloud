@@ -16,6 +16,9 @@
 			<div v-show="tab === 'retention'" class="card">
 				<RetentionAdmin />
 			</div>
+			<div v-show="tab === 'sharing'" class="card">
+				<SiteSharingAdmin />
+			</div>
 			<div v-show="tab === 'reports'" class="card">
 				<ReportAdmin />
 			</div>
@@ -31,17 +34,19 @@ import { markRaw } from 'vue'
 import AccountGroupOutline from 'vue-material-design-icons/AccountGroupOutline.vue'
 import ArchiveClockOutline from 'vue-material-design-icons/ArchiveClockOutline.vue'
 import FilterCogOutline from 'vue-material-design-icons/FilterCogOutline.vue'
+import LockOutline from 'vue-material-design-icons/LockOutline.vue'
 import TabBar from '../TabBar.vue'
 import AdminUsers from './AdminUsers.vue'
 import ContentFilterAdmin from './ContentFilterAdmin.vue'
 import RetentionAdmin from './RetentionAdmin.vue'
 import ReportAdmin from './ReportAdmin.vue'
+import SiteSharingAdmin from './SiteSharingAdmin.vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 
 export default {
 	name: 'Administration',
 
-	components: { TabBar, AdminUsers, ContentFilterAdmin, RetentionAdmin, ReportAdmin },
+	components: { TabBar, AdminUsers, ContentFilterAdmin, RetentionAdmin, ReportAdmin, SiteSharingAdmin },
 
 	props: {
 		embedded: { type: Boolean, default: false },
@@ -56,6 +61,7 @@ export default {
 			const tabs = [
 				{ id: 'users', label: this.t('merlin', 'Users'), icon: markRaw(AccountGroupOutline) },
 				{ id: 'retention', label: this.t('merlin', 'Retention period'), icon: markRaw(ArchiveClockOutline) },
+				{ id: 'sharing', label: this.t('merlin', 'Paywall'), icon: markRaw(LockOutline) },
 				{ id: 'reports', label: this.t('merlin', 'Reporting'), icon: markRaw(AlertCircleOutline) },
 				{ id: 'filters', label: this.t('merlin', 'Content filters'), icon: markRaw(FilterCogOutline) },
 			]

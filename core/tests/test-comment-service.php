@@ -94,6 +94,8 @@ namespace Merlin\CommentServiceTest {
 	}
 
 	final class Users implements UserDirectory {
+		public function findByLogin(string $identifier): ?string { return null; }
+		public function canShare(string $ownerId, string $recipientId): bool { return true; }
 		public function displayName(string $userId): string { return $userId === 'bob' ? 'Bob B.' : ''; }
 		public function isAdmin(string $userId): bool { return false; }
 	}

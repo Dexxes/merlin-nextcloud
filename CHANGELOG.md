@@ -14,6 +14,11 @@ All notable changes to Merlin are documented here. Format based on
   the web app are now available in German.
 
 ### Added
+- Paywall subscriptions can be shared with other accounts of the same server, by
+  username or email address. Recipients use the login when saving articles but
+  never see username or password. Administrators can turn sharing off.
+  Session cookies are now only sent over HTTPS, and a failed login is retried
+  automatically only after 30 minutes.
 - [standalone] On the account page users can change their password (other
   browser sessions end, app tokens on request) and delete their account with
   everything in it. The last active administrator cannot delete themselves.

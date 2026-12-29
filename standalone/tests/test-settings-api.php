@@ -110,6 +110,42 @@ try {
 	check($status === 400, 'ungültiger Filter: 400');
 	[$status] = $http('PUT', '/api/user/content-filters/UNG%C3%9CLTIG', ['xml' => $xml], $bea);
 	check($status === 404, 'Domain außerhalb der requirements: 404');
+
+	echo "Abo-Login teilen\n";
+	// Gespeichertes Login direkt anlegen: ein echter Login ginge ins Netz.
+	$db = new PDO('sqlite:' . $server->dir . '/merlin.sqlite');
+	$beaId = (string) $db->query("SELECT id FROM users WHERE username = 'bea'")->fetchColumn();
+	$db->exec("INSERT INTO merlin_site_cred (user_id, domain, username_enc, password_enc, last_login_status, created_at)
+		VALUES ('{$beaId}', 'tagesspiegel.de', 'x', 'x', 'ok', '2026-12-01 10:00:00')");
+	$share = static fn (string $recipient) => $http('POST', '/api/user/site-credentials/tagesspiegel.de/shares', ['recipient' => $recipient], $bea);
+	[$status, $error] = $share('niemand');
+	check($status === 404 && $error['reason'] === 'not_found', 'unbekanntes Konto: 404', json_encode($error));
+	[$status, $error] = $share('bea');
+	check($status === 409 && $error['reason'] === 'self', 'eigenes Konto: 409', json_encode($error));
+	[$status, $shared] = $share('ADMIN@example.org');
+	check($status === 201 && $shared['shares'][0]['name'] === 'admin', 'Freigabe per E-Mail', json_encode($shared));
+	[$status, $error] = $share('admin');
+	check($status === 409 && $error['reason'] === 'exists', 'doppelt: 409', json_encode($error));
+	[, $incoming] = $http('GET', '/api/user/site-credentials', null, $admin);
+	check($incoming['credentials'] === [] && $incoming['sharedWithMe'][0]['owner'] === 'bea' && $incoming['sharedWithMe'][0]['usable'] === true
+		&& !str_contains((string) json_encode($incoming), '_enc'), 'Empfänger sieht Freigabe, keine Zugangsdaten', json_encode($incoming));
+	[$status] = $http('PUT', '/api/admin/site-sharing', ['enabled' => false], $bea);
+	check($status === 403, 'Admin-Schalter ohne Adminrechte: 403');
+	[$status, $setting] = $http('PUT', '/api/admin/site-sharing', ['enabled' => false], $admin);
+	check($status === 200 && $setting === ['enabled' => false], 'Teilen abschalten', json_encode($setting));
+	[$status, $error] = $share('admin');
+	check($status === 403 && $error['reason'] === 'disabled', 'abgeschaltet: 403', json_encode($error));
+	[, $incoming] = $http('GET', '/api/user/site-credentials', null, $admin);
+	check($incoming['sharingEnabled'] === false && $incoming['sharedWithMe'][0]['usable'] === false, 'Freigabe ruht');
+	$http('PUT', '/api/admin/site-sharing', ['enabled' => true], $admin);
+	[$status] = $http('DELETE', '/api/user/site-credential-shares/' . $shared['shares'][0]['id'], null, $admin);
+	check($status === 200, 'Empfänger entfernt die Freigabe');
+	[$status] = $http('DELETE', '/api/user/site-credential-shares/' . $shared['shares'][0]['id'], null, $bea);
+	check($status === 404, 'schon weg: 404');
+	$share('admin');
+	$http('DELETE', '/api/user/site-credentials/tagesspiegel.de', null, $bea);
+	[, $incoming] = $http('GET', '/api/user/site-credentials', null, $admin);
+	check($incoming['sharedWithMe'] === [], 'Login gelöscht: Freigabe weg');
 	[$status, $test] = $http('POST', "/api/user/content-filters/{$domain}/test", ['url' => 'https://example.com/x'], $bea);
 	check($status === 400 && str_contains($test['message'] ?? '', 'example.com'), 'Testlauf mit fremder Domain: 400');
 

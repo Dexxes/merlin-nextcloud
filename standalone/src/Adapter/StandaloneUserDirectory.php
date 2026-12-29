@@ -35,4 +35,29 @@ final class StandaloneUserDirectory implements UserDirectory {
 			['id' => (int) $userId],
 		) === 'admin';
 	}
+
+	/** Erst der Benutzername, dann die E-Mail-Adresse; nur aktive Konten. */
+	public function findByLogin(string $identifier): ?string {
+		foreach (['username', 'email'] as $column) {
+			$rows = $this->db->fetchAll(
+				"SELECT id FROM *PREFIX*users WHERE LOWER({$column}) = LOWER(:value) AND is_active = 1",
+				['value' => $identifier],
+			);
+			if (count($rows) === 1) {
+				return (string) $rows[0]['id'];
+			}
+		}
+		return null;
+	}
+
+	public function canShare(string $ownerId, string $recipientId): bool {
+		return $this->isActive($ownerId) && $this->isActive($recipientId);
+	}
+
+	private function isActive(string $userId): bool {
+		return ctype_digit($userId) && (int) $this->db->fetchValue(
+			'SELECT is_active FROM *PREFIX*users WHERE id = :id',
+			['id' => (int) $userId],
+		) === 1;
+	}
 }

@@ -9,7 +9,7 @@ function domainUrl(domain) {
 }
 
 /**
- * @returns {Promise<{credentials: Array<{domain: string, status: string, lastLoginAt: ?string}>, availableDomains: string[]}>}
+ * @returns {Promise<{credentials: Array<{domain: string, status: string, lastLoginAt: ?string}>, availableDomains: string[], sharingEnabled: boolean, shares: Array<{id: number, domain: string, name: string}>, sharedWithMe: Array<{id: number, domain: string, owner: string, usable: boolean}>}>}
  */
 export async function listSiteCredentials() {
 	const { data } = await http.get(appUrl(base))
@@ -30,4 +30,29 @@ export async function saveSiteCredential(domain, username, password) {
 export async function deleteSiteCredential(domain) {
 	const { data } = await http.delete(domainUrl(domain))
 	return data
+}
+
+/**
+ * Gibt das eigene Login für ein anderes Konto frei (Anmeldename oder E-Mail).
+ * Antwortet bei Ablehnung mit { reason }.
+ */
+export async function shareSiteCredential(domain, recipient) {
+	const { data } = await http.post(`${domainUrl(domain)}/shares`, { recipient })
+	return data
+}
+
+/** Freigabe zurücknehmen (Inhaber) oder entfernen (Empfänger). */
+export async function deleteSiteShare(id) {
+	const { data } = await http.delete(appUrl(`/api/user/site-credential-shares/${id}`))
+	return data
+}
+
+export async function getAdminSiteSharing() {
+	const { data } = await http.get(appUrl('/api/admin/site-sharing'))
+	return data.enabled
+}
+
+export async function saveAdminSiteSharing(enabled) {
+	const { data } = await http.put(appUrl('/api/admin/site-sharing'), { enabled })
+	return data.enabled
 }
