@@ -4,10 +4,10 @@
 #               (.github/scripts/nextcloud-matrix.py)
 #   app         builds the app exactly like the app store tarball (frontend
 #               build + `make build-source`) once; all other jobs install it
-#   sqlite      every supported Nextcloud major x lowest/highest PHP:
+#   sqlite      newest supported Nextcloud on PHP 8.5:
 #               occ maintenance:install, occ app:enable merlin, in-process
 #               wiring tests, HTTP API tests, occ command, cron, log check
-#   databases   oldest and newest Nextcloud on MariaDB and PostgreSQL
+#   databases   the same on MariaDB and PostgreSQL
 #   docker      docker compose setup of the repository (Apache, MariaDB,
 #               Redis, cron) with HTTP API tests and Playwright browser tests
 #   passed      single status for branch protection

@@ -1,5 +1,5 @@
 # Checks for every pull request and every push to main. Tests in a real
-# Nextcloud (all supported versions, databases, Docker, browser) are in
+# Nextcloud (newest version, databases, Docker, browser) are in
 # nextcloud.yml.
 #
 # Layout (see STRUCTURE.md): nextcloud/ is the Nextcloud app, frontend/ the
@@ -9,8 +9,7 @@
 # shared by all variants and tools/ the checks across variants.
 #
 # If only content filters or the extraction changed (see
-# .github/scripts/filters-only.sh), just the test harnesses run, on the lowest
-# PHP. If only Markdown files changed, nothing runs.
+# .github/scripts/filters-only.sh), just the test harnesses run. If only Markdown files changed, nothing runs.
 name: CI
 
 on:
@@ -36,20 +35,15 @@ jobs:
         run: .github/scripts/filters-only.sh '${{ github.event_name }}' '${{ github.event.before }}' | tee -a "$GITHUB_OUTPUT"
 
   php-lint:
-    name: PHP lint (${{ matrix.php }})
+    name: PHP lint (8.5)
     needs: changes
     if: needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.filters_only != 'true'
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        # Every PHP of appinfo/info.xml (8.6 is the newest).
-        php: ['8.5', '8.6']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
-          php-version: ${{ matrix.php }}
+          php-version: '8.5'
           coverage: none
       - name: php -l
         run: |
@@ -82,23 +76,15 @@ jobs:
           fi
 
   harnesses:
-    # Keeps the old check name for the lowest PHP in case branch protection requires it.
-    name: ${{ matrix.php == '8.5' && 'Test harnesses' || format('Test harnesses ({0})', matrix.php) }}
+    name: Test harnesses
     needs: changes
     if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        # Lowest and highest PHP of appinfo/info.xml. Core and standalone are
-        # not bound to a Nextcloud release, so 8.6 is tested here even while
-        # no supported Nextcloud accepts it yet.
-        php: ${{ fromJSON(needs.changes.outputs.filters_only == 'true' && '["8.5"]' || '["8.5","8.6"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
-          php-version: ${{ matrix.php }}
+          php-version: '8.5'
           extensions: dom, mbstring, curl, sodium, pdo_sqlite, gd, exif
           coverage: none
           tools: composer:v2

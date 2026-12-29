@@ -18,13 +18,13 @@ Instanz startet deshalb leer.
 
 ## In CI
 
-`.github/workflows/nextcloud.yml` liest `appinfo/info.xml` und testet jede
-unterstützte Nextcloud-Version mit der niedrigsten und höchsten PHP-Version,
-die App und Nextcloud gemeinsam haben (`.github/scripts/nextcloud-matrix.py`),
-dazu MariaDB und PostgreSQL mit der ältesten und neuesten Version und das
-Docker-Setup des Repos mit Browser-Tests. Nachts kommt `master` von
+`.github/workflows/nextcloud.yml` liest `appinfo/info.xml` und testet nur die
+neueste unterstützte Nextcloud-Version (`max-version`) mit PHP 8.5, der
+niedrigsten Version, die App und Nextcloud gemeinsam haben
+(`.github/scripts/nextcloud-matrix.py`): mit SQLite, MariaDB und PostgreSQL und
+als Docker-Setup des Repos mit Browser-Tests. Nachts kommt `master` von
 nextcloud/server dazu (darf fehlschlagen). Für den Branch-Schutz genügt der
-Check „Nextcloud tests passed“. Neue Versionen in `info.xml` landen
+Check „Nextcloud tests passed“. Eine höhere `max-version` in `info.xml` landet
 automatisch in der Matrix.
 
 ## Lokal
