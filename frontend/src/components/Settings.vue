@@ -2042,10 +2042,6 @@ export default {
 	margin-top: 12px;
 }
 
-.btn--primary:hover:not(:disabled) {
-	background: var(--color-primary-hover, var(--color-primary, #0082c9));
-}
-
 .btn--ghost:disabled {
 	opacity: 0.5;
 	cursor: default;
