@@ -445,7 +445,7 @@ OC.L10N.register(
     "Shared by {name}" : "Geteilt von {name}",
     "Shared by {name} – currently not usable" : "Geteilt von {name} – derzeit nicht nutzbar",
     "Shared this article" : "Hat den Artikel geteilt",
-    "Shared with {name}" : "Geteilt mit {name}",
+    "Shared with" : "Geteilt mit",
     "Share…" : "Teilen…",
     "Sharing subscriptions is turned off on this server." : "Das Teilen von Abos ist auf diesem Server abgeschaltet.",
     "Shipped with the app" : "Mit der App ausgeliefert",

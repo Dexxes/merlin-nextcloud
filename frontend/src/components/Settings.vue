@@ -19,7 +19,7 @@
 
 			<TabBar v-model="tab" :tabs="tabs" />
 		</div>
-		<div class="settings-page__main">
+		<div class="settings-page__main" :class="{ 'settings-page__main--wide': tab !== 'reading' }">
 			<!-- v-show: offene Eingaben bleiben beim Tab-Wechsel erhalten -->
 			<!-- ── Reading ─────────────────────────────────────── -->
 			<section v-show="tab === 'reading'" class="section">
@@ -402,7 +402,6 @@
 					<div>
 						<h2 class="section__title">{{ t('merlin', 'Paywall subscriptions') }}</h2>
 						<p class="section__desc">{{ t('merlin', 'Store your own subscription login for supported paywalled websites (like Tagesspiegel Plus) so Merlin can save the full article instead of the paywalled excerpt. Your password is stored encrypted and only used to log in on your behalf.') }}</p>
-						<p v-if="sharingEnabled" class="section__desc">{{ t('merlin', 'You can share a connected subscription with other accounts on this server. They can use it to save articles but never see your username or password. Publishers often do not allow sharing a subscription.') }}</p>
 					</div>
 				</header>
 
@@ -413,20 +412,26 @@
 				<div v-if="credNotice" class="credential-alert credential-alert--ok">{{ credNotice }}</div>
 
 				<div v-for="entry in paywallDomains" :key="entry.domain" class="credential-row">
-					<div class="toggle-row">
-						<div class="toggle-row__text">
-							<div class="toggle-row__title">{{ entry.domain }}</div>
-							<div class="toggle-row__hint" :class="credentialStatusClass(entry)">
+					<div class="credential-row__head">
+						<div class="credential-row__name">
+							<span class="credential-row__domain">{{ entry.domain }}</span>
+							<span class="credential-status" :class="credentialStatusClass(entry)">
 								{{ credentialStatusLabel(entry) }}
-							</div>
+							</span>
 						</div>
 						<div class="credential-row__actions">
-							<button class="btn btn--ghost" :disabled="credSaving" @click="toggleCredentialForm(entry.domain)">
+							<button
+								type="button"
+								class="pill-btn"
+								:disabled="credSaving"
+								:aria-expanded="credentialFormDomain === entry.domain"
+								@click="toggleCredentialForm(entry.domain)">
 								{{ entry.credential ? t('merlin', 'Update login') : t('merlin', 'Connect') }}
 							</button>
 							<button
 								v-if="entry.credential && sharingEnabled"
-								class="btn btn--ghost"
+								type="button"
+								class="pill-btn"
 								:disabled="credSaving"
 								:aria-expanded="shareDomain === entry.domain"
 								@click="toggleShareForm(entry.domain)">
@@ -434,7 +439,8 @@
 							</button>
 							<button
 								v-if="entry.credential"
-								class="btn btn--ghost btn--danger"
+								type="button"
+								class="pill-btn pill-btn--danger"
 								:disabled="credSaving"
 								@click="removeCredential(entry.domain)">
 								{{ t('merlin', 'Remove') }}
@@ -442,45 +448,53 @@
 						</div>
 					</div>
 
-					<div v-for="share in entry.incoming" :key="share.id" class="share-row">
-						<span :class="{ 'toggle-row__hint--error': !share.usable }">
+					<div v-for="share in entry.incoming" :key="share.id" class="share-line">
+						<span :class="{ 'share-line__unusable': !share.usable }">
 							{{ share.usable
 								? t('merlin', 'Shared by {name}', { name: share.owner }, undefined, { escape: false })
 								: t('merlin', 'Shared by {name} – currently not usable', { name: share.owner }, undefined, { escape: false }) }}
 						</span>
-						<button class="btn btn--ghost btn--danger" :disabled="credSaving" @click="removeShare(share.id)">
+						<button type="button" class="pill-btn pill-btn--danger" :disabled="credSaving" @click="removeShare(share.id)">
 							{{ t('merlin', 'Remove') }}
 						</button>
 					</div>
 
-					<template v-if="entry.outgoing.length">
-						<div v-for="share in entry.outgoing" :key="share.id" class="share-row">
-							<span>{{ t('merlin', 'Shared with {name}', { name: share.name }, undefined, { escape: false }) }}</span>
-							<button class="btn btn--ghost btn--danger" :disabled="credSaving" @click="removeShare(share.id)">
-								{{ t('merlin', 'Stop sharing') }}
+					<div v-if="entry.outgoing.length" class="share-line share-line--chips">
+						<span class="share-line__label">{{ t('merlin', 'Shared with') }}</span>
+						<span v-for="share in entry.outgoing" :key="share.id" class="share-chip">
+							{{ share.name }}
+							<button
+								type="button"
+								class="share-chip__remove"
+								:disabled="credSaving"
+								:title="t('merlin', 'Stop sharing')"
+								:aria-label="`${t('merlin', 'Stop sharing')}: ${share.name}`"
+								@click="removeShare(share.id)">
+								<Close :size="14" />
 							</button>
-						</div>
-					</template>
+						</span>
+					</div>
 
 					<form
 						v-if="shareDomain === entry.domain"
 						class="credential-form"
 						@submit.prevent="addShare(entry.domain)">
 						<label :for="`merlin-share-${entry.domain}`">{{ t('merlin', 'Username or email address of the other account') }}</label>
-						<input
-							:id="`merlin-share-${entry.domain}`"
-							v-model="shareRecipient"
-							type="text"
-							autocomplete="off"
-							required>
-						<div class="credential-form__actions">
-							<button type="submit" class="btn btn--primary" :disabled="credSaving">
+						<div class="credential-form__inline">
+							<input
+								:id="`merlin-share-${entry.domain}`"
+								v-model="shareRecipient"
+								type="text"
+								autocomplete="off"
+								required>
+							<button type="submit" class="pill-btn pill-btn--primary" :disabled="credSaving">
 								{{ t('merlin', 'Share') }}
 							</button>
-							<button type="button" class="btn btn--ghost" :disabled="credSaving" @click="shareDomain = null">
+							<button type="button" class="pill-btn" :disabled="credSaving" @click="shareDomain = null">
 								{{ t('merlin', 'Cancel') }}
 							</button>
 						</div>
+						<p class="credential-form__hint">{{ t('merlin', 'You can share a connected subscription with other accounts on this server. They can use it to save articles but never see your username or password. Publishers often do not allow sharing a subscription.') }}</p>
 					</form>
 
 					<form
@@ -504,10 +518,10 @@
 							required>
 
 						<div class="credential-form__actions">
-							<button type="submit" class="btn btn--primary" :disabled="credSaving">
+							<button type="submit" class="pill-btn pill-btn--primary" :disabled="credSaving">
 								{{ credSaving ? t('merlin', 'Checking…') : t('merlin', 'Save and log in') }}
 							</button>
-							<button type="button" class="btn btn--ghost" :disabled="credSaving" @click="cancelCredentialForm">
+							<button type="button" class="pill-btn" :disabled="credSaving" @click="cancelCredentialForm">
 								{{ t('merlin', 'Cancel') }}
 							</button>
 						</div>
@@ -1113,7 +1127,7 @@ export default {
 
 		credentialStatusClass(entry) {
 			if (!entry.credential) return ''
-			return entry.credential.status === 'ok' ? 'toggle-row__hint--ok' : 'toggle-row__hint--error'
+			return entry.credential.status === 'ok' ? 'credential-status--ok' : 'credential-status--error'
 		},
 
 		toggleShareForm(domain) {
@@ -1254,6 +1268,8 @@ export default {
 /* Kopf und Tabs über beide Spalten, damit alle Tabs nebeneinander passen. */
 .settings-page__top { grid-column: 1 / -1; min-width: 0; }
 .settings-page__main { min-width: 0; }
+/* Ohne Vorschau daneben (alle Tabs außer „Lesen“) die freie Spalte nutzen. */
+.settings-page__main--wide { grid-column: 1 / -1; max-width: 760px; }
 
 .settings-page__header { margin-bottom: 32px; }
 
@@ -1863,49 +1879,148 @@ export default {
 }
 
 .credential-row {
-	padding: 4px 0;
+	padding: 14px 0;
 	border-bottom: 1px solid var(--color-border);
 }
+.credential-row:first-of-type { padding-top: 0; }
 .credential-row:last-child { border-bottom: none; }
-.credential-row .toggle-row { border-bottom: none; padding: 12px 0; flex-wrap: wrap; }
-/* Drei Knöpfe passen nicht neben den Namen: dann rutschen sie darunter. */
-.credential-row .toggle-row__text { flex: 1 0 auto; }
 
+.credential-row__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px 16px;
+}
+.credential-row__name {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 10px;
+}
+.credential-row__domain {
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--color-main-text);
+}
 .credential-row__actions {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 8px;
-	max-width: 100%;
+	gap: 6px;
 }
 
-.share-row {
+.credential-status {
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: var(--color-background-hover);
+	color: var(--color-text-lighter);
+	font-size: 12px;
+}
+.credential-status--ok {
+	background: rgba(70, 186, 97, 0.14);
+	color: var(--color-success-text, #2d7a3e);
+}
+.credential-status--error {
+	background: rgba(210, 50, 50, 0.10);
+	color: var(--color-error-text, #c02020);
+}
+
+/* Zwei Klassen: sonst gewinnt die Knopf-Grundregel von Nextcloud. */
+.credential-row .pill-btn {
+	min-height: 32px;
+	margin: 0;
+	padding: 0 14px;
+	border: 1px solid var(--color-border);
+	border-radius: 999px;
+	background: var(--color-main-background);
+	color: var(--color-main-text);
+	font-size: 13px;
+	font-weight: 500;
+	cursor: pointer;
+}
+.credential-row .pill-btn:hover:not(:disabled) { background: var(--color-background-hover); }
+.credential-row .pill-btn:disabled { opacity: 0.5; cursor: default; }
+.credential-row .pill-btn--danger { color: var(--color-error-text, #c02020); }
+.credential-row .pill-btn--primary {
+	border-color: transparent;
+	background: var(--color-primary-element, #0082c9);
+	color: var(--color-primary-element-text, #fff);
+}
+.credential-row .pill-btn--primary:hover:not(:disabled) { background: var(--color-primary-element-hover, #006aa3); }
+
+.share-line {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
-	padding: 0 0 8px;
+	margin-top: 10px;
 	font-size: 13px;
 	overflow-wrap: anywhere;
 }
-.share-row .btn { flex-shrink: 0; }
+.share-line--chips { justify-content: flex-start; }
+.share-line__label { color: var(--color-text-lighter); }
+.share-line__unusable { color: var(--color-error-text, #c02020); }
 
-.toggle-row__hint--ok { color: var(--color-success, #46ba61); }
-.toggle-row__hint--error { color: var(--color-error, #d23232); }
+.share-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 4px 2px 10px;
+	border-radius: 999px;
+	background: var(--color-background-hover);
+}
+.credential-row .share-chip__remove {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	min-height: 24px;
+	margin: 0;
+	padding: 0;
+	border: none;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--color-text-lighter);
+	cursor: pointer;
+}
+.credential-row .share-chip__remove:hover:not(:disabled) {
+	background: var(--color-background-dark);
+	color: var(--color-main-text);
+}
 
 .credential-form {
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
-	max-width: 360px;
-	padding: 0 0 16px;
+	margin-top: 12px;
+	padding: 14px 16px 16px;
+	border-radius: var(--border-radius-large, 12px);
+	background: var(--color-background-hover);
 }
 
+.credential-form__inline {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+.credential-form__inline input { flex: 1 1 220px; min-width: 0; margin: 0; }
+
+.credential-form__hint {
+	margin: 8px 0 0;
+	font-size: 12px;
+	color: var(--color-text-lighter);
+}
+
+.credential-form > input { max-width: 360px; }
 .credential-form label {
 	font-size: 12px;
 	font-weight: 600;
 	color: var(--color-text-lighter);
-	margin-top: 8px;
 }
+.credential-form input + label { margin-top: 8px; }
 
 .credential-form input {
 	padding: 8px 12px;
@@ -1927,20 +2042,8 @@ export default {
 	margin-top: 12px;
 }
 
-.btn--primary {
-	background: var(--color-primary, #0082c9);
-	color: var(--color-primary-text, #fff);
-}
 .btn--primary:hover:not(:disabled) {
 	background: var(--color-primary-hover, var(--color-primary, #0082c9));
-}
-.btn--primary:disabled {
-	opacity: 0.6;
-	cursor: default;
-}
-
-.btn--danger {
-	color: var(--color-error, #d23232);
 }
 
 .btn--ghost:disabled {
