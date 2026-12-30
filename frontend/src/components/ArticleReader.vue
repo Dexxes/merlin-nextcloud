@@ -1,5 +1,5 @@
 <template>
-	<div class="article-reader" :class="readerClasses">
+	<div class="article-reader merlin-print-root" :class="readerClasses">
 
 		<!-- Bottom-center floating dock (Desktop only) — replaces the former left/right panels.
 		     Colored with the user's accent color; only the highest-priority actions live
@@ -47,43 +47,6 @@
 					</template>
 				</NcButton>
 
-				<Teleport to="body">
-					<div
-						v-if="shareMenuOpen"
-						class="export-backdrop"
-						@click="shareMenuOpen = false" />
-					<ul
-						v-if="shareMenuOpen"
-						role="menu"
-						class="export-menu"
-						:class="{ 'share-menu--mobile': isMobile, 'dark-mode': isDarkMode }"
-						:style="shareMenuStyle">
-						<li v-if="hasNativeShare" role="menuitem" @click="nativeShare(); shareMenuOpen = false">
-							<ShareVariant :size="16" />
-							<span>{{ t('merlin', 'Share…') }}</span>
-						</li>
-						<li role="menuitem" @click="copyLink(); shareMenuOpen = false">
-							<ContentCopy :size="16" />
-							<span>{{ t('merlin', 'Copy link') }}</span>
-						</li>
-						<li role="menuitem" @click="shareByEmail(); shareMenuOpen = false">
-							<Email :size="16" />
-							<span>{{ t('merlin', 'Send by email') }}</span>
-						</li>
-						<li role="menuitem" @click="shareToBluesky(); shareMenuOpen = false">
-							<Butterfly :size="16" />
-							<span>{{ t('merlin', 'Share to Bluesky') }}</span>
-						</li>
-						<li role="menuitem" @click="shareToMastodon(); shareMenuOpen = false">
-							<Mastodon :size="16" />
-							<span>{{ t('merlin', 'Share to Mastodon') }}</span>
-						</li>
-						<li role="menuitem" @click="shareMenuOpen = false; shareLinkDialogOpen = true">
-							<LinkVariant :size="16" />
-							<span>{{ t('merlin', 'Public link…') }}</span>
-						</li>
-					</ul>
-				</Teleport>
 			</div>
 
 			<!-- Kommentare: Threads an Markierungen und zum ganzen Artikel -->
@@ -163,71 +126,115 @@
 					</li>
 				</ul>
 			</Teleport>
-
-			<!-- Tag picker (opened from the More menu; shares the desktop dock anchor) -->
-			<Teleport to="body">
-				<div v-if="tagMenuOpen" class="export-backdrop" @click="tagMenuOpen = false" />
-				<ul
-					v-if="tagMenuOpen"
-					role="menu"
-					class="export-menu"
-					:class="{ 'tag-menu--mobile': isMobile, 'dock-anchored-menu': !isMobile, 'dark-mode': isDarkMode }"
-					:style="!isMobile ? dockAnchoredMenuStyle : null">
-					<li v-if="allTags.length === 0" role="none" class="tag-menu-empty">
-						<span>{{ t('merlin', 'No tags defined yet') }}</span>
-					</li>
-					<!-- Sub-tags indented below their parent (nested tags) -->
-					<li
-						v-for="{ tag, depth } in tagRows"
-						:key="tag.id"
-						role="menuitemcheckbox"
-						:aria-checked="articleHasTag(tag)"
-						:style="depth ? { paddingInlineStart: `calc(var(--tag-menu-inset, 12px) + ${depth * 16}px)` } : null"
-						@click="handleTagToggle(tag)">
-						<span class="tag-color-dot" :style="{ backgroundColor: tag.color }" />
-						<span class="tag-name">{{ tag.name }}</span>
-						<Check v-if="articleHasTag(tag)" :size="16" class="tag-check" />
-					</li>
-
-					<!-- New tag form -->
-					<li role="none" class="tag-new-form" @click.stop>
-						<input
-							v-model="newTagName"
-							class="tag-new-input"
-							type="text"
-							:placeholder="t('merlin', 'New tag…')"
-							@keyup.enter="createAndAssignTag" />
-						<!-- Optional parent: the new tag becomes its sub-tag -->
-						<label v-if="allTags.length" class="tag-new-parent">
-							<span>{{ t('merlin', 'Below') }}</span>
-							<select v-model="newTagParentId" class="tag-new-input">
-								<option :value="null">
-									{{ t('merlin', 'Top level') }}
-								</option>
-								<option v-for="{ tag, depth } in tagRows" :key="tag.id" :value="tag.id">
-									{{ '\u00a0\u00a0\u00a0'.repeat(depth) + tag.name }}
-								</option>
-							</select>
-						</label>
-						<div class="tag-new-row">
-							<div class="tag-new-swatches">
-								<span
-									v-for="color in tagColors"
-									:key="color"
-									class="tag-new-swatch"
-									:class="{ 'tag-new-swatch--active': newTagColor === color }"
-									:style="{ backgroundColor: color }"
-									@click.stop="newTagColor = color" />
-							</div>
-							<button
-								class="tag-new-btn"
-								:disabled="!newTagName.trim()"
-								@click.stop="createAndAssignTag">+</button>
-						</div>
-					</li>
-				</ul>
-			</Teleport>
 		</div>
+
+		<!-- Teilen-Menü und Tag-Picker liegen außerhalb des Docks, weil auch das
+			Mehr-Menü am Handy (ohne Dock) sie öffnet. -->
+		<Teleport to="body">
+			<div
+				v-if="shareMenuOpen"
+				class="export-backdrop"
+				@click="shareMenuOpen = false" />
+			<ul
+				v-if="shareMenuOpen"
+				role="menu"
+				class="export-menu"
+				:class="{ 'share-menu--mobile': isMobile, 'dark-mode': isDarkMode }"
+				:style="shareMenuStyle">
+				<li v-if="hasNativeShare" role="menuitem" @click="nativeShare(); shareMenuOpen = false">
+					<ShareVariant :size="16" />
+					<span>{{ t('merlin', 'Share…') }}</span>
+				</li>
+				<li role="menuitem" @click="copyLink(); shareMenuOpen = false">
+					<ContentCopy :size="16" />
+					<span>{{ t('merlin', 'Copy link') }}</span>
+				</li>
+				<li role="menuitem" @click="shareByEmail(); shareMenuOpen = false">
+					<Email :size="16" />
+					<span>{{ t('merlin', 'Send by email') }}</span>
+				</li>
+				<li role="menuitem" @click="shareToBluesky(); shareMenuOpen = false">
+					<Butterfly :size="16" />
+					<span>{{ t('merlin', 'Share to Bluesky') }}</span>
+				</li>
+				<li role="menuitem" @click="shareToMastodon(); shareMenuOpen = false">
+					<Mastodon :size="16" />
+					<span>{{ t('merlin', 'Share to Mastodon') }}</span>
+				</li>
+				<li role="menuitem" @click="shareMenuOpen = false; shareLinkDialogOpen = true">
+					<LinkVariant :size="16" />
+					<span>{{ t('merlin', 'Public link…') }}</span>
+				</li>
+				<li role="menuitem" @click="shareMenuOpen = false; print()">
+					<Printer :size="16" />
+					<span>{{ t('merlin', 'Print') }}</span>
+				</li>
+			</ul>
+		</Teleport>
+
+		<!-- Tag picker (opened from the More menu; desktop: dock anchor) -->
+		<Teleport to="body">
+			<div v-if="tagMenuOpen" class="export-backdrop" @click="tagMenuOpen = false" />
+			<ul
+				v-if="tagMenuOpen"
+				role="menu"
+				class="export-menu"
+				:class="{ 'tag-menu--mobile': isMobile, 'dock-anchored-menu': !isMobile, 'dark-mode': isDarkMode }"
+				:style="!isMobile ? dockAnchoredMenuStyle : null">
+				<li v-if="allTags.length === 0" role="none" class="tag-menu-empty">
+					<span>{{ t('merlin', 'No tags defined yet') }}</span>
+				</li>
+				<!-- Sub-tags indented below their parent (nested tags) -->
+				<li
+					v-for="{ tag, depth } in tagRows"
+					:key="tag.id"
+					role="menuitemcheckbox"
+					:aria-checked="articleHasTag(tag)"
+					:style="depth ? { paddingInlineStart: `calc(var(--tag-menu-inset, 12px) + ${depth * 16}px)` } : null"
+					@click="handleTagToggle(tag)">
+					<span class="tag-color-dot" :style="{ backgroundColor: tag.color }" />
+					<span class="tag-name">{{ tag.name }}</span>
+					<Check v-if="articleHasTag(tag)" :size="16" class="tag-check" />
+				</li>
+
+				<!-- New tag form -->
+				<li role="none" class="tag-new-form" @click.stop>
+					<input
+						v-model="newTagName"
+						class="tag-new-input"
+						type="text"
+						:placeholder="t('merlin', 'New tag…')"
+						@keyup.enter="createAndAssignTag" />
+					<!-- Optional parent: the new tag becomes its sub-tag -->
+					<label v-if="allTags.length" class="tag-new-parent">
+						<span>{{ t('merlin', 'Below') }}</span>
+						<select v-model="newTagParentId" class="tag-new-input">
+							<option :value="null">
+								{{ t('merlin', 'Top level') }}
+							</option>
+							<option v-for="{ tag, depth } in tagRows" :key="tag.id" :value="tag.id">
+								{{ '\u00a0\u00a0\u00a0'.repeat(depth) + tag.name }}
+							</option>
+						</select>
+					</label>
+					<div class="tag-new-row">
+						<div class="tag-new-swatches">
+							<span
+								v-for="color in tagColors"
+								:key="color"
+								class="tag-new-swatch"
+								:class="{ 'tag-new-swatch--active': newTagColor === color }"
+								:style="{ backgroundColor: color }"
+								@click.stop="newTagColor = color" />
+						</div>
+						<button
+							class="tag-new-btn"
+							:disabled="!newTagName.trim()"
+							@click.stop="createAndAssignTag">+</button>
+					</div>
+				</li>
+			</ul>
+		</Teleport>
 
 		<!-- Mobile bottom toolbar (≤768px) — drei gleichbreite Buttons.
 		     Blendet beim Runterscrollen aus, beim Hochscrollen / am Artikelende wieder ein
@@ -425,6 +432,9 @@
 						</span>
 					</div>
 
+					<!-- Nur im Ausdruck (siehe print.css): Adresse des Originals. -->
+					<p v-if="safeArticleUrl" class="merlin-print-only">{{ article.url }}</p>
+
 					<!-- Article tags -->
 					<div v-if="articleTagsFromStore.length > 0" class="article-tags-row">
 						<span
@@ -589,6 +599,9 @@ import WeatherNight from 'vue-material-design-icons/WeatherNight.vue'
 import WhiteBalanceSunny from 'vue-material-design-icons/WhiteBalanceSunny.vue'
 import FormatFontSizeIncrease from 'vue-material-design-icons/FormatFontSizeIncrease.vue'
 import Download from 'vue-material-design-icons/Download.vue'
+import Printer from 'vue-material-design-icons/Printer.vue'
+import { printArticle } from '../print.js'
+import '../print.css'
 import ShareVariant from 'vue-material-design-icons/ShareVariant.vue'
 import LinkVariant from 'vue-material-design-icons/LinkVariant.vue'
 import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
@@ -672,6 +685,7 @@ export default {
 		WhiteBalanceSunny,
 		FormatFontSizeIncrease,
 		Download,
+		Printer,
 		ShareVariant,
 		LinkVariant,
 		ShareLinkDialog,
@@ -1103,6 +1117,10 @@ export default {
 	},
 
 	methods: {
+		print() {
+			printArticle(this.$refs.readerContent)
+		},
+
 		toggleReadAloud() {
 			if (this.isReadingAloud) stopReading()
 			else startReading(this.article)
