@@ -61,7 +61,8 @@
 		.reader-dock, .mobile-toolbar, .reader-progress-bar, .comment-panel,
 		.article-paywall-notice, .article-unsupported-notice, .meta-added,
 		.meta-time, .article-tags-row, .next-article-divider, .pav-toolbar,
-		.pav-audio, .pav-reading-time, .pav-name-backdrop, .merlin-support-box
+		.pav-audio, .pav-reading-time, .pav-name-backdrop, .merlin-support-box,
+		.merlin-author-boxes
 	) {
 		display: none !important;
 	}

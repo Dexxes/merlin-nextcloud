@@ -1,5 +1,5 @@
 /**
- * Öffnet den Druckdialog. Lazy geladene Bilder (z. B. Autorenfotos) werden
+ * Öffnet den Druckdialog. Lazy geladene Bilder werden
  * vorher angestoßen, damit sie im Ausdruck nicht fehlen.
  *
  * @param {HTMLElement|null} root Container des Artikels
