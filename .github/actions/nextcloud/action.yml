@@ -1,6 +1,7 @@
 # Installs Nextcloud from a nextcloud/server branch into $GITHUB_WORKSPACE/server,
 # puts the app built by the "app" job (artifact merlin-app) into apps/merlin,
 # enables it and serves the instance with `php -S` on http://localhost:8080.
+# Expects MariaDB as a service on 127.0.0.1:3306.
 # Expects this repository checked out in $GITHUB_WORKSPACE/merlin.
 name: Nextcloud with Merlin
 description: Install Nextcloud, enable the Merlin app and start a web server
@@ -11,17 +12,14 @@ inputs:
   php:
     description: PHP version
     required: true
-  database:
-    description: sqlite, mysql (service on 127.0.0.1:3306) or pgsql (127.0.0.1:5432)
-    default: sqlite
 runs:
   using: composite
   steps:
     - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
       with:
         php-version: ${{ inputs.php }}
-        # Nextcloud's required modules plus the database drivers.
-        extensions: ctype, curl, dom, fileinfo, gd, intl, json, mbstring, openssl, posix, session, simplexml, sodium, xml, xmlreader, xmlwriter, zip, zlib, pdo_sqlite, pdo_mysql, pdo_pgsql
+        # Nextcloud's required modules plus the database driver.
+        extensions: ctype, curl, dom, fileinfo, gd, intl, json, mbstring, openssl, posix, session, simplexml, sodium, xml, xmlreader, xmlwriter, zip, zlib, pdo_mysql
         ini-values: memory_limit=1G, upload_max_filesize=64M, post_max_size=64M
         coverage: none
         tools: composer:v2
@@ -45,16 +43,11 @@ runs:
         tar -xzf "$RUNNER_TEMP/merlin.tar.gz" -C server/apps
         test -f server/apps/merlin/appinfo/info.xml
 
-    - name: occ maintenance:install (${{ inputs.database }})
+    - name: occ maintenance:install (MariaDB)
       shell: bash
       working-directory: server
       run: |
-        case '${{ inputs.database }}' in
-          sqlite) db=(--database sqlite) ;;
-          mysql)  db=(--database mysql --database-host 127.0.0.1 --database-port 3306 --database-name nextcloud --database-user root --database-pass rootpassword) ;;
-          pgsql)  db=(--database pgsql --database-host 127.0.0.1 --database-port 5432 --database-name nextcloud --database-user nextcloud --database-pass nextcloud) ;;
-          *) echo "::error::unknown database ${{ inputs.database }}"; exit 1 ;;
-        esac
+        db=(--database mysql --database-host 127.0.0.1 --database-port 3306 --database-name nextcloud --database-user root --database-pass rootpassword)
         php occ maintenance:install --no-interaction "${db[@]}" --admin-user admin --admin-pass admin
         php occ config:system:set trusted_domains 1 --value=localhost
         php occ config:system:set loglevel --value=2 --type=integer
