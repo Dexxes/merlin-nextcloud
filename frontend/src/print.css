@@ -1,0 +1,167 @@
+/*
+ * Druckansicht für Reader (ArticleReader.vue) und öffentliche Ansicht
+ * (PublicArticleView.vue). Bewusst nicht scoped: Beim Drucken müssen auch die
+ * Hüllen von Nextcloud bzw. des Standalone-Servers angepasst werden. Alles
+ * hängt an .merlin-print-root, andere Seiten bleiben unverändert.
+ */
+
+.merlin-print-only {
+	display: none;
+}
+
+@media print {
+	@page {
+		margin: 18mm 16mm;
+	}
+
+	html:has(.merlin-print-root) {
+		height: auto !important;
+		overflow: visible !important;
+		background: #fff !important;
+		color-scheme: light;
+	}
+
+	/* Feste Höhen und Scrollbereiche aller Hüllen aufheben, sonst endet der
+	   Ausdruck nach der ersten Seite. */
+	body:has(.merlin-print-root),
+	body *:has(.merlin-print-root),
+	.merlin-print-root,
+	.merlin-print-root .reader-content,
+	.merlin-print-root article {
+		display: block !important;
+		position: static !important;
+		inset: auto !important;
+		width: auto !important;
+		min-width: 0 !important;
+		max-width: none !important;
+		height: auto !important;
+		min-height: 0 !important;
+		max-height: none !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		overflow: visible !important;
+		transform: none !important;
+		border: 0 !important;
+		box-shadow: none !important;
+		background: #fff !important;
+	}
+
+	/* Trennlinie neben der Seitenleiste; braucht mehr Gewicht als Nextclouds Regel. */
+	main:has(.merlin-print-root):not(#_) {
+		border-inline-start: 0 !important;
+	}
+
+	/* Alles neben dem Artikel ausblenden: Leisten, Menüs, Dialoge, Player. */
+	body:has(.merlin-print-root) > :not(:has(.merlin-print-root), .merlin-print-root),
+	body *:has(.merlin-print-root) > :not(:has(.merlin-print-root), .merlin-print-root) {
+		display: none !important;
+	}
+
+	.merlin-print-root :is(
+		.reader-dock, .mobile-toolbar, .reader-progress-bar, .comment-panel,
+		.article-paywall-notice, .article-unsupported-notice, .meta-added,
+		.meta-time, .article-tags-row, .next-article-divider, .pav-toolbar,
+		.pav-audio, .pav-reading-time, .pav-name-backdrop, .merlin-support-box
+	) {
+		display: none !important;
+	}
+
+	/* Immer hell, auch im Dunkel- oder Sepiamodus. */
+	.merlin-print-root {
+		--color-main-background: #fff;
+		--color-main-text: #000;
+		--color-text-light: #333;
+		--color-text-lighter: #444;
+		--color-text-maxcontrast: #444;
+		--color-border: #bbb;
+		color: #000 !important;
+	}
+
+	.merlin-print-root *:not(mark, mark *, .article-kicker, .article-kicker *, .pav-kicker, .pav-kicker *) {
+		color: #000 !important;
+		background-color: transparent !important;
+		text-shadow: none !important;
+	}
+
+	/* Markierungen auch ohne „Hintergrundgrafiken drucken“ farbig. */
+	.merlin-print-root :is(mark, .article-kicker, .pav-kicker) {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+
+	/* Papiertaugliche Schriftgrößen (die Reader-Einstellung gilt nur am Bildschirm). */
+	.merlin-print-root :is(article, .pav-article) {
+		font-family: 'Lora', Georgia, serif !important;
+		font-size: 11pt !important;
+		line-height: 1.5 !important;
+	}
+
+	.merlin-print-root .pav-body {
+		font-size: inherit !important;
+	}
+
+	.merlin-print-root h1 {
+		font-size: 20pt !important;
+		line-height: 1.2 !important;
+	}
+
+	.merlin-print-root :is(.article-header, .pav-meta) {
+		margin-bottom: 14pt !important;
+	}
+
+	.merlin-print-root p.merlin-print-only {
+		display: block;
+		margin: 6pt 0 0;
+		font-size: 8.5pt;
+		overflow-wrap: anywhere;
+	}
+
+	.merlin-print-root .article-body p {
+		margin: 0.8em 0;
+	}
+
+	.merlin-print-root .article-body img,
+	.merlin-print-root .media-print-poster {
+		max-width: 100% !important;
+		max-height: 11cm !important;
+		height: auto;
+		object-fit: contain;
+		margin: 8pt auto !important;
+	}
+
+	.merlin-print-root .article-body table {
+		display: table !important;
+		width: 100% !important;
+		overflow: visible !important;
+	}
+
+	.merlin-print-root .article-body pre {
+		white-space: pre-wrap !important;
+		overflow: visible !important;
+	}
+
+	/* Umbrüche. */
+	.merlin-print-root :is(h1, h2, h3, h4, h5, h6) {
+		break-after: avoid;
+		break-inside: avoid;
+	}
+
+	.merlin-print-root :is(figure, img, tr, .article-body blockquote) {
+		break-inside: avoid;
+	}
+
+	.merlin-print-root :is(p, li) {
+		orphans: 3;
+		widows: 3;
+	}
+
+	/* Videos und Audio: Vorschaubild mit Bildunterschrift statt Player. */
+	.merlin-print-root .media-player :is(.media-stage, iframe, select) {
+		display: none !important;
+	}
+
+	.merlin-print-root .media-player img.media-print-poster {
+		display: block;
+		border-radius: 4px;
+	}
+}

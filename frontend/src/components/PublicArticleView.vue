@@ -1,5 +1,5 @@
 <template>
-	<div class="public-article-view">
+	<div class="public-article-view merlin-print-root">
 		<div v-if="state === 'loading'" class="pav-state">
 			{{ t('merlin', 'Loading…') }}
 		</div>
@@ -67,8 +67,10 @@
 					</span>
 					<a v-else-if="article.author && safeAuthorUrl" :href="safeAuthorUrl" target="_blank" rel="noopener noreferrer">{{ article.author }}</a>
 					<span v-else-if="article.author">{{ article.author }}</span>
-					<span v-if="article.readingTime">{{ t('merlin', '{minutes} min', { minutes: article.readingTime }) }}</span>
+					<span v-if="article.readingTime" class="pav-reading-time">{{ t('merlin', '{minutes} min', { minutes: article.readingTime }) }}</span>
 				</div>
+				<!-- Nur im Ausdruck (siehe print.css): Adresse des Originals. -->
+				<p v-if="safeArticleUrl" class="merlin-print-only">{{ article.url }}</p>
 			</header>
 
 			<!-- PDF-Artikel: Vorschau über den Durchreich-Endpunkt des Shares; die PDF liegt beim Quellserver. -->
@@ -180,6 +182,7 @@ import { appendAuthorBoxes, authorBoxEntries, hideBrokenAuthorPhotos } from '../
 import { mountInlineMedia, unmountInlineMedia } from '../inline-media'
 import { splitHeroContent } from '../hero-content'
 import PdfViewer from './PdfViewer.vue'
+import '../print.css'
 
 // "Listen"-Button (Vorlesen per TTS) in der Public-Link-Ansicht. Vorerst aus;
 // auf true setzen, um ihn wieder anzuzeigen. Logik (toggleAudio, ttsUrl) bleibt.

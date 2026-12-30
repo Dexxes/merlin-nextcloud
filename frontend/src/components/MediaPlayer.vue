@@ -165,6 +165,9 @@
 			</div>
 		</div>
 
+		<!-- Nur im Ausdruck (siehe print.css) anstelle des Players. -->
+		<img v-if="posterUrl" class="media-print-poster merlin-print-only" :src="posterUrl" alt="">
+
 		<!-- Nur bei mehr als einer Variante zeigen (z. B. Standard vs.
 			Gebärdensprache/Audiodeskription bei ARD/ZDF) - sonst wäre die
 			Auswahl bedeutungslos. -->

@@ -6,6 +6,11 @@ All notable changes to Merlin are documented here. Format based on
 
 ## [Unreleased]
 
+### Added
+- Print view for the reader and public share links: the whole article on white
+  paper, without toolbars, plus a “Print” entry in the reader menu. Before,
+  only the first page was printed.
+
 ### Changed
 - Revised German and English UI texts: typos, clearer wording and consistent
   terms (“URL”, “Log in”, “Markierung”). The paywall heading in the settings is

@@ -1,5 +1,5 @@
 <template>
-	<div class="article-reader" :class="readerClasses">
+	<div class="article-reader merlin-print-root" :class="readerClasses">
 
 		<!-- Bottom-center floating dock (Desktop only) — replaces the former left/right panels.
 		     Colored with the user's accent color; only the highest-priority actions live
@@ -150,6 +150,10 @@
 						<Download :size="16" />
 						<span>{{ t('merlin', 'Export as HTML') }}</span>
 					</li>
+					<li role="menuitem" @click="moreMenuOpen = false; print()">
+						<Printer :size="16" />
+						<span>{{ t('merlin', 'Print') }}</span>
+					</li>
 					<li v-if="archiveUrl" role="menuitem" @click="openViaArchive(); moreMenuOpen = false">
 						<Archive :size="16" />
 						<span>{{ t('merlin', 'Open via archive.ph') }}</span>
@@ -298,6 +302,10 @@
 					<WhiteBalanceSunny v-else :size="16" />
 					<span>{{ isDarkMode ? t('merlin', 'Switch to light mode') : t('merlin', 'Switch to dark mode') }}</span>
 				</li>
+				<li role="menuitem" @click="mobileMoreOpen = false; print()">
+					<Printer :size="16" />
+					<span>{{ t('merlin', 'Print') }}</span>
+				</li>
 				<li v-if="archiveUrl" role="menuitem" @click="openViaArchive(); mobileMoreOpen = false">
 					<Archive :size="16" />
 					<span>{{ t('merlin', 'Open via archive.ph') }}</span>
@@ -424,6 +432,9 @@
 							{{ t('merlin', '{minutes} min', { minutes: article.readingTime }) }}
 						</span>
 					</div>
+
+					<!-- Nur im Ausdruck (siehe print.css): Adresse des Originals. -->
+					<p v-if="safeArticleUrl" class="merlin-print-only">{{ article.url }}</p>
 
 					<!-- Article tags -->
 					<div v-if="articleTagsFromStore.length > 0" class="article-tags-row">
@@ -589,6 +600,9 @@ import WeatherNight from 'vue-material-design-icons/WeatherNight.vue'
 import WhiteBalanceSunny from 'vue-material-design-icons/WhiteBalanceSunny.vue'
 import FormatFontSizeIncrease from 'vue-material-design-icons/FormatFontSizeIncrease.vue'
 import Download from 'vue-material-design-icons/Download.vue'
+import Printer from 'vue-material-design-icons/Printer.vue'
+import { printArticle } from '../print.js'
+import '../print.css'
 import ShareVariant from 'vue-material-design-icons/ShareVariant.vue'
 import LinkVariant from 'vue-material-design-icons/LinkVariant.vue'
 import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
@@ -672,6 +686,7 @@ export default {
 		WhiteBalanceSunny,
 		FormatFontSizeIncrease,
 		Download,
+		Printer,
 		ShareVariant,
 		LinkVariant,
 		ShareLinkDialog,
@@ -1103,6 +1118,10 @@ export default {
 	},
 
 	methods: {
+		print() {
+			printArticle(this.$refs.readerContent)
+		},
+
 		toggleReadAloud() {
 			if (this.isReadingAloud) stopReading()
 			else startReading(this.article)

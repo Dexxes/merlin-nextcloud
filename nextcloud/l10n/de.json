@@ -181,6 +181,7 @@
         "Expiry date removed": "Ablaufdatum entfernt",
         "Expiry date updated": "Ablaufdatum aktualisiert",
         "Export article": "Artikel exportieren",
+        "Print": "Drucken",
         "Export as HTML": "Als HTML exportieren",
         "Failed to add article: {error}": "Artikel konnte nicht hinzugefügt werden: {error}",
         "Failed to create public link": "Öffentlicher Link konnte nicht erstellt werden",
