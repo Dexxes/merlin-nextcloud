@@ -8,7 +8,7 @@ All notable changes to Merlin are documented here. Format based on
 
 ### Added
 - Print view for the reader and public share links: the whole article on white
-  paper, without toolbars, plus a “Print” entry in the reader menu. Before,
+  paper, without toolbars, plus a “Print” entry in the reader’s share menu. Before,
   only the first page was printed.
 
 ### Changed
