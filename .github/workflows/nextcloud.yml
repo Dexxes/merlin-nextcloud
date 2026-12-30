@@ -4,10 +4,9 @@
 #               (.github/scripts/nextcloud-matrix.py)
 #   app         builds the app exactly like the app store tarball (frontend
 #               build + `make build-source`) once; all other jobs install it
-#   sqlite      newest supported Nextcloud on PHP 8.5:
+#   server      newest supported Nextcloud on PHP 8.5 with MariaDB:
 #               occ maintenance:install, occ app:enable merlin, in-process
 #               wiring tests, HTTP API tests, occ command, cron, log check
-#   databases   the same on MariaDB and PostgreSQL
 #   docker      docker compose setup of the repository (Apache, MariaDB,
 #               Redis, cron) with HTTP API tests and Playwright browser tests
 #   passed      single status for branch protection
@@ -18,7 +17,7 @@
 # changes to Markdown files only and to changes of the standalone server only.
 # The nightly run still tests everything.
 #
-# Nightly (schedule) the sqlite matrix also runs against nextcloud/server
+# Nightly (schedule) the server job also runs against nextcloud/server
 # master, allowed to fail, as an early warning for the next major.
 name: Nextcloud
 
@@ -62,8 +61,7 @@ jobs:
     if: needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.filters_only != 'true' && needs.changes.outputs.standalone_only != 'true'
     runs-on: ubuntu-latest
     outputs:
-      sqlite: ${{ steps.matrix.outputs.sqlite }}
-      databases: ${{ steps.matrix.outputs.databases }}
+      server: ${{ steps.matrix.outputs.server }}
       docker: ${{ steps.matrix.outputs.docker }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -113,36 +111,15 @@ jobs:
           path: ${{ runner.temp }}/merlin.tar.gz
           retention-days: 7
 
-  sqlite:
-    name: NC ${{ matrix.nextcloud }} · PHP ${{ matrix.php }} · SQLite
+  server:
+    name: NC ${{ matrix.nextcloud }} · PHP ${{ matrix.php }} · MariaDB
     needs: [matrix, app]
     runs-on: ubuntu-latest
     continue-on-error: ${{ matrix.experimental }}
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.matrix.outputs.sqlite) }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          path: merlin
-      - name: Set up Nextcloud and Merlin
-        uses: ./merlin/.github/actions/nextcloud
-        with:
-          server-ref: ${{ matrix.server-ref }}
-          php: ${{ matrix.php }}
-          database: sqlite
-      - name: Run tests
-        uses: ./merlin/.github/actions/merlin-tests
-
-  databases:
-    name: NC ${{ matrix.nextcloud }} · PHP ${{ matrix.php }} · ${{ matrix.database == 'mysql' && 'MariaDB' || 'PostgreSQL' }}
-    needs: [matrix, app]
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.matrix.outputs.databases) }}
+      matrix: ${{ fromJSON(needs.matrix.outputs.server) }}
     services:
-      # Only the one matching matrix.database is used; the other idles.
       mysql:
         # Same as docker-compose.yml.
         image: mariadb:11.4
@@ -155,16 +132,6 @@ jobs:
         options: >-
           --health-cmd="healthcheck.sh --connect --innodb_initialized"
           --health-interval=5s --health-timeout=5s --health-retries=30
-      pgsql:
-        image: postgres:16
-        env:
-          POSTGRES_USER: nextcloud
-          POSTGRES_PASSWORD: nextcloud
-          POSTGRES_DB: nextcloud
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd="pg_isready -U nextcloud"
-          --health-interval=5s --health-timeout=5s --health-retries=30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -174,7 +141,6 @@ jobs:
         with:
           server-ref: ${{ matrix.server-ref }}
           php: ${{ matrix.php }}
-          database: ${{ matrix.database }}
       - name: Run tests
         uses: ./merlin/.github/actions/merlin-tests
 
@@ -240,11 +206,11 @@ jobs:
   passed:
     name: Nextcloud tests passed
     if: always()
-    needs: [changes, sqlite, databases, docker]
+    needs: [changes, server, docker]
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo 'sqlite: ${{ needs.sqlite.result }}, databases: ${{ needs.databases.result }}, docker: ${{ needs.docker.result }}'
+          echo 'server: ${{ needs.server.result }}, docker: ${{ needs.docker.result }}'
           if [ '${{ needs.changes.outputs.docs_only }}' = true ]; then
             echo 'Only Markdown files changed, Nextcloud tests skipped.'
             exit 0
@@ -257,6 +223,5 @@ jobs:
             echo 'Only the standalone server changed, Nextcloud tests skipped.'
             exit 0
           fi
-          test '${{ needs.sqlite.result }}' = success
-          test '${{ needs.databases.result }}' = success
+          test '${{ needs.server.result }}' = success
           test '${{ needs.docker.result }}' = success

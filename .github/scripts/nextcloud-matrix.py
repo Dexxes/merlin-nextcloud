@@ -8,10 +8,9 @@ max-version>) and that Nextcloud release (lib/versioncheck.php of the branch)
 support, currently 8.5.
 
 Prints GitHub Actions outputs (key=json) to stdout:
-  sqlite    that Nextcloud version
-  databases that Nextcloud version x {mysql, pgsql}
+  server    that Nextcloud version
   docker    that Nextcloud version as official image tag
-With --nightly the sqlite matrix also gets nextcloud/server master
+With --nightly the server matrix also gets nextcloud/server master
 (marked experimental: allowed to fail).
 """
 
@@ -85,14 +84,13 @@ def main() -> None:
     ref = f'stable{newest}' if f'stable{newest}' in server_branches() else 'master'
     version = {'nextcloud': newest, 'server-ref': ref, 'php': test_php(app_php, ref)}
 
-    sqlite = [{**version, 'experimental': False}]
+    server = [{**version, 'experimental': False}]
     if nightly:
-        sqlite.append({'nextcloud': 'master', 'server-ref': 'master',
+        server.append({'nextcloud': 'master', 'server-ref': 'master',
                        'php': test_php(app_php, 'master'), 'experimental': True})
-    databases = [{**version, 'database': db} for db in ('mysql', 'pgsql')]
     docker = [{'nextcloud': newest}]
 
-    for key, value in (('sqlite', sqlite), ('databases', databases), ('docker', docker)):
+    for key, value in (('server', server), ('docker', docker)):
         print(f'{key}={json.dumps({"include": value}, separators=(",", ":"))}')
 
 

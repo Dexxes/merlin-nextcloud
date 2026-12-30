@@ -1,5 +1,5 @@
 # Checks for every pull request and every push to main. Tests in a real
-# Nextcloud (newest version, databases, Docker, browser) are in
+# Nextcloud (newest version, MariaDB, Docker, browser) are in
 # nextcloud.yml.
 #
 # Layout (see STRUCTURE.md): nextcloud/ is the Nextcloud app, frontend/ the
