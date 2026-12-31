@@ -82,7 +82,6 @@
 					v-if="moreMenuOpen"
 					role="menu"
 					class="export-menu dock-anchored-menu"
-					:class="{ 'dark-mode': isDarkMode }"
 					:style="dockAnchoredMenuStyle">
 					<li role="menuitem" @click="toggleDarkMode(); moreMenuOpen = false">
 						<WeatherNight v-if="!isDarkMode" :size="16" />
@@ -139,7 +138,7 @@
 				v-if="shareMenuOpen"
 				role="menu"
 				class="export-menu"
-				:class="{ 'share-menu--mobile': isMobile, 'dark-mode': isDarkMode }"
+				:class="{ 'share-menu--mobile': isMobile }"
 				:style="shareMenuStyle">
 				<li v-if="hasNativeShare" role="menuitem" @click="nativeShare(); shareMenuOpen = false">
 					<ShareVariant :size="16" />
@@ -179,7 +178,7 @@
 				v-if="tagMenuOpen"
 				role="menu"
 				class="export-menu"
-				:class="{ 'tag-menu--mobile': isMobile, 'dock-anchored-menu': !isMobile, 'dark-mode': isDarkMode }"
+				:class="{ 'tag-menu--mobile': isMobile, 'dock-anchored-menu': !isMobile }"
 				:style="!isMobile ? dockAnchoredMenuStyle : null">
 				<li v-if="allTags.length === 0" role="none" class="tag-menu-empty">
 					<span>{{ t('merlin', 'No tags defined yet') }}</span>
@@ -269,7 +268,7 @@
 		<!-- Mobile „Mehr"-Menü — enthält auch Teilen + Erscheinungsbild, die früher eigene Buttons in der Bottom-Bar waren -->
 		<Teleport to="body">
 			<div v-if="mobileMoreOpen" class="export-backdrop" @click="mobileMoreOpen = false" />
-			<ul v-if="mobileMoreOpen" role="menu" class="export-menu mobile-more-menu" :class="{ 'dark-mode': isDarkMode }">
+			<ul v-if="mobileMoreOpen" role="menu" class="export-menu mobile-more-menu">
 				<li role="menuitem" @click="toggleFavoriteStatus(); mobileMoreOpen = false">
 					<Star v-if="isFavoriteFromStore" :size="16" class="fav-btn--active" />
 					<StarOutline v-else :size="16" />
@@ -636,6 +635,7 @@ import ShareLinkDialog from './ShareLinkDialog.vue'
 import ReminderDialog from './ReminderDialog.vue'
 import BellOutline from 'vue-material-design-icons/BellOutline.vue'
 import CommentPanel from './CommentPanel.vue'
+import { applyReadingTheme, readingTheme } from '../reading-theme.js'
 import CommentTextOutline from 'vue-material-design-icons/CommentTextOutline.vue'
 import MediaPlayer from './MediaPlayer.vue'
 import { createPositionSync } from '../media-position.js'
@@ -730,10 +730,6 @@ export default {
 		return {
 			// Daten der Support-Infobox (Abo-/Spendenlink), null = keine Box
 			supportBox: null,
-			// Einzige Quelle der Wahrheit für das Erscheinungsbild dieser Reader-Instanz;
-			// 'dark'/'sepia' sind explizite Nutzerwahlen, 'auto' wird in mounted() einmalig
-			// anhand des OS-Farbschemas zu 'light'/'dark' aufgelöst (Sepia hängt nicht am OS).
-			themeMode: 'light',
 			fontSize: FONT_SIZE_DEFAULT,
 			shareMenuOpen: false,
 			shareMenuStyle: {},
@@ -898,11 +894,11 @@ export default {
 		},
 
 		isDarkMode() {
-			return this.themeMode === 'dark'
+			return readingTheme.mode === 'dark'
 		},
 
 		isSepia() {
-			return this.themeMode === 'sepia'
+			return readingTheme.mode === 'sepia'
 		},
 
 		readerClasses() {
@@ -1049,7 +1045,6 @@ export default {
 
 	mounted() {
 		this.loadSupportBox()
-		this.themeMode = this.resolveThemeMode(this.settings.theme)
 		this.fontSize = parseFontSize(this.settings.fontSize)
 		this._checkMobile = () => {
 			this.isMobile = window.innerWidth <= 768
@@ -1219,25 +1214,16 @@ export default {
 			}
 		},
 
-		// 'auto' (System) zu 'light'/'dark' auflösen; 'dark'/'sepia' bleiben explizit,
-		// da Sepia keine OS-Gegenentsprechung hat.
-		resolveThemeMode(theme) {
-			if (theme === 'dark' || theme === 'sepia') return theme
-			if (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark'
-			return 'light'
-		},
-
 		toggleDarkMode() {
 			// Schneller Umschalter im Dock: pendelt nur zwischen hell/dunkel (auch aus Sepia
 			// heraus) — für Sepia gibt es die Auswahl über die Settings-Seite.
-			this.themeMode = this.isDarkMode ? 'light' : 'dark'
-			// Persistieren, sonst gilt der Toggle nur für diese Komponenten-Instanz:
-			// mounted() liest beim nächsten Artikel wieder settings.theme und der
-			// Hintergrund-Poll würde den lokalen Store mit dem Server-Wert überschreiben.
+			// Sofort anwenden, nicht erst nach der Antwort des Servers.
 			// Explizit 'dark'/'light' statt 'auto', damit die Wahl eindeutig ist.
+			const theme = this.isDarkMode ? 'light' : 'dark'
+			applyReadingTheme(theme)
 			this.updateSettings({
 				...this.settings,
-				theme: this.themeMode,
+				theme,
 			}).catch(() => {}) // Fehler wird bereits in der Store-Action geloggt
 		},
 
@@ -1760,18 +1746,8 @@ export default {
 	height: 100%;
 	overflow: hidden;
 	background: var(--color-main-background);
+	color: var(--color-main-text);
 	transition: background-color 0.3s ease, color 0.3s ease;
-}
-
-.article-reader.dark-mode {
-	background: #000000;
-	color: #e0e0e0;
-}
-
-/* Sepia: warmes Papier-Look, an die Sepia-Swatch-Vorschau in Settings.vue angelehnt. */
-.article-reader.sepia-mode {
-	background: #f4ecd8;
-	color: #5b4636;
 }
 
 /* Bottom-center floating dock (replaces the former left/right panels). Background
@@ -2163,27 +2139,6 @@ article {
 	flex-shrink: 0;
 }
 
-/* Dropdowns (Teilen/Tags/Export/Mehr) werden via <Teleport to="body"> aus dem
-   .article-reader-Baum gerendert — eine Vorfahren-Auswahl wie ".dark-mode .export-menu"
-   kann sie deshalb nie erreichen. Stattdessen wird die dark-mode-Klasse direkt am
-   <ul> gebunden (siehe Template) und hier ohne Vorfahren-Bezug gestylt. */
-.export-menu.dark-mode {
-	background: #1e1e1e;
-	border-color: #444;
-}
-
-.export-menu.dark-mode li {
-	color: #e0e0e0;
-}
-
-.export-menu.dark-mode li:hover {
-	background: #2a2a2a;
-}
-
-.export-menu.dark-mode li .material-design-icon {
-	color: #9ecbff;
-}
-
 /* ── Mobile Bottom Toolbar (≤768px) ─────────────────────────────────── */
 .mobile-toolbar {
 	display: none; /* standardmäßig versteckt — nur auf Mobile sichtbar */
@@ -2229,23 +2184,17 @@ article {
 		transform: translateY(100%);
 	}
 
-	.dark-mode .mobile-toolbar {
+	/* NcButton (secondary) bringt sonst Hintergrund und Rahmen mit; in der
+	   flachen Toolbar bewusst keine Pill-Optik. */
+	body[data-merlin-mode='dark'] .mobile-toolbar {
 		background: #1e1e1e;
 		border-color: #444;
 	}
 
-	/* Gleicher Grund wie beim Desktop-Panel oben: NcButton (secondary) folgt
-	   sonst mit Text-, Hintergrund- und Rahmenfarbe dem globalen Nextcloud-
-	   Theme statt dem lokal erzwungenen Reader-Dark-Mode. In der flachen
-	   Toolbar bewusst transparent statt Pill-Optik. */
-	.dark-mode .mobile-toolbar :deep(.button-vue) {
-		color: #e0e0e0 !important;
+	body[data-merlin-mode] .mobile-toolbar :deep(.button-vue) {
+		color: var(--color-main-text) !important;
 		background-color: transparent !important;
 		border-color: transparent !important;
-	}
-
-	.dark-mode .mobile-toolbar :deep(.button-vue:active) {
-		background-color: rgba(255, 255, 255, 0.08) !important;
 	}
 
 	/* Touch-freundliche Button-Größe (44×44pt Minimum) */
@@ -2274,18 +2223,11 @@ article {
 		color: #9b1c1c !important;
 	}
 
-	/* prefers-color-scheme spiegelt nur die OS-Einstellung, nicht das in
-	   Nextcloud tatsächlich aktive Theme (z. B. wenn Nutzer "Dunkel" explizit
-	   wählen, ihr OS aber hell steht). Nextcloud setzt bei aktivem Dark Theme
-	   zuverlässig das data-theme-dark-Attribut auf <body> — das ist das
-	   korrekte Signal (gleicher Fix wie in ArticleCard.vue). */
-	body[data-theme-dark] .more-menu-danger,
-	body[data-theme-dark-highcontrast] .more-menu-danger {
+	body[data-merlin-dark] .more-menu-danger {
 		color: #fca5a5;
 	}
 
-	body[data-theme-dark] .more-menu-danger .material-design-icon,
-	body[data-theme-dark-highcontrast] .more-menu-danger .material-design-icon {
+	body[data-merlin-dark] .more-menu-danger .material-design-icon {
 		color: #fca5a5 !important;
 	}
 
@@ -2343,12 +2285,6 @@ article {
 
 .tag-new-input:focus {
 	border-color: var(--color-primary, #0082c9);
-}
-
-.export-menu.dark-mode .tag-new-input {
-	background: #2a2a2a;
-	border-color: #444;
-	color: #e0e0e0;
 }
 
 .tag-new-swatches {

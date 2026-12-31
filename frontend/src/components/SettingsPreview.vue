@@ -40,6 +40,7 @@
 </template>
 
 <script>
+import { readingTheme } from '../reading-theme.js'
 import Eye from 'vue-material-design-icons/Eye.vue'
 import Clock from 'vue-material-design-icons/Clock.vue'
 
@@ -84,12 +85,8 @@ export default {
 			if (this.settings.theme === 'dark') return 'dark'
 			if (this.settings.theme === 'sepia') return 'sepia'
 			if (this.settings.theme === 'light') return 'light'
-			// 'auto' — follow the document's NC theme
-			if (typeof document !== 'undefined'
-				&& document.documentElement.dataset.themes?.includes('dark')) {
-				return 'dark'
-			}
-			return 'light'
+			// 'auto': wie die Oberfläche gerade aussieht
+			return readingTheme.mode === 'dark' ? 'dark' : 'light'
 		},
 
 		articleStyle() {

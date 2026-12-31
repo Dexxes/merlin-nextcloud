@@ -1,5 +1,5 @@
 <template>
-	<NcAppNavigation :class="['merlin-sidebar', themeClass]">
+	<NcAppNavigation class="merlin-sidebar">
 		<template #list>
 			<!-- Add article -->
 			<div class="sidebar-new-article">
@@ -62,17 +62,7 @@
 
 				<!-- Tag search: only worth it once the list is long enough to collapse -->
 				<li v-if="tags.length > collapsedRestLimit" class="tags-search-row">
-					<NcTextField
-						v-model="tagQuery"
-						:label="t('merlin', 'Filter tags…')"
-						:show-trailing-button="tagQuery !== ''"
-						:trailing-button-label="t('merlin', 'Clear search')"
-						@trailing-button-click="tagQuery = ''"
-						@keydown.escape="tagQuery = ''">
-						<template #icon>
-							<Magnify :size="20" />
-						</template>
-					</NcTextField>
+					<SearchField v-model="tagQuery" :label="t('merlin', 'Filter tags…')" />
 				</li>
 
 				<!-- Tags: same rows as the views above (colored dot instead of an
@@ -222,8 +212,8 @@ import {
 	NcButton,
 	NcCounterBubble,
 	NcActionButton,
-	NcTextField,
 } from '@nextcloud/vue'
+import SearchField from './SearchField.vue'
 
 import InboxOutline from 'vue-material-design-icons/InboxOutline.vue'
 import Star from 'vue-material-design-icons/Star.vue'
@@ -245,7 +235,6 @@ import { markRaw } from 'vue'
 import { accountLinks } from '../platform/index.js'
 import EyeOutline from 'vue-material-design-icons/EyeOutline.vue'
 import EyeOffOutline from 'vue-material-design-icons/EyeOffOutline.vue'
-import Magnify from 'vue-material-design-icons/Magnify.vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
 import ChevronUp from 'vue-material-design-icons/ChevronUp.vue'
 import ChevronRight from 'vue-material-design-icons/ChevronRight.vue'
@@ -289,7 +278,6 @@ export default {
 		NcButton,
 		NcCounterBubble,
 		NcActionButton,
-		NcTextField,
 		InboxOutline,
 		Star,
 		Archive,
@@ -302,7 +290,7 @@ export default {
 		BellOutline,
 		EyeOutline,
 		EyeOffOutline,
-		Magnify,
+		SearchField,
 		ChevronDown,
 		ChevronUp,
 		ChevronRight,
@@ -454,12 +442,6 @@ export default {
 	},
 
 	computed: {
-		// The sidebar takes the colours of the reading mode. 'auto' adds no
-		// class: it keeps the look of Nextcloud or the system.
-		themeClass() {
-			const theme = this.$store.state.settings?.theme
-			return ['light', 'dark', 'sepia'].includes(theme) ? `merlin-sidebar--${theme}` : null
-		},
 		// Above "Settings": content filters and administration.
 		manageLinks() {
 			return this.footerLinks(['contentFilters', 'admin'])
@@ -549,35 +531,6 @@ export default {
 	--merlin-sidebar-row: var(--default-grid-baseline, 4px);
 }
 
-/* Reading modes, the same paper and ink as the reader. --merlin-sidebar-tone
-   keeps the user's accent colour readable on each of them. */
-.merlin-sidebar--light {
-	--merlin-sidebar-paper: #ffffff;
-	--merlin-sidebar-ink: #222222;
-	--merlin-sidebar-muted: #6b6b6b;
-	--merlin-sidebar-tone: #000 15%;
-}
-
-.merlin-sidebar--dark {
-	--merlin-sidebar-paper: #000000;
-	--merlin-sidebar-ink: #e0e0e0;
-	--merlin-sidebar-muted: #a0a0a0;
-	--merlin-sidebar-tone: #fff 35%;
-}
-
-.merlin-sidebar--sepia {
-	--merlin-sidebar-paper: #f4ecd8;
-	--merlin-sidebar-ink: #5b4636;
-	--merlin-sidebar-muted: #7d6a58;
-	--merlin-sidebar-tone: #000 15%;
-}
-
-.merlin-sidebar--light,
-.merlin-sidebar--dark,
-.merlin-sidebar--sepia {
-	background: var(--merlin-sidebar-paper) !important;
-}
-
 .merlin-sidebar :deep(.app-navigation__list),
 .merlin-sidebar .sidebar-footer {
 	--merlin-sidebar-accent: var(--color-primary-element);
@@ -585,23 +538,16 @@ export default {
 	--merlin-sidebar-line: color-mix(in srgb, var(--color-main-text) 15%, transparent);
 }
 
-.merlin-sidebar--light :deep(.app-navigation__list),
-.merlin-sidebar--light .sidebar-footer,
-.merlin-sidebar--dark :deep(.app-navigation__list),
-.merlin-sidebar--dark .sidebar-footer,
-.merlin-sidebar--sepia :deep(.app-navigation__list),
-.merlin-sidebar--sepia .sidebar-footer {
-	--color-main-background: var(--merlin-sidebar-paper);
-	--color-main-text: var(--merlin-sidebar-ink);
-	--color-text-maxcontrast: var(--merlin-sidebar-muted);
-	--color-border-maxcontrast: var(--merlin-sidebar-muted);
-	--merlin-sidebar-accent: color-mix(in srgb, var(--color-primary-element), var(--merlin-sidebar-tone));
-	color: var(--merlin-sidebar-ink);
+/* In a chosen reading mode (reading-theme.css) --merlin-accent-tone keeps the
+   user's accent colour readable on its paper. */
+body[data-merlin-mode] .merlin-sidebar :deep(.app-navigation__list),
+body[data-merlin-mode] .merlin-sidebar .sidebar-footer {
+	--merlin-sidebar-accent: color-mix(in srgb, var(--color-primary-element), var(--merlin-accent-tone));
 }
 
 /* On black a tint of the accent barely shows. */
-.merlin-sidebar--dark :deep(.app-navigation__list),
-.merlin-sidebar--dark .sidebar-footer {
+body[data-merlin-mode='dark'] .merlin-sidebar :deep(.app-navigation__list),
+body[data-merlin-mode='dark'] .merlin-sidebar .sidebar-footer {
 	--color-background-hover: color-mix(in srgb, #fff 12%, transparent);
 }
 
@@ -848,21 +794,12 @@ export default {
 </style>
 
 <style>
-/* Not scoped: the page beside the sidebar is not part of this component. With
-   the sidebar in the reading colours, sidebar and page are one sheet: no
-   rounded corners and no light edge between them, only a faint line. */
-.merlin-sidebar--light ~ .app-content { --merlin-edge: color-mix(in srgb, #222222 12%, #ffffff); }
-.merlin-sidebar--dark ~ .app-content { --merlin-edge: color-mix(in srgb, #e0e0e0 12%, #000000); }
-.merlin-sidebar--sepia ~ .app-content { --merlin-edge: color-mix(in srgb, #5b4636 12%, #f4ecd8); }
-
-.merlin-sidebar:is(.merlin-sidebar--light, .merlin-sidebar--dark, .merlin-sidebar--sepia):not(.app-navigation--closed) ~ .app-content {
+/* Not scoped: the page beside the sidebar is not part of this component. In a
+   chosen reading mode, sidebar and page are one sheet: no rounded corners and
+   no light edge between them, only a faint line. */
+body[data-merlin-mode] .merlin-sidebar:not(.app-navigation--closed) ~ .app-content {
 	border-start-start-radius: 0 !important;
 	border-end-start-radius: 0 !important;
-	border-inline-start: 1px solid var(--merlin-edge) !important;
+	border-inline-start: 1px solid color-mix(in srgb, var(--color-main-text) 12%, var(--color-main-background)) !important;
 }
-
-/* In the reader the collapse button lies on the same paper. */
-.reader-mode .merlin-sidebar--light .app-navigation-toggle { background-color: #ffffff !important; color: #222222 !important; }
-.reader-mode .merlin-sidebar--dark .app-navigation-toggle { background-color: #000000 !important; color: #e0e0e0 !important; }
-.reader-mode .merlin-sidebar--sepia .app-navigation-toggle { background-color: #f4ecd8 !important; color: #5b4636 !important; }
 </style>

@@ -1,23 +1,7 @@
 <template>
 	<div class="article-list">
 		<div class="article-search">
-			<label class="article-search-field">
-				<Magnify :size="16" class="article-search-icon" />
-				<input
-					v-model="searchQuery"
-					type="text"
-					:placeholder="t('merlin', 'Search articles…')"
-					class="article-search-input"
-					@keydown.escape="searchQuery = ''">
-				<button
-					v-if="searchQuery"
-					type="button"
-					class="article-search-clear"
-					:aria-label="t('merlin', 'Clear search')"
-					@click="searchQuery = ''">
-					<Close :size="14" />
-				</button>
-			</label>
+			<SearchField v-model="searchQuery" :label="t('merlin', 'Search articles…')" />
 		</div>
 
 		<NcEmptyContent
@@ -64,8 +48,8 @@ import PlayCircleOutline from 'vue-material-design-icons/PlayCircleOutline.vue'
 import Headphones from 'vue-material-design-icons/Headphones.vue'
 import FolderOutline from 'vue-material-design-icons/FolderOutline.vue'
 import Magnify from 'vue-material-design-icons/Magnify.vue'
-import Close from 'vue-material-design-icons/Close.vue'
 import ArticleCard from './ArticleCard.vue'
+import SearchField from './SearchField.vue'
 
 export default {
 	name: 'ArticleList',
@@ -78,8 +62,8 @@ export default {
 		Headphones,
 		FolderOutline,
 		Magnify,
-		Close,
 		ArticleCard,
+		SearchField,
 	},
 
 	props: {
@@ -194,55 +178,6 @@ export default {
 	margin-top: -12px;
 	margin-bottom: 16px;
 	padding-inline-start: 48px;
-}
-
-.article-search-field {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	height: 36px;
-	padding: 0 12px;
-	border-radius: var(--border-radius-pill, 999px);
-	background: var(--color-background-hover);
-	border: 1px solid transparent;
-	color: var(--color-text-maxcontrast);
-	transition: color 120ms, border-color 120ms;
-}
-
-.article-search-field:focus-within {
-	color: var(--color-main-text);
-	border-color: var(--color-primary-element);
-}
-
-.article-search-icon {
-	flex-shrink: 0;
-}
-
-.article-search-input {
-	flex: 1;
-	min-width: 0;
-	border: none;
-	outline: none;
-	background: transparent;
-	font-size: 14px;
-	font-family: inherit;
-	color: inherit;
-	padding: 0;
-}
-
-.article-search-clear {
-	border: none;
-	background: transparent;
-	color: var(--color-text-maxcontrast);
-	cursor: pointer;
-	padding: 0;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-}
-
-.article-search-clear:hover {
-	color: var(--color-main-text);
 }
 
 .articles-grid {

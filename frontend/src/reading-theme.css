@@ -1,0 +1,172 @@
+/* Farben der ausdrücklich gewählten Lesemodi (siehe reading-theme.js).
+ *
+ * Gesetzt werden sie auf den Kindern von <body>: die App selbst, Dialoge,
+ * Menüs und Meldungen, die alle dort hängen. Nextclouds Kopfleiste und der
+ * Seitenhintergrund bleiben beim Theme von Nextcloud.
+ *
+ * Sepia zählt als hell: Dialoge, Menüs und Einstellungen sind dann neutral
+ * hell, das Sepia-Papier haben nur Leser, Seitenleiste und Kartenliste. */
+
+:where(body[data-merlin-mode]) > :where(:not(#header)) {
+	color: var(--color-main-text);
+
+	--color-main-background-translucent: rgba(var(--color-main-background-rgb), .97);
+	--color-main-background-blur: rgba(var(--color-main-background-rgb), .8);
+	--color-primary-light: color-mix(in srgb, var(--color-primary-element) 12%, var(--color-main-background));
+	--color-primary-light-hover: color-mix(in srgb, var(--color-primary-element) 18%, var(--color-main-background));
+	--color-primary-light-text: color-mix(in srgb, var(--color-primary-element) 40%, var(--color-main-text));
+	--color-primary-element-light: var(--color-primary-light);
+	--color-primary-element-light-hover: var(--color-primary-light-hover);
+	--color-primary-element-light-text: var(--color-primary-light-text);
+	--color-primary-element-extra-light: color-mix(in srgb, var(--color-primary-element) 6%, var(--color-main-background));
+	--color-primary-element-extra-light-hover: var(--color-primary-light);
+	--color-box-shadow: rgba(var(--color-box-shadow-rgb), .5);
+	--color-scrollbar: var(--color-border-maxcontrast) transparent;
+}
+
+:where(body[data-merlin-mode='light'], body[data-merlin-mode='sepia']) > :where(:not(#header)) {
+	--color-main-background: #ffffff;
+	--color-main-background-rgb: 255, 255, 255;
+	--color-main-text: #222222;
+	--color-text-maxcontrast: #6b6b6b;
+	--color-text-maxcontrast-default: #6b6b6b;
+	--color-text-maxcontrast-background-blur: #595959;
+	--color-text-lighter: #6b6b6b;
+	--color-text-light: #222222;
+	--color-text-error: #c20505;
+	--color-text-success: #286c39;
+	--color-background-hover: #f2f2f2;
+	--color-background-dark: #ededed;
+	--color-background-darker: #dbdbdb;
+	--color-placeholder-light: #e6e6e6;
+	--color-placeholder-dark: #cccccc;
+	--color-border: #e2e2e2;
+	--color-border-dark: #d0d0d0;
+	--color-border-maxcontrast: #7d7d7d;
+	--color-border-error: #db0606;
+	--color-border-success: #2d7b41;
+	--color-error: #db0606;
+	--color-error-hover: #df2525;
+	--color-error-text: #c20505;
+	--color-warning: #a37200;
+	--color-warning-hover: #8a6000;
+	--color-warning-text: #7f5900;
+	--color-success: #2d7b41;
+	--color-success-hover: #428854;
+	--color-success-text: #286c39;
+	--color-info: #0071ad;
+	--color-info-hover: #197fb5;
+	--color-info-text: #0066a0;
+	--color-element-error: #c90000;
+	--color-element-info: #0071ad;
+	--color-element-success: #2d7b41;
+	--color-element-warning: #a37200;
+	--color-loading-light: #cccccc;
+	--color-loading-dark: #444444;
+	--color-box-shadow-rgb: 77, 77, 77;
+	--background-invert-if-dark: no;
+	--background-invert-if-bright: invert(100%);
+	--primary-invert-if-dark: no;
+	--merlin-card: #ffffff;
+	--merlin-accent-tone: #000 15%;
+	color-scheme: light;
+}
+
+:where(body[data-merlin-mode='dark']) > :where(:not(#header)) {
+	--color-main-background: #000000;
+	--color-main-background-rgb: 0, 0, 0;
+	--color-main-text: #e0e0e0;
+	--color-text-maxcontrast: #a0a0a0;
+	--color-text-maxcontrast-default: #a0a0a0;
+	--color-text-maxcontrast-background-blur: #a3a3a3;
+	--color-text-lighter: #a0a0a0;
+	--color-text-light: #e0e0e0;
+	--color-text-error: #ff5252;
+	--color-text-success: #4aa562;
+	--color-background-hover: #1f1f1f;
+	--color-background-dark: #292929;
+	--color-background-darker: #3d3d3d;
+	--color-placeholder-light: #474747;
+	--color-placeholder-dark: #575757;
+	--color-border: #2b2b2b;
+	--color-border-dark: #3d3d3d;
+	--color-border-maxcontrast: #8c8c8c;
+	--color-border-error: #ff5252;
+	--color-border-success: #4aa562;
+	--color-error: #ff5252;
+	--color-error-hover: #ff7070;
+	--color-error-text: #ff5252;
+	--color-warning: #ffcc00;
+	--color-warning-hover: #ffd633;
+	--color-warning-text: #ffcc00;
+	--color-success: #50bb6c;
+	--color-success-hover: #6bc683;
+	--color-success-text: #4aa562;
+	--color-info: #00aeff;
+	--color-info-hover: #33beff;
+	--color-info-text: #00aeff;
+	--color-element-error: #ff5252;
+	--color-element-info: #00aeff;
+	--color-element-success: #50bb6c;
+	--color-element-warning: #ffcc00;
+	--color-loading-light: #777777;
+	--color-loading-dark: #cccccc;
+	--color-box-shadow-rgb: 0, 0, 0;
+	--background-invert-if-dark: invert(100%);
+	--background-invert-if-bright: no;
+	--primary-invert-if-dark: invert(100%);
+	--merlin-card: #141414;
+	--merlin-accent-tone: #fff 35%;
+	color-scheme: dark;
+}
+
+/* Menüs und Dialoge sollen sich auf Schwarz noch abheben. */
+body[data-merlin-mode='dark'] > :is(.export-menu, .article-context-menu),
+body[data-merlin-mode='dark'] .modal-container,
+body[data-merlin-mode='dark'] > .v-popper__popper {
+	--color-main-background: #1e1e1e;
+	--color-main-background-rgb: 30, 30, 30;
+	--color-background-hover: #2a2a2a;
+	--color-border: #444444;
+}
+
+/* Sepia-Papier: Sidebar, Leser und Kartenliste. */
+body[data-merlin-mode='sepia'] .merlin-sidebar,
+body[data-merlin-mode='sepia'] .merlin-paper-view :is(.app-content, .app-navigation-toggle) {
+	--color-main-background: #f4ecd8;
+	--color-main-background-rgb: 244, 236, 216;
+	--color-main-text: #5b4636;
+	--color-text-maxcontrast: #7d6a58;
+	--color-text-lighter: #7d6a58;
+	--color-text-light: #5b4636;
+	--color-background-hover: #ebe0c6;
+	--color-background-dark: #e6d9bb;
+	--color-border: #e0d3b4;
+	--color-border-dark: #d1c19c;
+	--color-border-maxcontrast: #7d6a58;
+	--merlin-card: #faf4e4;
+}
+
+/* In Nextcloud wie standalone: Seite, Seitenleiste und Karten im Lesemodus. */
+body[data-merlin-mode] .app-content,
+body[data-merlin-mode] .app-navigation-toggle,
+body[data-merlin-mode] .merlin-sidebar {
+	background-color: var(--color-main-background) !important;
+	color: var(--color-main-text) !important;
+}
+
+body[data-merlin-mode] .article-card {
+	background: var(--merlin-card);
+}
+
+/* Der Knopf zum Einklappen gehört zur Sidebar, liegt aber auf der Seite
+   daneben: ohne Sepia-Papier dort bleibt er neutral. */
+body[data-merlin-mode='sepia']:not(:has(.merlin-paper-view)) .merlin-sidebar .app-navigation-toggle {
+	background-color: #ffffff !important;
+	color: #222222 !important;
+}
+
+/* Die Akzentfarbe des hellen Themes geht auf den dunklen Menüs unter. */
+body[data-merlin-mode='dark'] :is(.export-menu, .article-context-menu) li .material-design-icon {
+	color: color-mix(in srgb, var(--color-primary, #0082c9), #fff 45%);
+}
