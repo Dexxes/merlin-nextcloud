@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Merlin Content-Filter: raptastisch.net
+
+  Die verfügbaren Sektionen und Regeltypen sind in $sample.com.xml dokumentiert.
+-->
+<domain name="raptastisch.net">
+
+  <metadata>
+    <!-- og:description ist auf jeder Seite nur "Raptastisch". -->
+    <excerpt xpath="//meta[@name='description']/@content" />
+  </metadata>
+
+</domain>

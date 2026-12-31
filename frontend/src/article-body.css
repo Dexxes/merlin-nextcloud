@@ -365,6 +365,15 @@
 	font-style: normal;
 }
 
+/* Hervorhebungen bleiben kursiv und in Textfarbe: Nextcloud stellt <em>
+   global grau und gerade dar, im dunklen Modus wirken Zitate so abgedunkelt. */
+.article-body :deep(em),
+.article-body :deep(i) {
+	font-style: italic;
+	color: inherit;
+	opacity: 1;
+}
+
 /* <q>-Elemente: inline-Zitate (merlin-quote-inline) */
 .article-body :deep(q.merlin-quote-inline) {
 	font-style: italic;
