@@ -1,6 +1,5 @@
 // Theme-Shim (siehe theme.css): Nextcloud markiert das dunkle Theme
-// zusätzlich mit data-theme-dark auf <body>, worauf einige Stile der App
-// reagieren. Hier folgt das Attribut der Systemeinstellung.
+// zusätzlich mit data-theme-dark auf <body>. Hier folgt das Attribut der Systemeinstellung.
 import './theme.css'
 
 const dark = window.matchMedia('(prefers-color-scheme: dark)')

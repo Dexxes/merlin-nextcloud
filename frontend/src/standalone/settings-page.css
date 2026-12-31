@@ -45,3 +45,14 @@
 	font-weight: bold;
 	margin: 0 0 12px;
 }
+
+/* Die Seite füllt anders als der Reader nicht das ganze Fenster: auch der
+   Hintergrund dahinter folgt dem Lesemodus. */
+body[data-merlin-mode='light'],
+body[data-merlin-mode='sepia'] {
+	background-color: #ffffff;
+}
+
+body[data-merlin-mode='dark'] {
+	background-color: #000000;
+}

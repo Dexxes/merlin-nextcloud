@@ -1,5 +1,6 @@
 <template>
-	<NcContent app-name="merlin" :class="[{ 'reader-mode': view === 'reader' }, listThemeClass]">
+	<!-- merlin-paper-view: Ansichten auf dem Papier des Lesemodus (Sepia) -->
+	<NcContent app-name="merlin" :class="{ 'reader-mode': view === 'reader', 'merlin-paper-view': view === 'list' || view === 'reader' }">
 		<MerlinSidebar
 	         :tags="tags"
 	         :counts="counts"
@@ -81,6 +82,7 @@ import { acknowledgeRetentionNotice } from './api/retention.js'
 import GeniosLibraryDialog from './components/GeniosLibraryDialog.vue'
 import { selectedGeniosLibraries } from './genios.js'
 import { getArticle } from './api/articles.js'
+import { applyReadingTheme } from './reading-theme.js'
 import {
 	NcContent,
 	NcAppContent,
@@ -142,12 +144,14 @@ export default {
 	computed: {
 		...mapState(['articles', 'counts', 'tags', 'currentArticle', 'loading', 'view', 'settings', 'geniosLibraries']),
 
-		// Reading mode on the card view; only standalone/theme.css styles it.
-		listThemeClass() {
-			const theme = this.settings?.theme
-			return this.view === 'list' && ['light', 'dark', 'sepia'].includes(theme) ? `reading-list--${theme}` : null
-		},
 		...mapGetters(['filteredArticles', 'excludedTagIdSet']),
+	},
+
+	watch: {
+		'settings.theme': {
+			immediate: true,
+			handler: applyReadingTheme,
+		},
 	},
 
 	mounted() {

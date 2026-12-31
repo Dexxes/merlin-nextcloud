@@ -7,6 +7,9 @@ All notable changes to Merlin are documented here. Format based on
 ## [Unreleased]
 
 ### Fixed
+- The web app follows the chosen reading mode everywhere (card list, settings,
+  dialogs, menus, comments), also in Nextcloud. Sepia counts as light. With
+  "System" the reader follows the Nextcloud theme instead of the operating system.
 - When an image and the first paragraph share one `<p>` (WordPress), saving an
   article no longer drops the paragraph.
 - Embedded TikTok videos inside articles are kept.
