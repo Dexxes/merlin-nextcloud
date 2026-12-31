@@ -6,6 +6,20 @@ All notable changes to Merlin are documented here. Format based on
 
 ## [Unreleased]
 
+### Fixed
+- When an image and the first paragraph share one `<p>` (WordPress), saving an
+  article no longer drops the paragraph.
+- Embedded TikTok videos inside articles are kept.
+- Emphasised text (often quotes) is no longer grey in the Nextcloud reader.
+- Content filters for bbc.com (caption, credit, authors, no page clutter) and
+  raptastisch.net (teaser).
+- Content filter for dietagespresse.com (no reading-time line or fake video
+  player in the text).
+
+### Changed
+- Image credits in the web reader are set apart from the caption (italic and
+  faded, like in the apps); the caption itself is now upright.
+
 ### Added
 - Print view for the reader and public share links: the whole article on white
   paper, without toolbars, plus a “Print” entry in the reader’s share menu. Before,

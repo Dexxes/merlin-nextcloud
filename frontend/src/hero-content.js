@@ -24,7 +24,7 @@ export function splitHeroContent(html) {
 	// Cover) statt separat über der Figure angezeigt zu werden - deshalb
 	// schon hier mit heraustrennen.
 	const heroImageUrl = hero.querySelector('img')?.src ?? ''
-	const heroCaption = hero.querySelector('figcaption')?.textContent?.trim() ?? ''
+	const heroCaption = hero.querySelector('figcaption')?.innerHTML?.trim() ?? ''
 	hero.remove()
 	return { heroHtml, heroImageUrl, heroCaption, restHtml: doc.body.innerHTML }
 }

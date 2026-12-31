@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Merlin Content-Filter: bbc.com
+
+  Die verfügbaren Sektionen und Regeltypen sind in $sample.com.xml dokumentiert.
+-->
+<domain name="bbc.com">
+
+  <pre-filter>
+    <!-- Autoren und Datum stehen im Kopf des Readers, der Rest ist Beiwerk.
+         Videos laufen nur im BBC-Player, übrig bliebe ihre Bildzeile. -->
+    <remove xpath="//*[@data-component='byline-block']" />
+    <remove xpath="//*[@data-component='video-block']" />
+    <remove xpath="//*[@data-component='ad-slot']" />
+    <remove xpath="//*[@data-component='links-block']" />
+    <remove xpath="//*[@data-component='tag-list-block']" />
+    <!-- Platzhalter hinter nachgeladenen Bildern -->
+    <remove xpath="//img[contains(@src,'grey-placeholder')]" />
+  </pre-filter>
+
+  <images>
+    <caption
+        container-xpath="//*[@data-component='image-block']//figure"
+        caption-xpath=".//figcaption"
+        credits-xpath=".//*[@data-testid='image']/span"
+    />
+  </images>
+
+  <metadata>
+    <author    xpath="//*[@data-testid='byline-contributors']/div/span[1]/text()[1]" />
+    <published xpath="//*[@data-testid='byline']//time/@datetime" />
+  </metadata>
+
+</domain>

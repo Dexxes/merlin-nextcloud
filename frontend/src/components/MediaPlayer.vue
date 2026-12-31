@@ -182,10 +182,10 @@
 			</option>
 		</select>
 
-		<!-- Bildunterschrift des Hero-Bilds, das der Player ersetzt. -->
-		<figcaption v-if="caption" class="media-player-caption">
-			{{ caption }}
-		</figcaption>
+		<!-- Bildunterschrift des Hero-Bilds, das der Player ersetzt. HTML aus dem vom
+			Server bereinigten Content, damit <cite> (Bildquelle) bleibt. -->
+		<!-- eslint-disable-next-line vue/no-v-html -->
+		<figcaption v-if="caption" class="media-player-caption" v-html="caption" />
 	</figure>
 </template>
 
@@ -958,6 +958,11 @@ figure.media-player.media-player--hero {
 	margin: 0.5em 0 0;
 	font-size: 0.85em;
 	color: var(--color-text-maxcontrast, #666);
+}
+
+.media-player-caption :deep(cite) {
+	font-style: italic;
+	opacity: 0.65;
 }
 
 .media-player-variant {

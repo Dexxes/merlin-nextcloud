@@ -7,6 +7,7 @@ namespace Merlin\Core\Extraction;
 use fivefilters\Readability\Article;
 use fivefilters\Readability\ParseException;
 use fivefilters\Readability\Readability;
+use fivefilters\Readability\RegExps;
 use Merlin\Core\ContentFilter\ContentFilterMerger;
 use Merlin\Core\ContentFilter\ContentFilterSchema;
 use Merlin\Core\ContentFilter\ContentFilterTrace;
@@ -1167,6 +1168,9 @@ class ContentExtractorService {
 			// Eine Autorenzeile im Text bleibt stehen; ob sie doppelt ist,
 			// entscheidet stripDuplicateMetadata().
 			'keepInlineByline' => true,
+			// Readability kennt von sich aus u. a. YouTube und Vimeo; TikToks
+			// Player lässt auch sanitizeHtml() zu (isAllowedVideoEmbedSrc()).
+			'allowedVideoRegex' => substr(RegExps::VIDEOS, 0, -2) . '|\\/\\/www\\.tiktok\\.com\\/player\\/v1\\//i',
 		];
 		// metadataOnly lässt $document unverändert, muss also zuerst laufen.
 		$metadata = (new Readability(...$options, metadataOnly: true))->parse($document);
@@ -1774,6 +1778,12 @@ class ContentExtractorService {
 			if ($image !== null) {
 				$inspected++;
 				$images[] = $image;
+				// WordPress setzt Bild und ersten Absatz oft in dasselbe <p>
+				// (stadt-bremerhaven.de): dann geht nur das Bild, der Text bleibt.
+				if ($this->isProseWithLeadingImage($node)) {
+					$this->removeLeadingImage($node);
+					return false;
+				}
 				$parent->removeChild($node);
 				$node = $next;
 				continue;
@@ -1789,6 +1799,43 @@ class ContentExtractorService {
 		}
 
 		return true;
+	}
+
+	/**
+	 * true, wenn das <p> hinter seinem führenden Bild noch Fließtext trägt:
+	 * mehr als eine kurze Zeile oder ein ganzer Satz. Eine kurze Bildzeile
+	 * ("Foto: dpa") zählt nicht.
+	 */
+	private function isProseWithLeadingImage(\DOMElement $node): bool {
+		if (strtolower($node->nodeName) !== 'p') {
+			return false;
+		}
+		$text = trim(str_replace("\u{00A0}", ' ', $node->textContent));
+
+		return mb_strlen($text) > self::LEAD_IN_TEXT_MAX_LENGTH
+			|| preg_match('/[.!?…]["“”»«\']?$/u', $text) === 1;
+	}
+
+	/**
+	 * Entfernt das erste <img> aus $node samt der dadurch leeren Hüllen
+	 * (<a>, <picture>) und dem <br>, das es vom Text trennte.
+	 */
+	private function removeLeadingImage(\DOMElement $node): void {
+		$target = $node->getElementsByTagName('img')->item(0);
+		if (!$target instanceof \DOMElement) {
+			return;
+		}
+		while ($target->parentNode instanceof \DOMElement && $target->parentNode !== $node
+			&& trim($target->parentNode->textContent) === '') {
+			$target = $target->parentNode;
+		}
+		$target->parentNode?->removeChild($target);
+
+		while (($first = $node->firstChild) !== null
+			&& (($first instanceof \DOMText && trim($first->textContent) === '')
+				|| ($first instanceof \DOMElement && strtolower($first->nodeName) === 'br'))) {
+			$node->removeChild($first);
+		}
 	}
 
 	/**
@@ -3111,6 +3158,13 @@ class ContentExtractorService {
 					$imgNodes = $xpath->query('.//img[@src or @data-src or @data-orig-src or @data-splide-lazy]', $container);
 					if (!$imgNodes || $imgNodes->length === 0) continue;
 					$img = $imgNodes->item(0);
+					// bbc.com legt ein graues Platzhalter-<img> vor das echte Foto.
+					foreach ($imgNodes as $candidate) {
+						if ($candidate instanceof \DOMElement && stripos($candidate->getAttribute('src'), 'placeholder') === false) {
+							$img = $candidate;
+							break;
+						}
+					}
 					if (!$img instanceof \DOMElement) continue;
 
 					// Bildquelle bevorzugt aus src, sonst data-src bzw. data-orig-src
