@@ -458,11 +458,18 @@
 .article-body :deep(figcaption) {
 	margin-top: 0.5em;
 	font-size: 0.85em;
-	font-style: italic;
+	font-style: normal;
 	color: var(--color-text-lighter, #888);
 	line-height: 1.4;
 }
 
 .dark-mode .article-body :deep(figcaption) {
 	color: #999;
+}
+
+/* Bildquelle (vom Server als <cite> markiert): kursiv und blasser als die
+   Bildunterschrift, wie in den Apps. */
+.article-body :deep(figcaption cite) {
+	font-style: italic;
+	opacity: 0.65;
 }

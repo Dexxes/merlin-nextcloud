@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Merlin Content-Filter: dietagespresse.com
+
+  Die verfügbaren Sektionen und Regeltypen sind in $sample.com.xml dokumentiert.
+-->
+<domain name="dietagespresse.com">
+
+  <pre-filter>
+    <!-- Interaktive Einlagen ("tp-nl"): Lesedauer-Zeile und nachgebauter
+         Videoplayer laufen nur mit dem Skript der Seite. -->
+    <remove xpath="//div[@class='tp-nl-time']" />
+    <remove xpath="//div[@class='tp-nl-slot']" />
+  </pre-filter>
+
+</domain>
