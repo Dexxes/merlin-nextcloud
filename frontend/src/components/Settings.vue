@@ -543,6 +543,27 @@
 					@change="saveGeniosLibraries" />
 			</section>
 
+			<!-- ── Merlin apps and extensions ──────────────────── -->
+			<section v-show="tab === 'apps'" class="section">
+				<header class="section__head">
+					<span class="section__icon"><Devices :size="18" /></span>
+					<div>
+						<h2 class="section__title">{{ t('merlin', 'Merlin apps and extensions') }}</h2>
+						<p class="section__desc">{{ t('merlin', 'Save to Merlin from your browser, your emails and your phone.') }}</p>
+					</div>
+				</header>
+
+				<div v-for="app in merlinApps" :key="app.name" class="field">
+					<div class="field__label">
+						{{ app.name }}
+						<div class="field__hint">{{ app.hint }}</div>
+					</div>
+					<div class="field__control">
+						<a class="about-links__link" :href="app.url" target="_blank" rel="noopener noreferrer">{{ app.action }}</a>
+					</div>
+				</div>
+			</section>
+
 			<!-- ── About ───────────────────────────────────────── -->
 			<section v-show="tab === 'about'" class="section">
 				<header class="section__head">
@@ -625,6 +646,7 @@ import Star from 'vue-material-design-icons/Star.vue'
 import TagOutline from 'vue-material-design-icons/TagOutline.vue'
 import { flattenTree, tagPath } from '../tag-tree'
 import Close from 'vue-material-design-icons/Close.vue'
+import Devices from 'vue-material-design-icons/Devices.vue'
 import InformationOutline from 'vue-material-design-icons/InformationOutline.vue'
 import LockOutline from 'vue-material-design-icons/LockOutline.vue'
 import SettingsPreview from './SettingsPreview.vue'
@@ -722,12 +744,13 @@ export default {
 		TabBar,
 		BookOpen, Clock, ViewGrid, ArchiveClockOutline, Refresh, Check,
 		Inbox, Star, TagOutline, Close,
+		Devices,
 		InformationOutline, LockOutline, SettingsPreview,
 		CardAccountDetailsOutline, GeniosLibraryPicker, BellOutline,
 	},
 
 	props: {
-		// Tab, mit dem die Seite öffnet ('reading', 'library', 'reminders', 'access', 'about').
+		// Tab, mit dem die Seite öffnet ('reading', 'library', 'reminders', 'access', 'apps', 'about').
 		initialTab: {
 			type: String,
 			default: 'reading',
@@ -806,8 +829,20 @@ export default {
 				{ id: 'library', label: this.t('merlin', 'Library'), icon: markRaw(ViewGrid) },
 				{ id: 'reminders', label: this.t('merlin', 'Reminders'), icon: markRaw(BellOutline) },
 				access && { id: 'access', label: this.t('merlin', 'Paywall'), icon: markRaw(LockOutline) },
+				{ id: 'apps', label: this.t('merlin', 'Merlin apps and extensions'), icon: markRaw(Devices) },
 				{ id: 'about', label: this.t('merlin', 'About Merlin'), icon: markRaw(InformationOutline) },
 			].filter(Boolean)
+		},
+
+		merlinApps() {
+			const browserHint = this.t('merlin', 'Save pages and links from your browser.')
+			const addon = this.t('merlin', 'Get add-on')
+			return [
+				{ name: 'Firefox', hint: browserHint, action: addon, url: 'https://addons.mozilla.org/firefox/addon/merlin-leseliste/' },
+				{ name: 'Edge', hint: browserHint, action: addon, url: 'https://microsoftedge.microsoft.com/addons/detail/merlin-leseliste/lmjhhgkmajnifnbjpoadmholldfafhjg' },
+				{ name: 'Thunderbird', hint: this.t('merlin', 'Save links and entire emails.'), action: addon, url: 'https://addons.thunderbird.net/thunderbird/addon/merlin/' },
+				{ name: 'Android', hint: this.t('merlin', 'Save from the share menu and read on the go. APK from GitHub.'), action: this.t('merlin', 'Download'), url: 'https://github.com/Dexxes/merlin-android/releases/latest' },
+			]
 		},
 
 		...mapState(['settings', 'tags', 'geniosLibraries']),
