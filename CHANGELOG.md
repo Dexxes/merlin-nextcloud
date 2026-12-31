@@ -26,7 +26,7 @@ All notable changes to Merlin are documented here. Format based on
   faded, like in the apps); the caption itself is now upright.
 
 ### Added
-- Settings have a new entry “Merlin apps and extensions” with links to the other Merlin apps and add-ons.
+- New menu entry “Merlin apps and extensions” in the article list with links to the other Merlin platforms.
 - Print view for the reader and public share links: the whole article on white
   paper, without toolbars, plus a “Print” entry in the reader’s share menu. Before,
   only the first page was printed.

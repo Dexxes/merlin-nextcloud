@@ -183,6 +183,14 @@
 						<Cog :size="20" />
 					</template>
 				</NcAppNavigationItem>
+				<NcAppNavigationItem
+					:name="t('merlin', 'Merlin apps and extensions')"
+					:active="view === 'apps'"
+					@click="$emit('open-apps')">
+					<template #icon>
+						<Devices :size="20" />
+					</template>
+				</NcAppNavigationItem>
 				<!-- Konto nur standalone, in Nextcloud verwaltet er sich selbst -->
 				<NcAppNavigationItem
 					v-for="link in sessionLinks"
@@ -226,6 +234,7 @@ import TextBox from 'vue-material-design-icons/TextBox.vue'
 import Video from 'vue-material-design-icons/Video.vue'
 import FolderOutline from 'vue-material-design-icons/FolderOutline.vue'
 import Cog from 'vue-material-design-icons/Cog.vue'
+import Devices from 'vue-material-design-icons/Devices.vue'
 import BellOutline from 'vue-material-design-icons/BellOutline.vue'
 import AccountCircleOutline from 'vue-material-design-icons/AccountCircleOutline.vue'
 import FilterCogOutline from 'vue-material-design-icons/FilterCogOutline.vue'
@@ -287,6 +296,7 @@ export default {
 		Headphones,
 		FolderOutline,
 		Cog,
+		Devices,
 		BellOutline,
 		EyeOutline,
 		EyeOffOutline,
@@ -344,6 +354,7 @@ export default {
 		'open-settings',
 		'open-account',
 		'open-reminders',
+		'open-apps',
 	],
 
 	data() {
