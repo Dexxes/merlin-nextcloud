@@ -17,6 +17,7 @@
 	         @open-settings="openSettings()"
 	         @open-account="openPage('account')"
 	         @open-reminders="openReminders"
+	         @open-apps="openPage('apps')"
 		/>
 
 		<NcAppContent>
@@ -37,6 +38,8 @@
 			<Settings v-else-if="view === 'settings'" :key="settingsTab" :initial-tab="settingsTab" />
 
 			<Account v-else-if="view === 'account'" />
+
+			<MerlinApps v-else-if="view === 'apps'" />
 
 			<Administration v-else-if="view === 'admin'" />
 
@@ -94,6 +97,7 @@ import AddArticleDialog from './components/AddArticleDialog.vue'
 import DeleteTagDialog from './components/DeleteTagDialog.vue'
 import Settings from './components/Settings.vue'
 import Account from './components/Account.vue'
+import MerlinApps from './components/MerlinApps.vue'
 import Administration from './components/admin/Administration.vue'
 import Reminders from './components/Reminders.vue'
 import RetentionNoticeDialog from './components/RetentionNoticeDialog.vue'
@@ -109,6 +113,7 @@ export default {
 		ArticleList,
 		ArticleReader,
 		AddArticleDialog,
+		MerlinApps,
 		DeleteTagDialog,
 		Settings,
 		Account,
