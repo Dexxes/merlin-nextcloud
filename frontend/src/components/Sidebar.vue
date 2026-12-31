@@ -62,17 +62,7 @@
 
 				<!-- Tag search: only worth it once the list is long enough to collapse -->
 				<li v-if="tags.length > collapsedRestLimit" class="tags-search-row">
-					<NcTextField
-						v-model="tagQuery"
-						:label="t('merlin', 'Filter tags…')"
-						:show-trailing-button="tagQuery !== ''"
-						:trailing-button-label="t('merlin', 'Clear search')"
-						@trailing-button-click="tagQuery = ''"
-						@keydown.escape="tagQuery = ''">
-						<template #icon>
-							<Magnify :size="20" />
-						</template>
-					</NcTextField>
+					<SearchField v-model="tagQuery" :label="t('merlin', 'Filter tags…')" />
 				</li>
 
 				<!-- Tags: same rows as the views above (colored dot instead of an
@@ -222,8 +212,8 @@ import {
 	NcButton,
 	NcCounterBubble,
 	NcActionButton,
-	NcTextField,
 } from '@nextcloud/vue'
+import SearchField from './SearchField.vue'
 
 import InboxOutline from 'vue-material-design-icons/InboxOutline.vue'
 import Star from 'vue-material-design-icons/Star.vue'
@@ -245,7 +235,6 @@ import { markRaw } from 'vue'
 import { accountLinks } from '../platform/index.js'
 import EyeOutline from 'vue-material-design-icons/EyeOutline.vue'
 import EyeOffOutline from 'vue-material-design-icons/EyeOffOutline.vue'
-import Magnify from 'vue-material-design-icons/Magnify.vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
 import ChevronUp from 'vue-material-design-icons/ChevronUp.vue'
 import ChevronRight from 'vue-material-design-icons/ChevronRight.vue'
@@ -289,7 +278,6 @@ export default {
 		NcButton,
 		NcCounterBubble,
 		NcActionButton,
-		NcTextField,
 		InboxOutline,
 		Star,
 		Archive,
@@ -302,7 +290,7 @@ export default {
 		BellOutline,
 		EyeOutline,
 		EyeOffOutline,
-		Magnify,
+		SearchField,
 		ChevronDown,
 		ChevronUp,
 		ChevronRight,
