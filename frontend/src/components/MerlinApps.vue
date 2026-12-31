@@ -21,7 +21,7 @@ import { markRaw } from 'vue'
 import Android from 'vue-material-design-icons/Android.vue'
 import EmailOutline from 'vue-material-design-icons/EmailOutline.vue'
 import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
-import PuzzleOutline from 'vue-material-design-icons/PuzzleOutline.vue'
+import Web from 'vue-material-design-icons/Web.vue'
 
 export default {
 	name: 'MerlinApps',
@@ -31,8 +31,8 @@ export default {
 	data() {
 		return {
 			apps: [
-				{ name: 'Firefox', icon: markRaw(PuzzleOutline), url: 'https://addons.mozilla.org/firefox/addon/merlin-leseliste/' },
-				{ name: 'Edge', icon: markRaw(PuzzleOutline), url: 'https://microsoftedge.microsoft.com/addons/detail/merlin-leseliste/lmjhhgkmajnifnbjpoadmholldfafhjg' },
+				{ name: 'Firefox', icon: markRaw(Web), url: 'https://addons.mozilla.org/firefox/addon/merlin-leseliste/' },
+				{ name: 'Edge', icon: markRaw(Web), url: 'https://microsoftedge.microsoft.com/addons/detail/merlin-leseliste/lmjhhgkmajnifnbjpoadmholldfafhjg' },
 				{ name: 'Thunderbird', icon: markRaw(EmailOutline), url: 'https://addons.thunderbird.net/thunderbird/addon/merlin/' },
 				{ name: 'Android', icon: markRaw(Android), url: 'https://github.com/Dexxes/merlin-android/releases/latest' },
 			],
