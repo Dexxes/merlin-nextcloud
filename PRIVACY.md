@@ -34,6 +34,8 @@ Wie lange Daten bleiben, legt der Betreiber fest. Für archivierte Artikel gibt 
 
 Im Browser speichert Merlin ein Sitzungs-Cookie und Einstellungen der Oberfläche, etwa Lese- und Wiedergabepositionen.
 
+**Karte in der Lesestatistik:** Sind Orte erfasst, lädt dein Browser bzw. die App die Kartenbilder direkt von der OpenStreetMap Foundation (tile.openstreetmap.org). Diese sieht dabei deine IP-Adresse, die Adresse deines Merlin-Servers und welchen Kartenausschnitt du ansiehst, also die Gegend deiner Orte. Es gilt ihre [Datenschutzerklärung](https://osmfoundation.org/wiki/Privacy_Policy).
+
 ## Artikel melden
 
 Der Melde-Dialog zeigt vor dem Absenden, an wen die Meldung geht.
@@ -87,6 +89,8 @@ The operator decides how long data is kept. Archived articles have a configurabl
 **From your browser:** images, videos and embedded content in articles are loaded from their providers, which see your IP address. Links such as "Open via archive.ph" go to the website only when you click them.
 
 In the browser, Merlin stores a session cookie and interface settings such as reading and playback positions.
+
+**Map in the reading statistics:** if places are recorded, your browser or app loads the map images directly from the OpenStreetMap Foundation (tile.openstreetmap.org). It sees your IP address, the address of your Merlin server and which part of the map you look at, which is the area of your places. Its [privacy policy](https://osmfoundation.org/wiki/Privacy_Policy) applies.
 
 ## Reporting articles
 

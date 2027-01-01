@@ -169,7 +169,11 @@
 				<p v-if="!data.places.hasLocations" class="stats__hint">
 					{{ t('merlin', 'No places recorded in this period. Places are recorded only on devices where you switch them on.') }}
 				</p>
-				<ul v-else class="stats__places">
+				<StatsMap v-if="data.places.hasLocations || data.places.named.length"
+					:spots="data.places.list"
+					:named="data.places.named"
+					:describe="describePlace" />
+				<ul v-if="data.places.hasLocations" class="stats__places">
 					<li v-for="(place, i) in data.places.list" :key="i">
 						<div class="stats__place-head">
 							<strong>{{ place.name || coordinates(place) }}</strong>
@@ -227,6 +231,7 @@
 
 <script>
 import { NcButton, NcLoadingIcon } from '@nextcloud/vue'
+import StatsMap from './StatsMap.vue'
 import { createPlace, deletePlace, deleteStats, getStats, updatePlace } from '../api/stats.js'
 import { showError } from '../platform/index.js'
 import { currentLocation, locationEnabled, setLocationEnabled } from '../stats-tracker.js'
@@ -236,7 +241,7 @@ const DAY = 86400
 export default {
 	name: 'Statistics',
 
-	components: { NcButton, NcLoadingIcon },
+	components: { NcButton, NcLoadingIcon, StatsMap },
 
 	data() {
 		return {
@@ -434,6 +439,12 @@ export default {
 
 		mapLink(place) {
 			return `https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lon}#map=17/${place.lat}/${place.lon}`
+		},
+
+		describePlace(place) {
+			const counts = this.t('merlin', 'Saved: {saved} · Read: {read} · Archived: {archived}', { saved: place.save, read: place.read, archived: place.archive })
+			const sites = place.sites.map(s => s.name).join(', ')
+			return { title: place.name || this.coordinates(place), detail: sites ? `${counts} · ${sites}` : counts }
 		},
 
 		editPlace(place, id = null) {

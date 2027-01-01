@@ -292,6 +292,7 @@ OC.L10N.register(
     "Manage subscriptions" : "Abos verwalten",
     "Manage tags" : "Tags verwalten",
     "Manage users" : "Benutzer verwalten",
+    "Map of your places" : "Karte deiner Orte",
     "Marked as read" : "Als gelesen markiert",
     "Marked as unread" : "Als ungelesen markiert",
     "Matches" : "Treffer",
