@@ -50,6 +50,7 @@ use Merlin\Core\Api\RetentionApi;
 use Merlin\Core\Api\SettingsApi;
 use Merlin\Core\Api\ShareApi;
 use Merlin\Core\Api\SiteCredentialApi;
+use Merlin\Core\Api\StatsApi;
 use Merlin\Core\Api\StorageApi;
 use Merlin\Core\Api\TagApi;
 
@@ -148,6 +149,15 @@ return [
 	['name' => 'reminder#index', 'verb' => 'GET', 'url' => '/api/reminders', 'handler' => [ReminderApi::class, 'index'], 'access' => 'user'],
 	['name' => 'reminder#put', 'verb' => 'PUT', 'url' => '/api/articles/{id}/reminder', 'handler' => [ReminderApi::class, 'put'], 'access' => 'user'],
 	['name' => 'reminder#destroy', 'verb' => 'DELETE', 'url' => '/api/articles/{id}/reminder', 'handler' => [ReminderApi::class, 'destroy'], 'access' => 'user'],
+
+	// Lesestatistik; CSRF-geschützt ist nur, was die Middleware für Cookies erzwingt
+	['name' => 'stats#show', 'verb' => 'GET', 'url' => '/api/stats', 'handler' => [StatsApi::class, 'show'], 'access' => 'user'],
+	['name' => 'stats#events', 'verb' => 'POST', 'url' => '/api/stats/events', 'handler' => [StatsApi::class, 'events'], 'access' => 'user'],
+	['name' => 'stats#destroy', 'verb' => 'DELETE', 'url' => '/api/stats', 'handler' => [StatsApi::class, 'destroy'], 'access' => 'user'],
+	['name' => 'stats#places', 'verb' => 'GET', 'url' => '/api/stats/places', 'handler' => [StatsApi::class, 'places'], 'access' => 'user'],
+	['name' => 'stats#createPlace', 'verb' => 'POST', 'url' => '/api/stats/places', 'handler' => [StatsApi::class, 'createPlace'], 'access' => 'user'],
+	['name' => 'stats#updatePlace', 'verb' => 'PUT', 'url' => '/api/stats/places/{id}', 'handler' => [StatsApi::class, 'updatePlace'], 'access' => 'user', 'requirements' => ['id' => '\d+']],
+	['name' => 'stats#destroyPlace', 'verb' => 'DELETE', 'url' => '/api/stats/places/{id}', 'handler' => [StatsApi::class, 'destroyPlace'], 'access' => 'user', 'requirements' => ['id' => '\d+']],
 
 	// Leseeinstellungen, Löschfrist (Hinweis bestätigen, Admin-Maximum), Speicherverbrauch
 	['name' => 'settings#get', 'verb' => 'GET', 'url' => '/api/settings', 'handler' => [SettingsApi::class, 'get'], 'access' => 'user'],

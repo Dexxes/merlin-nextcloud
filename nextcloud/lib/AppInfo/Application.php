@@ -17,6 +17,7 @@ use Merlin\Core\Api\MediaApi;
 use Merlin\Core\Api\PublicCommentApi;
 use Merlin\Core\Api\PublicShareApi;
 use Merlin\Core\Api\ReminderApi;
+use Merlin\Core\Api\StatsApi;
 use Merlin\Core\Api\ReportApi;
 use Merlin\Core\Api\RetentionApi;
 use Merlin\Core\Api\SettingsApi;
@@ -52,6 +53,7 @@ use Merlin\Core\Persistence\SqlCommentGuestStore;
 use Merlin\Core\Persistence\SqlCommentStore;
 use Merlin\Core\Persistence\SqlHighlightStore;
 use Merlin\Core\Persistence\SqlReminderStore;
+use Merlin\Core\Persistence\SqlStatsStore;
 use Merlin\Core\Persistence\SqlReportStore;
 use Merlin\Core\Persistence\SqlShareStore;
 use Merlin\Core\Persistence\SqlSiteShareStore;
@@ -74,6 +76,8 @@ use Merlin\Core\Port\HighlightStore;
 use Merlin\Core\Port\InstanceSecret;
 use Merlin\Core\Port\Platform;
 use Merlin\Core\Port\ReminderStore;
+use Merlin\Core\Port\StatsStore;
+use Merlin\Core\Service\StatsService;
 use Merlin\Core\Port\ReportStore;
 use Merlin\Core\Port\RetentionStore;
 use Merlin\Core\Port\Scheduler;
@@ -161,6 +165,7 @@ class Application extends App implements IBootstrap {
 		InstanceSecret::class      => NextcloudInstanceSecret::class,
 		Platform::class            => NextcloudPlatform::class,
 		ReminderStore::class       => SqlReminderStore::class,
+		StatsStore::class          => SqlStatsStore::class,
 		ReportStore::class         => SqlReportStore::class,
 		RetentionStore::class      => NextcloudRetentionStore::class,
 		Scheduler::class           => ShutdownScheduler::class,
@@ -253,6 +258,9 @@ class Application extends App implements IBootstrap {
 		ExtensionApi::class,
 		FileApi::class,
 		ReminderApi::class,
+		SqlStatsStore::class,
+		StatsService::class,
+		StatsApi::class,
 	];
 
 	public function __construct(array $urlParams = []) {

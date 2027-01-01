@@ -26,6 +26,7 @@ class ArticleDeletionService implements ArticleDeletion {
 
 	public function __construct(
 		private Database $db,
+		private ?StatsService $stats = null,
 	) {
 	}
 
@@ -48,6 +49,8 @@ class ArticleDeletionService implements ArticleDeletion {
 				if ($ownIds === []) {
 					return 0;
 				}
+				// Die Statistik behält die Ereignisse, mit den Angaben zum Artikel.
+				$this->stats?->beforeDelete($userId, $ownIds);
 				foreach (self::ARTICLE_TABLES as $table) {
 					$this->db->delete($table, [], ['article_id' => $ownIds]);
 				}
@@ -64,7 +67,7 @@ class ArticleDeletionService implements ArticleDeletion {
 	 */
 	public function deleteAllForUser(string $userId): void {
 		$this->db->transactional(function () use ($userId): void {
-			foreach (['merlin_highlights', 'merlin_comments', 'merlin_comment_guests', 'merlin_shares', 'merlin_reminders'] as $table) {
+			foreach (['merlin_highlights', 'merlin_comments', 'merlin_comment_guests', 'merlin_shares', 'merlin_reminders', 'merlin_events', 'merlin_places'] as $table) {
 				$this->db->delete($table, ['user_id' => $userId]);
 			}
 

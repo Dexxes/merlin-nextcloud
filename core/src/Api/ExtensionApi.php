@@ -10,6 +10,7 @@ use Merlin\Core\Extraction\UnsupportedSiteException;
 use Merlin\Core\Port\ArticleDeletion;
 use Merlin\Core\Port\ArticleStore;
 use Merlin\Core\Service\ArticleExtractionService;
+use Merlin\Core\Service\StatsService;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -24,6 +25,7 @@ final class ExtensionApi {
 		private ContentExtractorService $extractor,
 		private ArticleDeletion $deletion,
 		private LoggerInterface $logger,
+		private StatsService $stats,
 	) {
 	}
 
@@ -79,6 +81,7 @@ final class ExtensionApi {
 			$article->setUpdatedAt(new \DateTime());
 			$article = $this->articles->insert($article);
 
+			$this->stats->record($userId, (int) $article->getId(), 'save', $request->param('context'));
 			$this->extraction->schedule((int) $article->getId(), $url, $userId, $html, $title, $author);
 
 			$id = (string) $article->getId();
@@ -144,6 +147,7 @@ final class ExtensionApi {
 				if ($article === null) {
 					throw new \RuntimeException('Not found');
 				}
+				$wasArchived = (bool) $article->getIsArchived();
 				switch ($action['action'] ?? null) {
 					case 'archive':
 						$article->applyArchived(true);
@@ -164,6 +168,9 @@ final class ExtensionApi {
 				}
 				$article->setUpdatedAt(new \DateTime());
 				$this->articles->update($article);
+				if ($wasArchived !== (bool) $article->getIsArchived()) {
+					$this->stats->record($userId, (int) $article->getId(), $wasArchived ? 'unarchive' : 'archive', $request->param('context'));
+				}
 				$results[] = ['success' => true, 'item_id' => (int) $itemId];
 			} catch (\Throwable) {
 				$results[] = ['success' => false, 'item_id' => $itemId, 'error' => 'Not found'];

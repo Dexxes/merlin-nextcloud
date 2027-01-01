@@ -50,6 +50,9 @@ final class SettingsApi {
 		'reminderMorningTime' => '09:00', // „Morgen“
 		'reminderWeekendTime' => '10:00', // „Wochenende“ (Samstag)
 		'reminderNextWeekTime' => '09:00', // „Nächste Woche“ (Montag)
+		// Lesestatistik aufzeichnen (siehe StatsService). Orte schaltet jedes
+		// Gerät für sich ein.
+		'statsEnabled' => '1',
 	];
 
 	// Gespeichert wird nur als String. Ohne diese Typ-Tabelle lieferte get()
@@ -79,6 +82,7 @@ final class SettingsApi {
 		'reminderMorningTime' => 'time',
 		'reminderWeekendTime' => 'time',
 		'reminderNextWeekTime' => 'time',
+		'statsEnabled' => 'bool',
 	];
 
 	/** Tage-Werte, die auf den gültigen Bereich der Löschfrist begrenzt werden. */
@@ -130,6 +134,11 @@ final class SettingsApi {
 				$stored = self::castForStorage($key, $value);
 				if ($stored === null) {
 					continue; // ungültige Uhrzeit: bisherigen Wert behalten
+				}
+				// Beim Ein- und Ausschalten der Statistik werden ältere Artikel
+				// nicht mehr nachgetragen.
+				if ($key === 'statsEnabled' && $stored !== $this->settings->get($userId, self::SECTION, $key, '1')) {
+					$this->settings->set($userId, self::SECTION, 'statsSince', (string) time());
 				}
 				$this->settings->set($userId, self::SECTION, $key, $stored);
 				$saved[$key] = self::castForResponse($key, $stored);
