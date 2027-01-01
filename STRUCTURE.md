@@ -711,6 +711,16 @@ Paywall-Artikels einer Domain ohne (gültige) Zugangsdaten die Paywall weiterhin
 stillen Extraktions-Fehlschlag – Grundlage für einen Login-Dialog in allen Clients (siehe
 `PLATFORMS.md`, Abschnitt 3/4 – die Client-seitige Umsetzung ist ein eigener Folgeschritt).
 
+### Import und Export (`core/src/Transfer/`)
+Ein Dienst = eine Klasse in `Format/` (`ImportFormat` und/oder `ExportFormat`) plus ein Eintrag in
+`FormatRegistry`. Dazwischen liegt nur `TransferItem`. `ImportUploads` nimmt die Datei in Stücken an
+(Port `ImportStaging`), `ImportService` schreibt sie beim Analysieren in eine Zeile je Artikel um und
+legt sie paketweise an (Dubletten über die URL, Bereinigen, Schlagworte, Markierungen über
+`QuoteLocator`), `ExportService` liefert die Artikel seitenweise. API: `Api\TransferApi`
+(`/api/transfer/*`), Oberfläche: `TransferSettings.vue`; sie baut Auswahl und Knöpfe aus
+`GET /api/transfer/formats`. Texte ohne Inhalt holt der Browser danach einzeln über
+`retry-extraction` mit `keepImported`.
+
 ## Frontend (Vue 3)
 
 Vier Vite-Entry-Points (siehe `vite.config.mjs`): Reader, öffentliche Share-Ansicht,
