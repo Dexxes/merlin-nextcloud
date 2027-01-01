@@ -121,4 +121,9 @@ final class ApiRequest {
 		}
 		return $this->decodedBody;
 	}
+
+	/** Der Body, wie er ankam (z. B. ein Stück einer Datei). */
+	public function rawBody(): string {
+		return $this->rawBody !== null ? ($this->rawBody)() : '';
+	}
 }

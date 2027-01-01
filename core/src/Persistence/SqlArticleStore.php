@@ -43,6 +43,14 @@ final class SqlArticleStore implements ArticleStore {
 		return $row === null ? null : $this->toArticle($row);
 	}
 
+	public function findByUrl(string $userId, string $url): ?Article {
+		$row = $this->db->fetchRow(
+			'SELECT * FROM *PREFIX*merlin_articles WHERE user_id = :user_id AND url = :url ORDER BY id ASC',
+			['user_id' => $userId, 'url' => $url],
+		);
+		return $row === null ? null : $this->toArticle($row);
+	}
+
 	public function findAll(string $userId, array $filters = [], int $limit = 50, int $offset = 0): array {
 		$where = ['a.user_id = :user_id'];
 		$params = ['user_id' => $userId];

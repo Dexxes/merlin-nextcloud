@@ -27,6 +27,7 @@ use Merlin\Core\Service\TtsStreamService;
 use Merlin\Standalone\Adapter\ConfigInstanceSecret;
 use Merlin\Standalone\Adapter\GdFilePreviews;
 use Merlin\Standalone\Adapter\LocalFileStorage;
+use Merlin\Standalone\Adapter\LocalImportStaging;
 use Merlin\Standalone\Adapter\LocalStoredFile;
 use Merlin\Standalone\Adapter\PhpSession;
 use Merlin\Standalone\Adapter\SodiumCrypto;
@@ -77,6 +78,7 @@ final class App {
 		Port\FilePreviews::class        => GdFilePreviews::class,
 		Port\FileStorage::class         => LocalFileStorage::class,
 		Port\HighlightStore::class      => SqlHighlightStore::class,
+		Port\ImportStaging::class       => LocalImportStaging::class,
 		Port\InstanceSecret::class      => ConfigInstanceSecret::class,
 		Port\Platform::class            => StandalonePlatform::class,
 		Port\ReminderStore::class       => SqlReminderStore::class,
@@ -155,6 +157,9 @@ final class App {
 			ConfigInstanceSecret::class => new ConfigInstanceSecret($this->config->string('secret')),
 			LocalFileStorage::class => new LocalFileStorage($this->connection(),
 				$this->config->string('files_path', dirname($this->config->string('db_path', $root . '/data/merlin.sqlite')) . '/files')),
+			// Neben der Datenbank, nicht im Webroot.
+			LocalImportStaging::class => new LocalImportStaging(
+				dirname($this->config->string('db_path', $root . '/data/merlin.sqlite')) . '/imports'),
 			TtsStreamService::class => new TtsStreamService(
 				rtrim($this->config->string('tts_url', 'http://127.0.0.1:5051'), '/')),
 			StandaloneUrlGenerator::class => new StandaloneUrlGenerator($this->config->string('base_url', 'http://localhost')),
