@@ -17,6 +17,7 @@ use Merlin\Core\Persistence\SqlRetentionStore;
 use Merlin\Core\Persistence\SqlShareStore;
 use Merlin\Core\Persistence\SqlSiteCredentialStore;
 use Merlin\Core\Persistence\SqlSiteShareStore;
+use Merlin\Core\Persistence\SqlStatsStore;
 use Merlin\Core\Persistence\SqlTagStore;
 use Merlin\Core\Port;
 use Merlin\Core\Service\ArticleDeletionService;
@@ -90,6 +91,7 @@ final class App {
 		Port\SiteCredentialStore::class => SqlSiteCredentialStore::class,
 		Port\SiteSessions::class        => SiteCredentialService::class,
 		Port\SiteShareStore::class      => SqlSiteShareStore::class,
+		Port\StatsStore::class          => SqlStatsStore::class,
 		Port\TagStore::class            => SqlTagStore::class,
 		Port\Throttler::class           => SqlThrottler::class,
 		Port\Translations::class        => StandaloneTranslations::class,

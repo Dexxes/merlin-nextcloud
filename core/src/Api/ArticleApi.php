@@ -18,6 +18,7 @@ use Merlin\Core\Service\ArticleExtractionService;
 use Merlin\Core\Service\ExportService;
 use Merlin\Core\Service\SupportBoxService;
 use Merlin\Core\Service\TagTree;
+use Merlin\Core\Service\StatsService;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -41,6 +42,7 @@ final class ArticleApi {
 		private ArticleFiles $files,
 		private UrlGenerator $urls,
 		private LoggerInterface $logger,
+		private StatsService $stats,
 	) {
 	}
 
@@ -207,6 +209,7 @@ final class ArticleApi {
 				}
 			}
 
+			$this->stats->record($userId, (int) $article->getId(), 'save', $request->param('context'));
 			$this->extraction->schedule((int) $article->getId(), $url, $userId, $html, $title, $author);
 
 			return ApiResult::json($this->present($article, true, []), 202);
@@ -270,11 +273,15 @@ final class ArticleApi {
 				$article->setIsFavorite($isFavorite ? new \DateTime() : null);
 			}
 			$isArchived = $request->bool('isArchived');
+			$archiveChanged = $isArchived !== null && $isArchived !== (bool) $article->getIsArchived();
 			if ($isArchived !== null) {
 				$article->applyArchived($isArchived);
 			}
 			$article->setUpdatedAt(new \DateTime());
 			$article = $this->articles->update($article);
+			if ($archiveChanged) {
+				$this->stats->record($request->userId(), (int) $article->getId(), $isArchived ? 'archive' : 'unarchive', $request->param('context'));
+			}
 
 			// Wie bisher ohne Platzhalterbild (imageUrl so wie gespeichert).
 			return ApiResult::json($this->present($article, false));
@@ -317,7 +324,7 @@ final class ArticleApi {
 
 	/** PUT /api/articles/{id}/archive: Antwort {isArchived: 0|1, archivedAt}. */
 	public function toggleArchive(ApiRequest $request): ApiResult {
-		return $this->change($request, static function (Article $article): array {
+		$result = $this->change($request, static function (Article $article): array {
 			$article->applyArchived(!$article->getIsArchived());
 			$article->setUpdatedAt(new \DateTime());
 			return [
@@ -325,6 +332,11 @@ final class ArticleApi {
 				'archivedAt' => $article->getArchivedAt()?->format('c'),
 			];
 		});
+		if ($result->status === 200) {
+			$this->stats->record($request->userId(), (int) $request->int('id'),
+				$result->data['isArchived'] ? 'archive' : 'unarchive', $request->param('context'));
+		}
+		return $result;
 	}
 
 	/**

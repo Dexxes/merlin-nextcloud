@@ -18,6 +18,7 @@ Für Meldungen, die an merlin.dexxes.de gehen: Julian von Bülow, Entwickler von
 
 - **Konto** (nur Standalone): Benutzername, E-Mail-Adresse, Hash des Passworts, App-Tokens. In Nextcloud verwaltet Nextcloud die Konten.
 - **Inhalte:** gespeicherte Artikel und Dateien, Tags, Favoriten, Lesepositionen, Markierungen, Kommentare, Erinnerungen, eigene Content-Filter und Einstellungen.
+- **Lesestatistik:** wann und womit ein Artikel gespeichert, gelesen (mit Dauer und Fortschritt) und archiviert wurde. Standorte, so genau wie das Gerät sie liefert, nur von Geräten und Browsern, auf denen du das Erfassen eingeschaltet hast. Beim Löschen eines Artikels bleiben die Einträge ohne Titel und Adresse erhalten, die Website (Domain), die Art des Inhalts und die Lesezeit bleiben. Die Aufzeichnung lässt sich abschalten, Statistik und Orte lassen sich löschen.
 - **Freigaben:** Share-Links mit Ablaufdatum und gegebenenfalls Passwort-Hash. Wer über einen Link kommentiert, gibt einen Namen an, der mit den Kommentaren gespeichert wird.
 - **Abos von Nachrichtenseiten:** Zugangsdaten und Sitzungs-Cookies, verschlüsselt. Sie werden nur zur Anmeldung bei der jeweiligen Seite genutzt.
 - **Schutz vor Missbrauch** (nur Standalone): IP-Adresse und Zeitpunkt von Anmeldeversuchen und Anfragen an öffentliche Adressen, in der Regel höchstens 12 Stunden.
@@ -71,6 +72,7 @@ For reports sent to merlin.dexxes.de: Julian von Bülow, developer of Merlin. Co
 
 - **Account** (standalone only): user name, email address, password hash, app tokens. In Nextcloud, Nextcloud manages the accounts.
 - **Content:** saved articles and files, tags, favorites, reading positions, highlights, comments, reminders, your own content filters and settings.
+- **Reading statistics:** when and with what an article was saved, read (with duration and progress) and archived. Locations, as precise as the device provides them, only from devices and browsers where you switched recording on. Deleting an article keeps the entries without title and address; the website (domain), the kind of content and the reading time remain. Recording can be switched off, and statistics and places can be deleted.
 - **Shares:** share links with expiry date and, if set, a password hash. Whoever comments through a link enters a name, which is stored with the comments.
 - **News site subscriptions:** credentials and session cookies, encrypted. They are used only to sign in to the respective site.
 - **Abuse protection** (standalone only): IP address and time of sign-in attempts and requests to public addresses, usually for no longer than 12 hours.
