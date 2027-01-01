@@ -33,6 +33,7 @@
     "axios": "^1.23.0",
     "debounce": "^4.0.0",
     "hls.js": "^1.7.5",
+    "leaflet": "^1.9.4",
     "pdfjs-dist": "^6.5.438",
     "vue": "^3.5.48",
     "vue-material-design-icons": "^5.3.1",
