@@ -9,6 +9,15 @@
 	display: none;
 }
 
+/* Auf dem Bildschirm unabhängig von der Spezifität ausblenden: sonst zeigt
+   `.article-body :deep(img) { display: block }` (article-body.css) das
+   Druck-Poster des MediaPlayers als zweites Bild unter dem Video. */
+@media screen {
+	.merlin-print-only {
+		display: none !important;
+	}
+}
+
 @media print {
 	@page {
 		margin: 18mm 16mm;
