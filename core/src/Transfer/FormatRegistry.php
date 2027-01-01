@@ -25,7 +25,7 @@ final class FormatRegistry {
 		}
 	}
 
-	/** @return list<array{id: string, label: string, extension: string, importExtension: ?string, import: bool, export: bool}> */
+	/** @return list<array{id: string, label: string, extension: string, importExtension: ?string, import: bool, export: bool, experimental: bool}> */
 	public function describe(): array {
 		return array_values(array_map(static fn (Format $f): array => [
 			'id' => $f->id(),
@@ -34,6 +34,7 @@ final class FormatRegistry {
 			'importExtension' => $f instanceof ImportFormat ? $f->importExtension() : null,
 			'import' => $f instanceof ImportFormat,
 			'export' => $f instanceof ExportFormat,
+			'experimental' => $f instanceof ExperimentalFormat,
 		], $this->formats));
 	}
 

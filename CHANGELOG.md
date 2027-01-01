@@ -30,7 +30,7 @@ All notable changes to Merlin are documented here. Format based on
   faded, like in the apps); the caption itself is now upright.
 
 ### Added
-- Import and export for Matter, Readwise Reader, Raindrop.io and Pinboard.
+- Import and export for Matter (experimental), Readwise Reader, Raindrop.io and Pinboard.
 - Import from Wallabag (JSON, with highlights and notes) and Instapaper (CSV) and
   export to both, in the web settings under “Import/Export”. Each service is one
   class in `core/src/Transfer/Format/`.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Merlin\Core\Transfer\Format;
 
+use Merlin\Core\Transfer\ExperimentalFormat;
 use Merlin\Core\Transfer\TransferItem;
 
 /**
@@ -11,7 +12,7 @@ use Merlin\Core\Transfer\TransferItem;
  * Last Interaction Date. Matter beschreibt die Spalten nirgends; die Namen
  * stammen nicht aus einer geprüften Exportdatei. Der Artikeltext fehlt.
  */
-final class MatterFormat extends CsvFormat {
+final class MatterFormat extends CsvFormat implements ExperimentalFormat {
 	public function id(): string {
 		return 'matter';
 	}

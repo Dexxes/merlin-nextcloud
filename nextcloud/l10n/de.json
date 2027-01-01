@@ -706,6 +706,7 @@
         "your own rules present": "deine eigenen Regeln vorhanden",
         "yours": "deine",
         "{minutes} min": "{minutes} Min.",
+        "{name} (experimental)": "{name} (experimentell)",
         "— empty —": "– leer –"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
