@@ -12,6 +12,10 @@ declare(strict_types=1);
 require_once __DIR__ . '/autoload.php';
 
 use Merlin\Core\Transfer\Format\InstapaperFormat;
+use Merlin\Core\Transfer\Format\MatterFormat;
+use Merlin\Core\Transfer\Format\PinboardFormat;
+use Merlin\Core\Transfer\Format\RaindropFormat;
+use Merlin\Core\Transfer\Format\ReadwiseFormat;
 use Merlin\Core\Transfer\Format\WallabagFormat;
 use Merlin\Core\Transfer\FormatRegistry;
 use Merlin\Core\Transfer\JsonArrayReader;
@@ -104,6 +108,42 @@ check($locator->locate('Absatz') === ['startXpath' => 'p[1]/text()[1]', 'startOf
 check($locator->locate("sehr\n wichtiger Absatz") === ['startXpath' => 'p[2]/em[1]/text()[1]', 'startOffset' => 0, 'endXpath' => 'p[2]/text()[2]', 'endOffset' => 7],
 	'Zitat über Elemente hinweg', $locator->locate("sehr\n wichtiger Absatz"));
 check($locator->locate('gibt es nicht') === null, 'nicht gefunden');
+
+// ── Matter, Readwise, Raindrop, Pinboard ─────────────────────────────────────
+$matter = $tmp("\xEF\xBB\xBFTitle,Author,Publisher,URL,Tags,Word Count,In Queue,Favorited,Read,Highlight Count,Last Interaction Date,File Id\n"
+	. "M,Anna,P,https://example.org/m,go; web,10,False,True,True,0,2026-01-02 03:04:05+00:00,1\n");
+check($registry->detect($matter)?->id() === 'matter', 'Matter erkannt');
+$m = iterator_to_array((new MatterFormat())->read($matter), false)[0];
+check($m->isArchived && $m->isFavorite && $m->tags === ['go', 'web'] && $m->author === 'Anna' && $m->createdAt?->getTimestamp() === 1767323045, 'Matter gelesen', $m->toArray());
+
+$readwise = $tmp("Title,URL,ID,Document tags,Saved date,Reading progress,Location,Seen\n"
+	. "R,https://example.org/r,1,\"['go', 'it\\'s']\",2026-01-02 03:04:05+00:00,0,archive,True\n"
+	. "F,https://example.org/f,2,,,0,feed,False\n"
+	. "S,https://example.org/s,3,,,0,shortlist,False\n");
+check($registry->detect($readwise)?->id() === 'readwise', 'Readwise erkannt');
+$r = iterator_to_array((new ReadwiseFormat())->read($readwise), false);
+check(count($r) === 2 && $r[0]->isArchived && $r[0]->tags === ['go', "it's"] && $r[1]->isFavorite, 'Readwise gelesen, Feed übergangen', $r[0]->toArray());
+
+$raindrop = $tmp("id,title,note,excerpt,url,folder,tags,created,cover,highlights,favorite\n"
+	. "1,T,\"Zeile 1\nZeile 2\",Auszug,https://example.org/t,Lesen/Archive,\"a, b\",2026-01-02T03:04:05.000Z,https://example.org/c.png,,true\n");
+check($registry->detect($raindrop)?->id() === 'raindrop', 'Raindrop erkannt');
+$d = iterator_to_array((new RaindropFormat())->read($raindrop), false)[0];
+check($d->isArchived && $d->isFavorite && $d->tags === ['Lesen', 'a', 'b'] && $d->note === "Zeile 1\nZeile 2" && $d->excerpt === 'Auszug', 'Raindrop gelesen', $d->toArray());
+
+$pinboard = $tmp('[{"href":"https://example.org/p","description":"P","extended":"Notiz","meta":"x","hash":"y","time":"2026-01-02T03:04:05Z","shared":"no","toread":"yes","tags":"go web"}]');
+check($registry->detect($pinboard)?->id() === 'pinboard', 'Pinboard erkannt');
+$p = iterator_to_array((new PinboardFormat())->read($pinboard), false)[0];
+check(!$p->isArchived && $p->title === 'P' && $p->note === 'Notiz' && $p->tags === ['go', 'web'], 'Pinboard gelesen', $p->toArray());
+$html = $written(new PinboardFormat(), [new TransferItem(url: 'https://example.org/?a=1&b="2"', title: '<T>', tags: ['zwei Worte'], isArchived: true)]);
+check(str_contains($html, 'HREF="https://example.org/?a=1&amp;b=&quot;2&quot;"') && str_contains($html, 'TOREAD="0" TAGS="zwei-Worte">&lt;T&gt;</A>'), 'Pinboard-Export maskiert', $html);
+
+// Hin und zurück: Merlins CSV-Exporte erkennt Merlin wieder.
+foreach ([new MatterFormat(), new ReadwiseFormat(), new RaindropFormat(), new InstapaperFormat()] as $format) {
+	$file = $tmp($written($format, [new TransferItem(url: 'https://example.org/x', title: 'X, "Y"', isArchived: true, tags: ['a b', 'c'], createdAt: new \DateTimeImmutable('@1700000000'))]));
+	$back = iterator_to_array($format->read($file), false)[0];
+	check($registry->detect($file)?->id() === $format->id() && $back->title === 'X, "Y"' && $back->isArchived
+		&& $back->tags === ['a b', 'c'] && $back->createdAt?->getTimestamp() === 1700000000, 'hin und zurück: ' . $format->id(), $back->toArray());
+}
 
 if ($failures > 0) {
 	echo "\n{$failures} Fehler\n";

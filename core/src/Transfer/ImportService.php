@@ -159,7 +159,7 @@ final class ImportService {
 		$article->setUrl($url);
 		$article->setTitle($item->title !== '' ? $item->title : ($host ?: $url));
 		$article->setContent($content);
-		$article->setExcerpt(mb_substr($item->excerpt ?? $text, 0, 300));
+		$article->setExcerpt(mb_substr($item->excerpt ?? ($text !== '' ? $text : $item->note), 0, 300));
 		$article->setAuthor($item->author ?? '');
 		$article->setSiteName($host);
 		$article->setImageUrl(preg_match('#^https?://#i', (string) $item->imageUrl) === 1 ? $item->imageUrl : '');
@@ -179,6 +179,8 @@ final class ImportService {
 		$result['imported']++;
 
 		$this->addTags($userId, $id, $item->tags, $tagIds);
+		// Als Kommentar zum Artikel: der Auszug wird beim Abrufen ersetzt.
+		$this->addNote($userId, $id, $item->note, null);
 		if ($content === '') {
 			$result['fetch'][] = $id;
 			$result['highlightsMissed'] += count($item->highlights);
@@ -243,16 +245,21 @@ final class ImportService {
 			$highlight->setCreatedAt(new \DateTime());
 			$highlight = $this->highlights->insert($highlight);
 
-			$note = mb_substr(trim((string) ($entry['note'] ?? '')), 0, CommentRules::BODY_MAX);
-			if ($note !== '') {
-				try {
-					$this->comments->createComment($articleId, $userId, Comment::AUTHOR_OWNER,
-						$this->comments->ownerDisplayName($userId), $note, $highlight->getId(), null);
-				} catch (\Throwable $e) {
-					$this->logger->warning('Merlin: note not added on import', ['exception' => $e]);
-				}
-			}
+			$this->addNote($userId, $articleId, (string) ($entry['note'] ?? ''), $highlight->getId());
 		}
 		return $missed;
+	}
+
+	private function addNote(string $userId, int $articleId, string $note, ?int $highlightId): void {
+		$note = mb_substr(trim($note), 0, CommentRules::BODY_MAX);
+		if ($note === '') {
+			return;
+		}
+		try {
+			$this->comments->createComment($articleId, $userId, Comment::AUTHOR_OWNER,
+				$this->comments->ownerDisplayName($userId), $note, $highlightId, null);
+		} catch (\Throwable $e) {
+			$this->logger->warning('Merlin: note not added on import', ['exception' => $e]);
+		}
 	}
 }

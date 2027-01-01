@@ -29,6 +29,10 @@ final class InstapaperFormat implements ImportFormat, ExportFormat {
 		return 'csv';
 	}
 
+	public function importExtension(): string {
+		return 'csv';
+	}
+
 	public function contentType(): string {
 		return 'text/csv; charset=utf-8';
 	}

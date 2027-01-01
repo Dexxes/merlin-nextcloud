@@ -168,7 +168,7 @@
         "Donate": "Spenden",
         "Done": "Erledigt",
         "Download XML": "XML herunterladen",
-        "Download all saved web articles with tags, favorites and archive status. Highlights and comments are not included, and CSV files contain no article text. Upload the file in the other service yourself.": "Lade alle gespeicherten Webartikel mit Schlagworten, Favoriten und Archivstatus herunter. Markierungen und Kommentare sind nicht enthalten, CSV-Dateien enthalten keinen Artikeltext. Die Datei lädst du beim anderen Dienst selbst hoch.",
+        "Download all saved web articles with tags, favorites and archive status. Highlights and comments are not included, and only the Wallabag file contains the article text. Upload the file in the other service yourself.": "Lade alle gespeicherten Webartikel mit Schlagworten, Favoriten und Archivstatus herunter. Markierungen und Kommentare sind nicht enthalten, den Artikeltext enthält nur die Wallabag-Datei. Die Datei lädst du beim anderen Dienst selbst hoch.",
         "Download file": "Datei herunterladen",
         "Due": "Fällig",
         "Edit": "Bearbeiten",
@@ -706,6 +706,7 @@
         "your own rules present": "deine eigenen Regeln vorhanden",
         "yours": "deine",
         "{minutes} min": "{minutes} Min.",
+        "{name} (experimental)": "{name} (experimentell)",
         "— empty —": "– leer –"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"

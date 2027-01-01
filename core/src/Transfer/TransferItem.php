@@ -14,6 +14,7 @@ final class TransferItem {
 	 * @param string|null $content HTML aus der Datei (ungeprüft!), null = muss abgerufen werden
 	 * @param list<string> $tags
 	 * @param list<array{quote: string, note: string}> $highlights
+	 * @param string $note eigene Notiz zum Artikel
 	 */
 	public function __construct(
 		public readonly string $url,
@@ -28,6 +29,7 @@ final class TransferItem {
 		public readonly ?string $author = null,
 		public readonly ?\DateTimeImmutable $publishedAt = null,
 		public readonly array $highlights = [],
+		public readonly string $note = '',
 	) {
 	}
 
@@ -46,6 +48,7 @@ final class TransferItem {
 			'author' => $this->author,
 			'publishedAt' => $this->publishedAt?->getTimestamp(),
 			'highlights' => $this->highlights,
+			'note' => $this->note,
 		];
 	}
 
@@ -65,6 +68,7 @@ final class TransferItem {
 			author: isset($data['author']) ? (string) $data['author'] : null,
 			publishedAt: $time($data['publishedAt'] ?? null),
 			highlights: (array) ($data['highlights'] ?? []),
+			note: (string) ($data['note'] ?? ''),
 		);
 	}
 }

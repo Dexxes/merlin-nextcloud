@@ -116,7 +116,7 @@ try {
 	[$status] = $http('GET', '/api/transfer/formats');
 	check($status === 401, 'ohne Anmeldung: 401');
 	[$status, $formats] = $http('GET', '/api/transfer/formats', null, $admin);
-	check($status === 200 && array_column($formats, 'id') === ['wallabag', 'instapaper'], 'Formate', json_encode($formats));
+	check($status === 200 && array_column($formats, 'id') === ['wallabag', 'instapaper', 'matter', 'readwise', 'raindrop', 'pinboard'], 'Formate', json_encode($formats));
 
 	/** Datei in zwei Stücken hochladen und analysieren. */
 	$upload = static function (string $content, array $user) use ($http): array {
@@ -190,6 +190,16 @@ try {
 	[$id] = $upload($wallabag, $admin);
 	$total = $runAll($id, $admin);
 	check($total['imported'] === 0 && $total['skipped'] === 2 && $total['fetch'] === [$fetchId], 'erneuter Import', json_encode($total));
+
+	// Pinboard: die Notiz wird Kommentar, der Export ist Lesezeichen-HTML.
+	[$id, , $summary] = $upload('[{"href":"https://example.org/pin","description":"Pin","extended":"Pinboard-Notiz","toread":"yes","tags":"web"}]', $admin);
+	check(($summary['format'] ?? '') === 'pinboard', 'Vorschau Pinboard', json_encode($summary));
+	$total = $runAll($id, $admin);
+	[, $discussion] = $http('GET', '/api/articles/' . ($total['fetch'][0] ?? 0) . '/comments', null, $admin);
+	check($total['imported'] === 1 && str_contains((string) json_encode($discussion), 'Pinboard-Notiz'), 'Pinboard-Notiz als Kommentar', json_encode($discussion));
+	[$status, , $body] = $http('GET', '/api/transfer/export?format=pinboard', null, $admin);
+	check($status === 200 && str_contains($body, 'HREF="https://example.org/pin"'), 'Export Pinboard', substr($body, 0, 300));
+	$http('DELETE', '/api/articles/' . ($total['fetch'][0] ?? 0), null, $admin);
 
 	// Viele Einträge: mehrere Pakete.
 	$csv = "URL,Title,Selection,Folder,Timestamp,Tags\r\n";
