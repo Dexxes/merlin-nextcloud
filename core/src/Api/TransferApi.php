@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Merlin\Core\Api;
 
 use Merlin\Core\Transfer\ExportFormat;
-use Merlin\Core\Transfer\ExportService;
+use Merlin\Core\Transfer\TransferExportService;
 use Merlin\Core\Transfer\FormatRegistry;
 use Merlin\Core\Transfer\ImportService;
 use Merlin\Core\Transfer\ImportUploads;
@@ -17,7 +17,7 @@ final class TransferApi {
 		private FormatRegistry $formats,
 		private ImportUploads $uploads,
 		private ImportService $import,
-		private ExportService $export,
+		private TransferExportService $export,
 	) {
 	}
 

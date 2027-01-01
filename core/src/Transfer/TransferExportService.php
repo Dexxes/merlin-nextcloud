@@ -9,7 +9,7 @@ use Merlin\Core\Port\ArticleStore;
 use Merlin\Core\Port\TagStore;
 
 /** Alle Webartikel eines Nutzers im gemeinsamen Format, seitenweise gelesen. */
-final class ExportService {
+final class TransferExportService {
 	private const PAGE = 100;
 
 	public function __construct(

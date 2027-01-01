@@ -26,7 +26,7 @@ use Merlin\Core\Api\StorageApi;
 use Merlin\Core\Api\TagApi;
 use Merlin\Core\Api\TransferApi;
 use Merlin\Core\Port\ImportStaging;
-use Merlin\Core\Transfer\ExportService as TransferExportService;
+use Merlin\Core\Transfer\TransferExportService;
 use Merlin\Core\Transfer\FormatRegistry;
 use Merlin\Core\Transfer\ImportService;
 use Merlin\Core\Transfer\ImportUploads;

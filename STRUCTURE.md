@@ -716,7 +716,7 @@ Ein Dienst = eine Klasse in `Format/` (`ImportFormat` und/oder `ExportFormat`) p
 `FormatRegistry`. Dazwischen liegt nur `TransferItem`. `ImportUploads` nimmt die Datei in Stücken an
 (Port `ImportStaging`), `ImportService` schreibt sie beim Analysieren in eine Zeile je Artikel um und
 legt sie paketweise an (Dubletten über die URL, Bereinigen, Schlagworte, Markierungen über
-`QuoteLocator`), `ExportService` liefert die Artikel seitenweise. API: `Api\TransferApi`
+`QuoteLocator`), `TransferExportService` liefert die Artikel seitenweise. API: `Api\TransferApi`
 (`/api/transfer/*`), Oberfläche: `TransferSettings.vue`; sie baut Auswahl und Knöpfe aus
 `GET /api/transfer/formats`. Texte ohne Inhalt holt der Browser danach einzeln über
 `retry-extraction` mit `keepImported`.
