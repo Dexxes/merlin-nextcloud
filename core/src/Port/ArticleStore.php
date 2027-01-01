@@ -22,6 +22,9 @@ interface ArticleStore {
 	/** Datei-Eintrag eines Nutzers zu einer gespeicherten Datei („Merlin Dateien“). */
 	public function findByFileId(string $userId, int $fileId): ?Article;
 
+	/** Erster Eintrag eines Nutzers mit genau dieser Adresse (Dubletten beim Import). */
+	public function findByUrl(string $userId, string $url): ?Article;
+
 	/**
 	 * Liste für GET /api/articles, neueste zuerst (Favoriten nach
 	 * Favorisierung, Archiv nach Archivierung), bei Gleichstand nach id.

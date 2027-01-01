@@ -240,7 +240,13 @@ final class ArticleApi {
 			$article->setIsProcessing(1);
 			$article->setUpdatedAt(new \DateTime());
 			$article = $this->articles->update($article);
-			$this->extraction->schedule((int) $article->getId(), $article->getUrl(), $request->userId());
+			// keepImported: nach einem Import (TransferApi) Titel und Adresse der
+			// Datei behalten. Ein Titel, der nur der Hostname ist, war Ersatz.
+			$keepImported = $request->bool('keepImported', false);
+			$title = $article->getTitle();
+			$this->extraction->schedule((int) $article->getId(), $article->getUrl(), $request->userId(),
+				title: $keepImported && $title !== (parse_url($article->getUrl(), PHP_URL_HOST) ?: '') ? $title : null,
+				keepImported: $keepImported);
 			return ApiResult::json($this->present($article));
 		} catch (\Exception) {
 			return self::notFound();

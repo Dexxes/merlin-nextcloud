@@ -543,6 +543,19 @@
 					@change="saveGeniosLibraries" />
 			</section>
 
+			<!-- ── Import & export ─────────────────────────────── -->
+			<!-- v-show: ein laufender Import läuft beim Tab-Wechsel weiter -->
+			<section v-show="tab === 'transfer'" class="section">
+				<header class="section__head">
+					<span class="section__icon"><SwapHorizontal :size="18" /></span>
+					<div>
+						<h2 class="section__title">{{ t('merlin', 'Import and export') }}</h2>
+						<p class="section__desc">{{ t('merlin', 'Move your reading list from or to other services.') }}</p>
+					</div>
+				</header>
+				<TransferSettings />
+			</section>
+
 			<!-- ── About ───────────────────────────────────────── -->
 			<section v-show="tab === 'about'" class="section">
 				<header class="section__head">
@@ -629,6 +642,8 @@ import InformationOutline from 'vue-material-design-icons/InformationOutline.vue
 import LockOutline from 'vue-material-design-icons/LockOutline.vue'
 import SettingsPreview from './SettingsPreview.vue'
 import TabBar from './TabBar.vue'
+import TransferSettings from './TransferSettings.vue'
+import SwapHorizontal from 'vue-material-design-icons/SwapHorizontal.vue'
 import { markRaw } from 'vue'
 import {
 	deleteSiteCredential,
@@ -719,7 +734,7 @@ export default {
 	name: 'Settings',
 
 	components: {
-		TabBar,
+		TabBar, TransferSettings, SwapHorizontal,
 		BookOpen, Clock, ViewGrid, ArchiveClockOutline, Refresh, Check,
 		Inbox, Star, TagOutline, Close,
 		InformationOutline, LockOutline, SettingsPreview,
@@ -727,7 +742,7 @@ export default {
 	},
 
 	props: {
-		// Tab, mit dem die Seite öffnet ('reading', 'library', 'reminders', 'access', 'about').
+		// Tab, mit dem die Seite öffnet ('reading', 'library', 'reminders', 'access', 'transfer', 'about').
 		initialTab: {
 			type: String,
 			default: 'reading',
@@ -806,6 +821,7 @@ export default {
 				{ id: 'library', label: this.t('merlin', 'Library'), icon: markRaw(ViewGrid) },
 				{ id: 'reminders', label: this.t('merlin', 'Reminders'), icon: markRaw(BellOutline) },
 				access && { id: 'access', label: this.t('merlin', 'Paywall'), icon: markRaw(LockOutline) },
+				{ id: 'transfer', label: this.t('merlin', 'Import/Export'), icon: markRaw(SwapHorizontal) },
 				{ id: 'about', label: this.t('merlin', 'About Merlin'), icon: markRaw(InformationOutline) },
 			].filter(Boolean)
 		},

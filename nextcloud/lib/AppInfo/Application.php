@@ -25,6 +25,12 @@ use Merlin\Core\Api\ShareApi;
 use Merlin\Core\Api\SiteCredentialApi;
 use Merlin\Core\Api\StorageApi;
 use Merlin\Core\Api\TagApi;
+use Merlin\Core\Api\TransferApi;
+use Merlin\Core\Port\ImportStaging;
+use Merlin\Core\Transfer\TransferExportService;
+use Merlin\Core\Transfer\FormatRegistry;
+use Merlin\Core\Transfer\ImportService;
+use Merlin\Core\Transfer\ImportUploads;
 use Merlin\Core\ContentFilter\ContentFilterMerger;
 use Merlin\Core\ContentFilter\ContentFilterSerializer;
 use Merlin\Core\ContentFilter\ContentFilterValidator;
@@ -115,6 +121,7 @@ use OCA\Merlin\Adapter\NextcloudCrypto;
 use OCA\Merlin\Adapter\NextcloudDatabase;
 use OCA\Merlin\Adapter\NextcloudFilePreviews;
 use OCA\Merlin\Adapter\NextcloudFileStorage;
+use OCA\Merlin\Adapter\NextcloudImportStaging;
 use OCA\Merlin\Adapter\NextcloudInstanceSecret;
 use OCA\Merlin\Adapter\NextcloudPlatform;
 use OCA\Merlin\Adapter\NextcloudRetentionStore;
@@ -162,6 +169,7 @@ class Application extends App implements IBootstrap {
 		FilePreviews::class        => NextcloudFilePreviews::class,
 		FileStorage::class         => NextcloudFileStorage::class,
 		HighlightStore::class      => SqlHighlightStore::class,
+		ImportStaging::class       => NextcloudImportStaging::class,
 		InstanceSecret::class      => NextcloudInstanceSecret::class,
 		Platform::class            => NextcloudPlatform::class,
 		ReminderStore::class       => SqlReminderStore::class,
@@ -261,6 +269,11 @@ class Application extends App implements IBootstrap {
 		SqlStatsStore::class,
 		StatsService::class,
 		StatsApi::class,
+		TransferApi::class,
+		FormatRegistry::class,
+		ImportUploads::class,
+		ImportService::class,
+		TransferExportService::class,
 	];
 
 	public function __construct(array $urlParams = []) {

@@ -32,12 +32,14 @@ final class ArticleExtractionService {
 	 *        Paywalls und bei per JavaScript gebauten Seiten)
 	 * @param string|null $title,$author vom Client vorgegeben (z. B. Betreff
 	 *        und Absender einer Mail), gewinnen gegen die Extraktion
+	 * @param bool $keepImported nach einem Import: Adresse behalten, Auszug nur
+	 *        ersetzen, wenn die Seite einen hat
 	 */
-	public function schedule(int $articleId, string $url, string $userId, ?string $html = null, ?string $title = null, ?string $author = null): void {
-		$this->scheduler->afterResponse(fn () => $this->run($articleId, $url, $userId, $html, $title, $author));
+	public function schedule(int $articleId, string $url, string $userId, ?string $html = null, ?string $title = null, ?string $author = null, bool $keepImported = false): void {
+		$this->scheduler->afterResponse(fn () => $this->run($articleId, $url, $userId, $html, $title, $author, $keepImported));
 	}
 
-	public function run(int $articleId, string $url, string $userId, ?string $html = null, ?string $title = null, ?string $author = null): void {
+	public function run(int $articleId, string $url, string $userId, ?string $html = null, ?string $title = null, ?string $author = null, bool $keepImported = false): void {
 		try {
 			$extracted = $html !== null && $html !== ''
 				? $this->extractor->extractFromHtml($url, $html, $userId)
@@ -56,10 +58,14 @@ final class ArticleExtractionService {
 			if ($article === null) {
 				return; // inzwischen gelöscht
 			}
-			$article->setUrl($extracted['url'] ?? $url);
+			// Importierter Eintrag: die Adresse aus der Datei bleibt, sonst legte ein
+			// erneuter Import ihn doppelt an.
+			$article->setUrl($keepImported ? $url : ($extracted['url'] ?? $url));
 			$article->setTitle((string) $extracted['title']);
 			$article->setContent((string) $extracted['content']);
-			$article->setExcerpt($extracted['excerpt']);
+			if (!$keepImported || !empty($extracted['excerpt'])) {
+				$article->setExcerpt($extracted['excerpt']);
+			}
 			$article->setAuthor($extracted['author']);
 			$article->setAuthorUrl($extracted['authorUrl'] ?? null);
 			$article->setAuthors(Article::encodeAuthors($extracted['authors'] ?? null));

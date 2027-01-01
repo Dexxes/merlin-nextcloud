@@ -35,6 +35,9 @@ All notable changes to Merlin are documented here. Format based on
   faded, like in the apps); the caption itself is now upright.
 
 ### Added
+- Import from Wallabag (JSON, with highlights and notes) and Instapaper (CSV) and
+  export to both, in the web settings under “Import/Export”. Each service is one
+  class in `core/src/Transfer/Format/`.
 - New menu entry “Merlin apps and extensions” in the article list with links to the other Merlin platforms.
 - Print view for the reader and public share links: the whole article on white
   paper, without toolbars, plus a “Print” entry in the reader’s share menu. Before,
