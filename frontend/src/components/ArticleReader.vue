@@ -589,6 +589,7 @@
 </template>
 
 <script>
+import { startReading as startStatsReading } from '../stats-tracker.js'
 import { mapState, mapActions } from 'vuex'
 import { appUrl, http, showError, showSuccess } from '../platform/index.js'
 import { sendArticleReport } from '../reports.js'
@@ -1032,6 +1033,7 @@ export default {
 		},
 
 		'article.id'() {
+			this._startStats()
 			this.loadSupportBox()
 			this.$nextTick(() => {
 				this._restoreScrollPosition()
@@ -1044,6 +1046,7 @@ export default {
 	},
 
 	mounted() {
+		this._startStats()
 		this.loadSupportBox()
 		this.fontSize = parseFontSize(this.settings.fontSize)
 		this._checkMobile = () => {
@@ -1088,6 +1091,7 @@ export default {
 	},
 
 	beforeUnmount() {
+		this._statsSession?.stop()
 		unmountInlineMedia(this._inlinePlayers ??= new Set())
 		window.removeEventListener('resize', this._checkMobile)
 		window.removeEventListener('keydown', this._onKeydown)
@@ -1112,6 +1116,22 @@ export default {
 	},
 
 	methods: {
+		// Lesesitzung für die Statistik: Zeit und erreichter Fortschritt.
+		_startStats() {
+			this._statsSession?.stop()
+			if (this.settings.statsEnabled === false) return
+			const id = this.article.id
+			let progress = 0
+			this._statsSession = startStatsReading(
+				id,
+				() => {
+					if (this.article?.id === id) progress = Math.max(progress, this.scrollPct / 100)
+					return progress
+				},
+				() => this.isReadingAloud || [...document.querySelectorAll('audio, video')].some(m => !m.paused),
+			)
+		},
+
 		print() {
 			printArticle(this.$refs.readerContent)
 		},

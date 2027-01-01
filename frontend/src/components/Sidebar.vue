@@ -167,6 +167,14 @@
 					</template>
 				</NcAppNavigationItem>
 				<NcAppNavigationItem
+					:name="t('merlin', 'Statistics')"
+					:active="view === 'stats'"
+					@click="$emit('open-stats')">
+					<template #icon>
+						<ChartBar :size="20" />
+					</template>
+				</NcAppNavigationItem>
+				<NcAppNavigationItem
 					v-for="link in manageLinks"
 					:key="link.id"
 					:name="link.name"
@@ -235,6 +243,7 @@ import Video from 'vue-material-design-icons/Video.vue'
 import FolderOutline from 'vue-material-design-icons/FolderOutline.vue'
 import Cog from 'vue-material-design-icons/Cog.vue'
 import Devices from 'vue-material-design-icons/Devices.vue'
+import ChartBar from 'vue-material-design-icons/ChartBar.vue'
 import BellOutline from 'vue-material-design-icons/BellOutline.vue'
 import AccountCircleOutline from 'vue-material-design-icons/AccountCircleOutline.vue'
 import FilterCogOutline from 'vue-material-design-icons/FilterCogOutline.vue'
@@ -298,6 +307,7 @@ export default {
 		Cog,
 		Devices,
 		BellOutline,
+		ChartBar,
 		EyeOutline,
 		EyeOffOutline,
 		SearchField,
@@ -354,6 +364,7 @@ export default {
 		'open-settings',
 		'open-account',
 		'open-reminders',
+		'open-stats',
 		'open-apps',
 	],
 

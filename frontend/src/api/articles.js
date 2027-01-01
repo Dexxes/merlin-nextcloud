@@ -1,5 +1,6 @@
 import { appUrl, http } from '../platform/index.js'
 import { matchUnsupportedDomain } from './unsupportedSites.js'
+import { context, reportLocation } from '../stats-tracker.js'
 
 export async function getCounts() {
 	const url = appUrl('/api/articles/counts')
@@ -76,7 +77,9 @@ export async function createArticle(articleUrl, tagIds = []) {
 		// Fängt, was die Liste hier nicht sieht (z. B. Kurzlinks): der Server
 		// antwortet dann mit HTTP 422 statt einen leeren Artikel anzulegen.
 		rejectUnsupported: true,
+		context: context(),
 	})
+	reportLocation(response.data.id, 'save')
 	return response.data
 }
 
@@ -116,7 +119,8 @@ export async function toggleFavorite(id) {
 
 export async function toggleArchive(id) {
 	const url = appUrl(`/api/articles/${id}/archive`)
-	const response = await http.put(url)
+	const response = await http.put(url, { context: context() })
+	if (response.data.isArchived) reportLocation(id, 'archive')
 	return response.data
 }
 

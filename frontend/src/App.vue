@@ -18,6 +18,7 @@
 	         @open-account="openPage('account')"
 	         @open-reminders="openReminders"
 	         @open-apps="openPage('apps')"
+	         @open-stats="openPage('stats')"
 		/>
 
 		<NcAppContent>
@@ -42,6 +43,8 @@
 			<MerlinApps v-else-if="view === 'apps'" />
 
 			<Administration v-else-if="view === 'admin'" />
+
+			<Statistics v-else-if="view === 'stats'" />
 
 			<Reminders
 				v-else-if="view === 'reminders'"
@@ -100,6 +103,7 @@ import Account from './components/Account.vue'
 import MerlinApps from './components/MerlinApps.vue'
 import Administration from './components/admin/Administration.vue'
 import Reminders from './components/Reminders.vue'
+import Statistics from './components/Statistics.vue'
 import RetentionNoticeDialog from './components/RetentionNoticeDialog.vue'
 import Sidebar from './components/Sidebar.vue'
 import TtsPlayer from './components/TtsPlayer.vue'
@@ -119,6 +123,7 @@ export default {
 		Account,
 		Administration,
 		Reminders,
+		Statistics,
 		RetentionNoticeDialog,
 		GeniosLibraryDialog,
 		MerlinSidebar: Sidebar,
