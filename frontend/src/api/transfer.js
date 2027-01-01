@@ -4,7 +4,7 @@ const base = '/api/transfer'
 // Stückgröße des Uploads: klein genug für jede Upload-Grenze.
 const CHUNK = 512 * 1024
 
-/** @returns {Promise<Array<{id: string, label: string, extension: string, import: boolean, export: boolean}>>} */
+/** @returns {Promise<Array<{id: string, label: string, extension: string, importExtension: ?string, import: boolean, export: boolean}>>} */
 export async function listTransferFormats() {
 	const { data } = await http.get(appUrl(`${base}/formats`))
 	return data

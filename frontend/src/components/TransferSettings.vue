@@ -61,7 +61,7 @@
 		<section v-if="exportFormats.length" class="transfer__block">
 			<h3 class="transfer__title">{{ t('merlin', 'Export') }}</h3>
 			<p class="transfer__hint">
-				{{ t('merlin', 'Download all saved web articles with tags, favorites and archive status. Highlights and comments are not included, and CSV files contain no article text. Upload the file in the other service yourself.') }}
+				{{ t('merlin', 'Download all saved web articles with tags, favorites and archive status. Highlights and comments are not included, and only the Wallabag file contains the article text. Upload the file in the other service yourself.') }}
 			</p>
 			<div class="transfer__actions">
 				<a
@@ -106,10 +106,10 @@ export default {
 			return this.formats.filter(f => f.export)
 		},
 		accept() {
-			return this.formats.filter(f => f.import).map(f => '.' + f.extension).join(',')
+			return this.formats.filter(f => f.import).map(f => '.' + f.importExtension).join(',')
 		},
 		importNames() {
-			return this.formats.filter(f => f.import).map(f => `${f.label} (${f.extension.toUpperCase()})`).join(', ')
+			return this.formats.filter(f => f.import).map(f => `${f.label} (${f.importExtension.toUpperCase()})`).join(', ')
 		},
 		previewRows() {
 			const p = this.preview

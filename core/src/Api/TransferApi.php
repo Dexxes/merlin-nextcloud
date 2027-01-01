@@ -11,7 +11,7 @@ use Merlin\Core\Transfer\ImportService;
 use Merlin\Core\Transfer\ImportUploads;
 use Merlin\Core\Transfer\TransferException;
 
-/** Import und Export (Wallabag, Instapaper, …) unter /api/transfer. */
+/** Import und Export (je Dienst ein Format) unter /api/transfer. */
 final class TransferApi {
 	public function __construct(
 		private FormatRegistry $formats,

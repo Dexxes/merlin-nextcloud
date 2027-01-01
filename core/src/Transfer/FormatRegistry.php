@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace Merlin\Core\Transfer;
 
 use Merlin\Core\Transfer\Format\InstapaperFormat;
+use Merlin\Core\Transfer\Format\MatterFormat;
+use Merlin\Core\Transfer\Format\PinboardFormat;
+use Merlin\Core\Transfer\Format\RaindropFormat;
+use Merlin\Core\Transfer\Format\ReadwiseFormat;
 use Merlin\Core\Transfer\Format\WallabagFormat;
 
 /** Alle Formate. Ein neuer Dienst wird nur hier eingetragen. */
@@ -13,17 +17,21 @@ final class FormatRegistry {
 	private array $formats = [];
 
 	public function __construct() {
-		foreach ([new WallabagFormat(), new InstapaperFormat()] as $format) {
+		foreach ([
+			new WallabagFormat(), new InstapaperFormat(), new MatterFormat(),
+			new ReadwiseFormat(), new RaindropFormat(), new PinboardFormat(),
+		] as $format) {
 			$this->formats[$format->id()] = $format;
 		}
 	}
 
-	/** @return list<array{id: string, label: string, extension: string, import: bool, export: bool}> */
+	/** @return list<array{id: string, label: string, extension: string, importExtension: ?string, import: bool, export: bool}> */
 	public function describe(): array {
 		return array_values(array_map(static fn (Format $f): array => [
 			'id' => $f->id(),
 			'label' => $f->label(),
 			'extension' => $f->extension(),
+			'importExtension' => $f instanceof ImportFormat ? $f->importExtension() : null,
 			'import' => $f instanceof ImportFormat,
 			'export' => $f instanceof ExportFormat,
 		], $this->formats));

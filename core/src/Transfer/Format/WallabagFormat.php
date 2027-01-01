@@ -30,6 +30,10 @@ final class WallabagFormat implements ImportFormat, ExportFormat {
 		return 'json';
 	}
 
+	public function importExtension(): string {
+		return 'json';
+	}
+
 	public function contentType(): string {
 		return 'application/json; charset=utf-8';
 	}
