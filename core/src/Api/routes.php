@@ -52,6 +52,7 @@ use Merlin\Core\Api\ShareApi;
 use Merlin\Core\Api\SiteCredentialApi;
 use Merlin\Core\Api\StorageApi;
 use Merlin\Core\Api\TagApi;
+use Merlin\Core\Api\TransferApi;
 
 // Gast-Schreibzugriffe hinter einem Share-Link: 20 je IP in 5 Minuten.
 $guestLimit = [20, 300];
@@ -101,6 +102,15 @@ return [
 	['name' => 'youtube_embed#show', 'verb' => 'GET', 'url' => '/api/youtube-embed', 'handler' => [MediaApi::class, 'youtubeEmbed'], 'access' => 'public'],
 
 	// Schlagworte (verschachtelt)
+	// Import und Export (Wallabag, Instapaper, …)
+	['name' => 'transfer#formats', 'verb' => 'GET', 'url' => '/api/transfer/formats', 'handler' => [TransferApi::class, 'formats'], 'access' => 'user'],
+	['name' => 'transfer#createImport', 'verb' => 'POST', 'url' => '/api/transfer/import', 'handler' => [TransferApi::class, 'createImport'], 'access' => 'user'],
+	['name' => 'transfer#cancel', 'verb' => 'DELETE', 'url' => '/api/transfer/import', 'handler' => [TransferApi::class, 'cancel'], 'access' => 'user'],
+	['name' => 'transfer#chunk', 'verb' => 'POST', 'url' => '/api/transfer/import/{id}/chunk', 'handler' => [TransferApi::class, 'chunk'], 'access' => 'user'],
+	['name' => 'transfer#analyze', 'verb' => 'POST', 'url' => '/api/transfer/import/{id}/analyze', 'handler' => [TransferApi::class, 'analyze'], 'access' => 'user'],
+	['name' => 'transfer#run', 'verb' => 'POST', 'url' => '/api/transfer/import/{id}/run', 'handler' => [TransferApi::class, 'run'], 'access' => 'user'],
+	['name' => 'transfer#export', 'verb' => 'GET', 'url' => '/api/transfer/export', 'handler' => [TransferApi::class, 'export'], 'access' => 'user'],
+
 	['name' => 'tag#index', 'verb' => 'GET', 'url' => '/api/tags', 'handler' => [TagApi::class, 'index'], 'access' => 'user'],
 	['name' => 'tag#create', 'verb' => 'POST', 'url' => '/api/tags', 'handler' => [TagApi::class, 'create'], 'access' => 'user'],
 	['name' => 'tag#update', 'verb' => 'PUT', 'url' => '/api/tags/{id}', 'handler' => [TagApi::class, 'update'], 'access' => 'user'],

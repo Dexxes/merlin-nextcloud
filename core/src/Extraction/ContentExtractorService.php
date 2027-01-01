@@ -347,6 +347,27 @@ class ContentExtractorService {
 	}
 
 	/**
+	 * Inhalt aus einer Importdatei (Transfer\ImportService): nur bereinigen,
+	 * keine Artikelerkennung, die Text abschneiden könnte. Klassen, IDs und
+	 * Skripte der fremden App fallen weg.
+	 */
+	public function sanitizeImportedHtml(string $html): string {
+		if (trim($html) === '') {
+			return '';
+		}
+		$document = \Dom\HTMLDocument::createFromString(
+			'<!DOCTYPE html><meta charset="utf-8"><body>' . $html . '</body>', LIBXML_NOERROR);
+		foreach (iterator_to_array($document->body->querySelectorAll('script, style')) as $element) {
+			$element->remove();
+		}
+		foreach ($document->body->querySelectorAll('[class], [id]') as $element) {
+			$element->removeAttribute('class');
+			$element->removeAttribute('id');
+		}
+		return $this->sanitizeHtml($document->body->innerHTML);
+	}
+
+	/**
 	 * Run the full extraction pipeline on already-fetched HTML.
 	 * Called by both extract() (after HTTP fetch) and extractFromHtml() (browser-sent HTML).
 	 *
