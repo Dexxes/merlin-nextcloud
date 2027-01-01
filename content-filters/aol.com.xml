@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Merlin Content-Filter: aol.com
+
+  Die verfügbaren Sektionen und Regeltypen sind in $sample.com.xml dokumentiert.
+-->
+<domain name="aol.com">
+
+  <pre-filter>
+    <!-- Kopfbereich: Überschrift, Teilen-Leiste und Autorenzeile samt
+         Agentur-Logo und "Updated …" stehen schon im Kopf des Readers. -->
+    <remove xpath="//article[contains(@class,'article-container')]/header" />
+    <remove xpath="//*[contains(@class,'action-ribbon')]" />
+    <remove xpath="//*[contains(@class,'article-attribution')]" />
+    <!-- Werbeflächen samt "Advertisement"-Platzhalter -->
+    <remove xpath="//*[contains(@class,'m-gam')]" />
+    <!-- Agenturtexte (news.de): nackte Meldungsnummer als eigener Absatz und
+         die Linkliste "Aktuelle Polizeimeldungen aus …" am Ende. Die Liste
+         zuerst, danach findet die Überschriften-Regel sie nicht mehr. -->
+    <remove xpath="//div[contains(@class,'content-body')]/p[string-length(normalize-space(.)) &gt; 4 and translate(normalize-space(.),'0123456789','')='']" />
+    <remove xpath="//div[contains(@class,'content-body')]/h2[starts-with(normalize-space(.),'Aktuelle ') and contains(.,'meldungen')]/following-sibling::*[1][self::ul]" />
+    <remove xpath="//div[contains(@class,'content-body')]/h2[starts-with(normalize-space(.),'Aktuelle ') and contains(.,'meldungen')]" />
+  </pre-filter>
+
+  <images>
+    <caption
+        container-xpath="//figure[contains(@class,'content-figure')]"
+        caption-xpath=".//figcaption"
+    />
+  </images>
+
+  <metadata>
+    <title  xpath="//article[contains(@class,'article-container')]/header/h1" />
+    <author xpath="//*[contains(@class,'author-name')]" />
+  </metadata>
+
+</domain>

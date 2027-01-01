@@ -16,6 +16,10 @@ All notable changes to Merlin are documented here. Format based on
   article no longer drops the paragraph.
 - Embedded TikTok videos inside articles are kept.
 - Emphasised text (often quotes) is no longer grey in the Nextcloud reader.
+- Videos and audio with a cover no longer show the cover a second time below
+  the player (web app).
+- Content filter for aol.com (no share bar, byline block, ads or related-link
+  list in the text).
 - Content filters for bbc.com (caption, credit, authors, no page clutter) and
   raptastisch.net (teaser).
 - Content filter for dietagespresse.com (no reading-time line or fake video
