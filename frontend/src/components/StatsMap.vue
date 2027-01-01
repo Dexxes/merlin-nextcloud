@@ -58,7 +58,8 @@ export default {
 			for (const place of this.named) {
 				const circle = L.circle([place.lat, place.lon], { radius: place.radius, className: 'stats-map__named' }).addTo(this.layer)
 				circle.bindTooltip(this.text(place.name))
-				bounds.extend([place.lat, place.lon])
+				// Den ganzen Umkreis in den Ausschnitt nehmen, nicht nur den Mittelpunkt.
+				bounds.extend(L.latLng(place.lat, place.lon).toBounds(2 * place.radius))
 			}
 			const total = spot => spot.save + spot.read + spot.archive
 			const most = Math.max(1, ...this.spots.map(total))
