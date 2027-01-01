@@ -6,6 +6,11 @@ All notable changes to Merlin are documented here. Format based on
 
 ## [Unreleased]
 
+### Added
+- Reading statistics (web app and `/api/stats`): websites, times of day, waiting times,
+  measured reading time and, optionally per device, precise places. Recording can be
+  switched off; statistics survive the deletion of an article without its title and address.
+
 ### Fixed
 - The search bars for articles and tags look the same and no longer get a second
   box inside them in Nextcloud.
